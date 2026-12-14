@@ -1,0 +1,68 @@
+-- S1 finite face probe. Flag samples 0 and 1. Eq is the seed checker.
+-- The operations on D never act on a ledger or reverse an extension.
+def bitMeet : (x y : Flag) -> Flag := fun (x y : Flag) => flagIf x y flagNo
+def bitJoin : (x y : Flag) -> Flag := fun (x y : Flag) => flagIf x flagYes y
+
+def D : Type 0 := Prod Flag Flag
+def d0 : D := pair flagNo flagYes
+def d1 : D := pair flagYes flagNo
+def neither : D := pair flagNo flagNo
+def both : D := pair flagYes flagYes
+def rev : (d : D) -> D := fun (d : D) => pair (second d) (first d)
+def meetD : (d e : D) -> D := fun (d e : D) =>
+  pair (bitMeet (first d) (first e)) (bitJoin (second d) (second e))
+def joinD : (d e : D) -> D := fun (d e : D) =>
+  pair (bitJoin (first d) (first e)) (bitMeet (second d) (second e))
+
+-- Keep equality face i : Flag and directed variable d : D sort-separated.
+def mixed : (i : Flag) -> (d : D) -> Prod Flag D := fun (i : Flag) (d : D) =>
+  pair i (rev d)
+def expanded : (j k p n q m : Flag) -> Prod Flag D := fun (j k p n q m : Flag) =>
+  pair (bitJoin j k) (pair (bitMeet n m) (bitJoin p q))
+
+-- Vertices label the values of a square. Both i and j are equality faces.
+def Vertex : Type 0 := Prod Flag Flag
+def Edge : Type 0 := Prod Vertex Vertex
+def a : Vertex := pair flagNo flagNo
+def b : Vertex := pair flagYes flagNo
+def c : Vertex := pair flagYes flagYes
+def fill : (i j : Flag) -> Vertex := fun (i j : Flag) => pair i (bitMeet i j)
+def row : (j : Flag) -> Edge := fun (j : Flag) => pair (fill flagNo j) (fill flagYes j)
+def col : (i : Flag) -> Edge := fun (i : Flag) => pair (fill i flagNo) (fill i flagYes)
+
+-- Endpoints are exchanged. Equal-coordinate pairs also exercise both operations.
+def endpointLaw : Eq (Prod (Prod D D) (Prod D D))
+  (pair (pair (rev d0) (rev d1)) (pair (meetD neither both) (joinD neither both)))
+  (pair (pair (pair flagYes flagNo) (pair flagNo flagYes)) (pair d0 d1)) := refl
+
+-- p and n are independent. This includes both equal-coordinate pairs.
+def doubleLaw : (p n : Flag) -> Eq D (rev (rev (pair p n))) (pair p n) :=
+  fun (p n : Flag) => refl
+
+-- Keep i = j or k in Flag and check De Morgan duality on D:
+-- rev ((p,n) join (q,m)) = rev (p,n) meet rev (q,m), expanded independently.
+def mixedLaw : (j k p n q m : Flag) -> Eq (Prod (Prod Flag D) (Prod Flag D))
+  (pair (mixed (bitJoin j k) (joinD (pair p n) (pair q m)))
+        (pair (bitJoin j k) (meetD (rev (pair p n)) (rev (pair q m)))))
+  (pair (expanded j k p n q m) (expanded j k p n q m)) :=
+  fun (j k p n q m : Flag) => refl
+
+-- A specified square in the equality fragment. Check the entire boundary.
+-- Bottom (0,0) to (1,0), right to (1,1), left constant, top the composite.
+def boxLaw : Eq (Prod (Prod Edge Edge) (Prod Edge Edge))
+  (pair (pair (row flagNo) (col flagYes)) (pair (col flagNo) (row flagYes)))
+  (pair (pair (pair a b) (pair b c)) (pair (pair a a) (pair a c))) := refl
+
+def Hist : Type 0 := List D
+def Obs : Type 0 := (h : Hist) -> D
+def after : (u : Hist) -> (o : Obs) -> (v : Hist) -> D :=
+  fun (u : Hist) (o : Obs) (v : Hist) =>
+    o (fold (fun (e : D) (tail : Hist) => cons e tail) v u)
+
+-- Directed composition at two one-event prefixes (Progress 85-90).
+-- Even a reversed label consumes a second event.
+def prefixLaw : (x y : D) -> (o : Obs) -> (v : Hist) -> Eq (Prod D D)
+  (pair (after (cons y nil) (after (cons x nil) o) v)
+        (after (cons (rev x) nil) (after (cons x nil) o) v))
+  (pair (o (cons x (cons y v))) (o (cons x (cons (rev x) v)))) :=
+  fun (x y : D) (o : Obs) (v : Hist) => refl

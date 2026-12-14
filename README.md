@@ -9,9 +9,11 @@ available guarantees a block. For the payment, timely delivery of x is
 also needed. Securing D instead of C is the other minimal repair. The
 forecast never gets the authority to finalize anything.
 
-**S0 seed.** Only the TinyCC Wasm kit's arithmetic sample runs today.
-It can trap on overflow. This checkout has no ledger, no validator, no
-consensus rule and no proof system.
+**S1 specification and probes.** The TinyCC Wasm kit runs the arithmetic
+sample and checks finite interval examples. The sample can still trap
+on overflow. The ledger, validator and proof systems are future work.
+The [specification](SPEC.md) starts with a protocol for n validators
+and a quorum of k. Slot 42 is the case n = 4 and k = 3.
 
 vigil-lang will be the language of a blockchain whose clients can
 explain the next step. The [plan](docs/PLAN.md) requires the compiler
@@ -49,11 +51,12 @@ that gate leaves the run-time safety requirement open.
 ## Files
 
 - [AGENTS.md](AGENTS.md) lists working commands and planned slices.
-- [The plan](docs/PLAN.md) records requirements and questions for S1.
+- [The plan](docs/PLAN.md) records requirements and the 14 S1 decisions.
 - [The design](design/DESIGN.md) gives the meaning, the interface and
-  the three laws. It links to three Cubical Agda modules. They are not
-  in this repository yet, so those links do not resolve here.
-- [SPEC.md](SPEC.md) and [the host probe](probe/CAPABILITY.md) are S1 templates.
+  the three laws. The three Cubical Agda modules stay external, so
+  the design's relative links to them do not resolve here.
+- [The host probe](probe/CAPABILITY.md) gives commands, measured limits
+  and a SQLite snapshot experiment.
 - [The kit guide](docs/host/README.md), [type formers](formers/FORMERS.md)
   and [Wasm support](formers/tcc-wasm.md) describe the starting kit.
 - [Status](docs/STATUS.md) and [validation](docs/VALIDATION.md) record

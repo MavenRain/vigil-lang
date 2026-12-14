@@ -1,116 +1,482 @@
-# vigil-lang specification (draft)
+# Vigil language specification
 
-Status: draft before milestone M0. `vigil-lang` is a working name.
-
-Fill each section. The quoted line under each heading says what to write
-there. Delete the quoted line when the section is complete.
+S1 records the decisions of 2026-12-14. This is a specification for
+implementation. [Status](docs/STATUS.md) lists what runs. The
+[decision record](docs/PLAN.md#12-questions-for-s1) numbers the rulings
+Q1 to Q14. R1 to R9 are the fixed requirements in the same plan.
 
 ## 1. Purpose
 
-> Write here: what one program describes, what the compiler checks, and what
-> it writes. Name the host and the target. Say that the core types and core
-> operations are only those of `design/DESIGN.md`.
+A client reads a finite history. It can show a receipt for a confirmed
+payment, a possible reason for missing a deadline, or a plan sufficient
+to meet it. Only the confirmed log can supply a receipt for the present.
+A forecast cannot extend that log.
 
-vigil-lang is a language for <the domain>. Its type formers are F1 to F15 of
-`formers/FORMERS.md`. Its core data types and core operations are only the
-types and operations of `design/DESIGN.md` (the design).
+Fix a client, slot `t`, public model and observed history `h`. The meaning
+of a program at `h` is the pair below. The second component answers a
+question for each compatible continuation.
 
-## 2. Programs
-
-> Write here: the form of a program and the refusal list. Copy the host
-> forms from `formers/tcc-wasm.md`. Add each fixed first definition that the
-> domain needs (for example a size parameter).
-
-A program is a sequence of definitions:
-
-```
-def NAME : TYPE := TERM
+```text
+(ledger h, fun plan goal u => goal (run h plan u))
 ```
 
-The compiler refuses these host forms in a program: <the list from
-`formers/tcc-wasm.md`>. It also refuses a definition that uses a core name or
-a prelude name. Thus a program cannot add a data type, an unproved fact or
-general recursion. Recursion comes only from `fold` and `unfold` (F6, F7).
-The compiler writes the target; a program cannot.
+The domain vocabulary comes only from the
+[design](design/DESIGN.md#choose-the-meaning-first) and its three
+literate modules. P, N and T followed by line numbers refer to
+Progress, NextBlock and RecoveryTrace. Q3 keeps them outside this
+repository. [Validation](docs/VALIDATION.md) pins their versions.
+Sections 5 and 6 give types and equations in mathematical notation.
+They do not promise new parser syntax.
+
+## 2. Programs and admission
+
+A text input supplies definitions of the form `def name : type := term`.
+References must resolve. The checker elaborates all types, checks the
+laws and records the resolved result. Only the compiler writes target
+code. TinyCC builds the host. Its selected targets are a Wasm module
+and EVM verifier bytecode.
+
+Reject an undeclared name, a redefinition of a reserved name, an
+unproved axiom, an unrestricted data declaration or an unlicensed type
+former. Require complete matches, total primitives and structural
+recursion or a checked decreasing measure. Reject cycles without a
+termination proof. A design premise must be a visible parameter.
+A timeout or missing proof cannot discharge it.
+
+R1 and Q5 apply to every admitted program. Each entry must have a
+checked bound on inputs, steps, stack and memory, including temporary
+values and decoding. Refuse code generation if a bound, an array
+index, a branch or an arithmetic result cannot be justified. A Nat
+has mathematical natural number semantics. Use a proven word bound
+or a sufficiently wide representation with a proved space bound.
+Never substitute wraparound, a trap or a timeout for a result.
+
+At the boundary, malformed input, refusal, missing votes and late
+delivery are observations or explicit alternatives. Decoding is total.
+An absent message before a deadline does not by itself remove a
+continuation (N72-85). A host must meet its advertised resource and
+import contract. Failure to supply that environment cannot be used as
+evidence about the ledger.
+
+### Protocol parameters from the outset
+
+Q4 generalizes the [three distinct votes in the example](design/DESIGN.md#a-blockchain-that-can-explain-its-next-step).
+Take `n` validators and quorum `k`, with `0 < k <= n`. Represent a
+validator by a natural index with evidence that it is below `n`
+(P117-135). For a candidate in the active authority and slot, count
+each eligible signer at most once. At least `k` distinct valid votes
+are required. Q7 requires [SLH-DSA](https://csrc.nist.gov/pubs/fips/205/final)
+for those votes. A missing or invalid signature contributes no vote.
+
+Check the candidate and the continuation of the confirmed prefix
+before extending a log. A threshold alone cannot prove uniqueness.
+For example, two quorums can overlap only in validators that signed
+both candidates. Specify the fault and voting assumptions and prove
+agreement for the protocol. The finite model assumes one certified
+candidate per run (N332-336). Use `n = 4` and `k = 3` to test an
+instance of the parameterized interface.
+
+For a change of authority, Vigil must check a hash-based authorization
+from at least `k` distinct members of the authorized set of `n` (Q9).
+Check the intended handoff and its checkpoint. Domain-separate ordinary
+votes from recovery authorizations so ordinary votes cannot be reused
+as recovery endorsements. Retire the old signing authority on handoff
+and bind ordinary votes to their authority and epoch so no ordinary
+vote from a prior authority can be reinterpreted under the new
+authority (T103-106, P229-230). The authorization and
+the prefix and service proofs in sections 5 and 6 are separate
+obligations. A bare `authorized` notice in the model does not perform
+the signature checks.
+
+These are protocol requirements on admitted evidence. They add no
+general-purpose cryptography, network or clock primitive to the core.
+The concrete verification code and resource bounds remain to be checked.
 
 ## 3. Type formers
 
-> Write here: only the deviations from the formers. Do not copy the forms.
-> Give each former whose status in `formers/tcc-wasm.md` is not DONE, and the
-> open item (section 9) that records it.
+Q2 closes the base at the needs of the design. A user-defined type
+former must be a first-class finite observational quotient of a cell
+monad or its dual (R3). The kit's
+[former catalogue](formers/FORMERS.md) describes host facilities.
+It grants no additional surface forms.
 
-The type formers are F1 to F15 of `formers/FORMERS.md`. This language uses
-the tcc-wasm column of the realization matrix. `formers/tcc-wasm.md` gives
-the host form of each former.
+| Form | Role and limit | Witness |
+|---|---|---|
+| Two universe levels, dependent functions and pairs | Proof structure. Products are constant families. Large elimination expresses predicates. | P32-50, P117-123, P257-277 |
+| Computational paths and dependent paths | Equality and indexed evidence. See the interval rules below. | P27-28, P52-56, N399-407 |
+| Empty, Unit, Bool, finite enumerations and cases | Closed nullary alternatives required by the model. | P29-50, P535-536, N234-235, T27-31, T207-208 |
+| Nat and List | Base data. Histories and heights can grow. A finite observer needs its own bound. | P30-31, P58-68, P79-86, P131-136 |
+| Records and copatterns | Packages of the indicated fields and laws, expressed by functions and pairs. | P131-171, P257-299, N314-329, T94-100 |
+| Closed tagged sums, indexed families and search | The specified alternatives carry payloads, witnesses, refutations and indices. Payloads holding `List` remain unbounded until bounded by an observer. Search needs an exhaustive finite domain. | P467-502, P515-542, P573-596, P606-632, N237-239, N583-585 |
+| Evidence | One higher inductive presentation with two paths. Its observer must respect both. | N190-201 |
 
-| ID | Status on tcc-wasm | Effect on this language | Open item |
-|---|---|---|---|
-| | | | |
+A closed presentation above does not license arbitrary new families.
+In particular, a proof-level function space does not give a first-class
+surface constructor for unbounded data. Require the quotient derivation
+below for any exposed former. Leave an unproved derivation unavailable.
 
-## 4. Structures
+### Two kinds of dimension
 
-> Write here: the carriers of Monad (F5), fold and unfold (F6, F7) and
-> filter (F8) that the design uses. Name each carrier that the host does not
-> give.
+Equality dimensions have endpoints, names, meet and join, with no
+primitive equality negation (Q1). Invert an equality path by filling.
+Given `p : x = y`, take a square with constant bottom `x`, left side
+`p` and right side constant `x`. Its top runs from `y` to `x`. Use
+such inverses in the common-checkpoint and evidence squares that
+reverse equality paths (P152-156, N163-168). The design's primitive
+reversal there is a requirement on the resulting path, not a primitive
+negation of equality dimensions. Because equality expressions without
+negation are monotone, transport and composition cannot be restricted
+to one direction `0 -> 1`: S2 must supply bidirectional transport
+(`0 -> 1` and `1 -> 0` with a constancy face `phi`, or directional
+coercion `coe r -> s` reducing strictly when `r = s`) together with
+bidirectional homogeneous composition (`0 -> 1` and `1 -> 0`, or
+`hcom r -> s`) so dependent functions, `PathP`, `Glue` and
+computational univalence compute without equality negation.
 
-- **Monad**: `pure`, `map`, `bind` on <carriers>.
-- **Algebra**: `fold` on <carriers>. `unfold` on <carriers>, or the reason
-  that there is no `unfold`.
-- **Filterable**: `filter` on <carriers>.
+Twisted dimensions describe directed steps such as consuming a prefix
+(P85-90) and extending a log (P142-143). For coordinate meet `&` and
+join `+` in this display alone, use the following operations.
+
+```text
+zero = (0,1)                    one = (1,0)
+rev (p,n) = (n,p)
+meet (p,n) (q,m) = (p & q, n + m)
+join (p,n) (q,m) = (p + q, n & m)
+```
+
+Substitute both coordinates together and preserve the dimension kind.
+Swapping twice restores the pair. The coordinates need not be
+complements. Reversing a label does not yield a proof of reverse log
+extension. Check mixed substitutions, boundaries and composition
+under substitution. Check transport and Glue before relying on them.
+
+R3 also requires Glue, computational univalence and local truncation
+in the kernel. Exercise those features and both connections in kernel
+tests. They have no independent ledger operation in the design. Local
+truncation cannot erase the witness that a client needs to explain a
+verdict. The finite [probe](probe/interval.lang) checks only examples
+using the seed's `Eq` and flags.
+
+## 4. Structures and finite observations
+
+A former carries its cell or dual signature, operations and laws,
+observer, finite image, encoding and evidence. For each allowed
+operation prove congruence on related inputs. Every permitted
+observation must factor through the class map. Require a bound, a
+code for each reachable class, a representative and both round trips
+up to the stated relation. Keep the query and its assumptions fixed.
+
+- A history uses the free monoid of events. For the free action on
+  payloads, use a history paired with a payload. The unit has empty
+  history. Substitution concatenates histories in order. Check both
+  units and associativity by P58-68. The unbounded history is the input
+  to the observer, never itself the claimed finite quotient.
+- On the dual side, the observer of P79-105 gives a response at every
+  prefix. Its counit is `now` and its comultiplication is `duplicate`.
+  Empty prefix, `read-after` and `residual` give both counits and
+  coassociativity. An outlook must separately supply its compatible
+  domain and a finite observation bound (P374-397, P489-502).
+- For N88-175, observe evidence by the worlds it retains. Meet of
+  facts is pointwise conjunction, so appending the same tail preserves
+  the observation. Taking the empty tail recovers the current answer.
+  The table of four bits has exactly 16 classes. A singleton history
+  reaches each mask. Asking about one world distinguishes different
+  masks. This is a quotient for one fixed window. It proves no equality
+  of provenance, full ledgers or arbitrary validator sets.
+- For N190-201 the free additions to `none` respect exchange and retry.
+  Interpret the paths by commutation and idempotence of conjunction.
+  A report must transport its evidence too (N387-407).
+
+For bidirectional observation, test the finite monoid construction
+below against the prefix action (P85-94) and all-tail observation
+(N157-175). Here `M` is a finite summary monoid with unit `e`, `o` its
+observer and `op` the opposite multiplication.
+
+```text
+Tw M            = M x M^op
+(a,b) * (c,d)   = (a*c, d*b)
+(a,b) . x       = a*x*b
+swap (a,b)      = (b,a)
+x ~ y           iff o(a*x*b) = o(a*y*b) for every a,b in M
+```
+
+The unit is `(e,e)`. Check `(u*v).x = u.(v.x)`, involution and
+`swap (u*v) = swap v * swap u`. Contexts compose by associativity, so
+related summaries remain related when surrounded by the same prefix
+and suffix. This swap reverses the order of contexts. It grants no
+rollback operation. S4 must check the cell and dual derivations and
+the finite witnesses, including every operation admitted at the
+surface.
 
 ## 5. Core types
 
-> Write here (DOMAIN SLOT): only the types of `design/DESIGN.md`. Give each
-> type its meaning in the design and its definition in host forms. Mark each
-> definition that a probe fact forces with "probe-forced".
+Use `A -> B` for functions, `Pi x:A. B x` for a dependent function,
+`Sigma x:A. B x` for a witness paired with evidence, and `A x B` for
+a product. Use `=` between values for a path. A record includes all
+its stated obligations. These are the design's types and their
+definitions, including derived predicates. Field names abbreviate
+projections.
 
-| Type | Meaning (design section) | Definition |
+### Values and observations
+
+| Type | Meaning | Source |
 |---|---|---|
-| | | |
+| `Path A x y`, `PathP F x y` | A path with endpoints x and y, in a constant or varying family F. | P27-28, P52-56, N399-401 |
+| `Empty`, `Unit`, `Bool` | No constructors, just `unit`, or `true` and `false`, respectively. | P29, P40-50 |
+| `Holds b`, `Not A` | Unit for true, Empty for false. Refutation is `A -> Empty`. | P48-50, P251-252 |
+| `Nat`, `List A` | Zero or successor. Empty list or a head followed by a tail. | P30-31, P58-68, P117-129 |
+| `E, B, World, Client, Request` | Parameters for event, validated block, execution, client and request. Slot and height use Nat. | P131-136, P158-171, P276-289 |
+| `Observer E A` | `List E -> A`. The same finite input gives the same answer. | P79-86, P173-174 |
+| `Log B` | Height and `block : Pi i:Nat. i < height -> B`. | P131-136 |
+| `Agree u v`, `u <=log v` | Equal blocks at every shared index for all valid bounds. Extension also requires `height u <= height v`. | P138-143 |
+| `Chain E B World Client` | `ledger : Observer E (Log B)`, `seen : World -> Client -> Nat -> List E`, chronology, stability and safety. | P158-171 |
+| `Final test h` | `Sigma i:Nat. Sigma p:(i < height h). Holds (test (block h i p))`. | P194-207 |
+| `Handoff old new` | One anchor, every old honest log extending into it and every new synchronized log extending it. | P216-234 |
 
-## 6. Core operations
+### Forecasts and explanations
 
-> Write here (DOMAIN SLOT): only the operations of `design/DESIGN.md`. Give
-> each operation its type and its meaning in the design.
+Write `U` for `K h` and `P` for `Plan h` in the formulas below. A plan
+is chosen before the unknown continuation. Include waiting. The
+[design](design/DESIGN.md#choose-the-meaning-first) calls an absolute
+deadline `d`. In the module, supply a delay such that `d = t + delay`.
 
-| Operation | Type | Meaning (design section) |
+| Type | Meaning | Source |
 |---|---|---|
-| | | |
+| `K h`, `Plan h`, `Goal` | Compatible continuations, available interventions and `World -> Type`. The public model and h determine the first two. | Design, "Choose the meaning first", P355-365, P374-397 |
+| `Outlook` | At a chain, client, time and history, a total `run : P -> U -> World` with `fits` and `past`. | P374-383 |
+| `Question U A` | `U -> A`. Fixing a plan pulls a goal back to a predicate `g` on U. | P368-390 |
+| `May g`, `Must g`, `Fails g u` | `Sigma u:U. g u`, `U x (Pi u:U. g u)`, and `Not (g u)`. Must requires an inhabitant. | P405-415 |
+| `Dec A`, `Search U` | Evidence for A or its refutation. Search takes a predicate g and pointwise decisions to `Dec (May g)`. | P473-475, P489-493 |
+| `Verdict g`, `Answer` | Four evidence cases and their four lossy headlines, given in section 6. Keep the evidence. | P467-471, P535-547 |
+| `Repair goal a`, `Minimal smaller goal a` | `Must (goal a)`, with a miss for every strictly smaller plan in the minimal case. | P425-430 |
+| `Counterfactual goal a b` | A single u with `Fails (goal a) u` and `goal b u`. | P432-434 |
+| `Blocks g condition` | `May condition` and a refutation of g wherever the condition holds. | P436-442 |
+| `Settles g observe` | For any u and v, equal observations imply equal Boolean answers. | P444-445 |
 
-## 7. Target and instance encoding
+### Service, recovery and the finite instances
 
-> Write here: what the compiler writes. For a JSON target, give the instance
-> rule and the encoding table. For a contract target, give the storage, the
-> entries and the guards. Say how each proof erases.
+| Type | Meaning | Source |
+|---|---|---|
+| `During t delta F` | F at every slot s with `t <= s <= t + delta`. | P254-255 |
+| `Economy World Excess` | Naturals `p < q`, value V, positive baseline V* indexed by world and slot, and `loss : Excess -> Low` at each point. | P243-274 |
+| `Low`, `High` | `q * V <= p * V*` and its refutation. Equality is low. | P264-268, T162-188 |
+| `Service` | For chain, request and delay delta, a payment test, `pending`, `Excess`, `Ready` and the service theorem. | P276-292, P302-307 |
+| `Good`, `Delivers w t` | Readiness and no excess faults. Delivery requires final payment for every request pending at t and every client by `t + delta`. | P284-292 |
+| `Restart f r` | `f <= r`, a handoff between the logs at f and r, and Good at all slots from r. | P316-344 |
+| `Through n`, `Slot t delta` | A natural with evidence it is at most n. A slot is through `t + delta` with lower bound t. | P573-596 |
+| `Gap s`, `Warning t` | Failure of readiness or evidence of Low at s. A warning witnesses a slot and its gap within the window. | P606-621 |
+| `Weather`, `Fact`, `Possible f` | Two bits for D and data delivery, a predicate `Weather -> Bool` and a weather paired with evidence that f holds. | N18-19, N40-47, N62-66 |
+| `Table`, `SameFuture h k` | Four bits. Agreement of `know` for every common appended tail. | N118-158 |
+| `Evidence` | Empty evidence, addition of a fact, a swap path and a retry path. | N190-201 |
+| Slot 42 `Plan`, `Run`, `Client`, `Event` | Three controls, facts with an action and a compatible future, early or late client, snapshot or certification. | N54-60, N72-78, N221-222, N226-245 |
+| `Either A B` | A left witness of A or a right witness of B for the repair alternatives. | N583-595 |
+| Recovery `Run`, `Notice`, `Limit` | Ordinary, partitioned, captured or restored execution. Authorization or final payment. Network or value gap. | T27-41, T207-219 |
 
-An instance is a top-level definition whose type is a data type (F14).
+## 6. Core operations and laws
 
-| Type | Encoding |
+Types below suppress fixed parameters, including the client, chain,
+world, history and model. Use the projections of the records in
+section 5 with the indicated types. A named proof is an obligation
+or a derived result, never a new axiom.
+
+### Values, paths and finality
+
+| Operation | Type and law | Source |
+|---|---|---|
+| Abstraction, application, pairing and projections | Introduce and use Pi and Sigma. Project `x : A` before its payload `B x`. | P32-38, P79-94, P205-214 |
+| Cases, `absurd`, `and`, `or`, `neg` | Exhaust finite alternatives. `Empty -> A` has no cases. Binary and unary Boolean operations return Bool. | P40-50, N30-38 |
+| Successor, recursion, `+`, `*`, `<=`, `<` | Successor takes Nat to Nat. Addition and multiplication take two naturals to Nat. Order yields a type by recursion. `i < n` means `suc i <= n`. | P30, P117-129, P255-268, T128-134 |
+| `[]`, cons, `++` | Build lists. Append two lists of the same type by recursion. Empty list is a two-sided unit and append is associative. | P31, P58-68 |
+| Path abstraction, application, `refl`, `cong` | Abstract a dimension or evaluate at a dimension. A constant path witnesses `x = x`. A function sends `x = y` to `f x = f y`. | P52-56, N399-407 |
+| Inversion, `hcomp`, `transp` | Invert by filling. Compose compatible sides from a cap in one type (`0 -> 1` and `1 -> 0`, or `hcom r -> s`). Transport bidirectionally along `F` (`0 -> 1` and `1 -> 0` with constancy face `phi`, or `coe r -> s` reducing strictly when `r = s`). The checkpoint square takes `x = z` and `y = z` to `x = y`. | P152-156, P203-214, N163-175, N628-631 |
+| `now`, `after`, `duplicate` | `now o = o []`. `after u o v = o (u ++ v)`. `duplicate o u = after u o`. Reading after u yields `o u`. Consuming u then v consumes `u ++ v`. | P79-105 |
+| `at`, `locality` | `at w c t = ledger (seen w c t) : Log B`. Equal observations yield equal logs. | P158-175 |
+| `common` | Extensions of u and v into one checkpoint give `Agree u v`. | P145-156, P189-192 |
+| `carry`, `preserved` | `u <=log v -> Final test u -> Final test v`. Keep the index, extend its bound and transport the test witness along the block path. Apply twice across a handoff. | P209-226 |
+
+**Safety.** For one execution, every later observation history is an
+extension of the earlier one for that client. The client's log extends.
+Any two honest clients agree at all shared positions, including at
+different slots. A new authority starts from an anchor extending all
+prior confirmations. Equal heights alone do not suffice. Safety makes
+no comparison across different possible executions (P166-192).
+
+### Forecasts
+
+| Operation | Type and law | Source |
+|---|---|---|
+| `run`, `fits`, `past` | `P -> U -> World`. The current client sees h. For any one u, all plans agree on every client's past through t. Account for refused interventions. | P355-365, P374-383 |
+| `by`, `growsBy` | For a block test, delay, plan and u, ask for Final at the deadline. For growth, compare current height strictly with deadline height in that run. Both yield types. | P385-390 |
+| `pairQ` | `Question U A -> Question U B -> Question U (A x B)`. Pair answers at one u before quantifying. | P368-372, P399-401 |
+| `refine`, `forget` | With `keep : V -> U` and a witness of V, carry `Must g` to `Must (g . keep)`. Carry `May (g . keep)` back to `May g`. | P417-423, P448-451 |
+| `risk`, recommend, request information | `Blocks g c -> May (Fails g)`. Exhibit one plan with Minimal, or an observation with Settles. Equal answers must force equal outcomes. | P425-464, N594-610, N618-641 |
+| `searchBool`, `searchHolds`, `searchSigma` | Exhaust Bool and the witnesses of a Boolean fact. Search a dependent sum by searching each fiber and the base. | P515-533 |
+| `classify`, `answer` | `Search U -> (g : U -> Type) -> (Pi u:U. Dec (g u)) -> Verdict g`. Project the headline `Verdict g -> Answer`. | P467-508, P535-547 |
+
+Search for a hit and for a miss. In this table "no" means a checked
+refutation. Retain the witnesses alongside the headline.
+
+| Hit | Miss | Verdict evidence (P467-502) | Headline (P535-542) |
+|---|---|---|---|
+| Yes | No | `guaranteed` with `Must g` | `certain` |
+| No | Yes | `ruledOut` with `Must (Fails g)` | `impossible` |
+| Yes | Yes | `contingent` with both examples | `mixed` |
+| No | No | `inconsistent` with `Not U` | `conflict` |
+
+An incomplete search has no verdict (P507-508). A guarantee requires
+coverage of the actual continuations. An overapproximation can contain
+unrealizable examples. A sample cannot prove coverage. Preserve the
+plan, deadline, validator set and model across refinement. If one
+changes, ask a new question (P393-401, P448-457). Choosing a different
+plan after learning each u does not exhibit a repair.
+
+### Finite observations and service
+
+| Operation | Type and law | Source |
+|---|---|---|
+| `votes`, `dataReady`, `payment` | In the four-validator instance, `Plan -> Weather -> Bool`. C or D suffices with A and B. Payment also requires timely data. Both forecasts must agree with the corresponding ledger tests in both directions. | N54-78, N345-382 |
+| `meet`, `know`, `worlds` | Intersect two facts pointwise. Fold a list of facts from the all-worlds fact to a Fact. Search `Possible f`. | N40-52, N82-96 |
+| `encode`, `decode`, `extendSame`, `observeNow` | Fact to Table and back in order 00, 01, 10, 11. Both round trips are identities. Current agreement gives SameFuture and conversely. | N118-175 |
+| `none`, `add`, `swap`, `retry`, `meaning` | Start empty or add a Fact to Evidence. Exchange adjacent facts or identify duplicate additions by paths. Map Evidence to Fact, respecting both paths. | N190-201 |
+| `report`, `reportPath` | Given retained worlds and a test, classify the test on those worlds. A path between constraints induces a dependent path of whole verdicts. | N393-407 |
+| `exclude`, `serve`, `economic` | `High -> Not Excess` under loss. Service takes Good throughout the window to Delivers. The economic route supplies Good from Ready and High throughout. | P257-299 |
+| `live`, `backlog` | With Restart, `r <= t -> Delivers w t`. With an eligible frozen request and a witness carrying admission to r, deliver to each client by `r + delta`. | P326-344 |
+| `slots`, `checkGap`, `scan` | Search the inclusive window. Decide Gap at a slot and Warning over the window. | P563-596, P606-621 |
+| `clear`, `diagnose` | Under the audit premises, `Not (Warning t) -> Delivers w t`. Given a pending request and a client's proof of a missed deadline, return `Warning t`. | P600-632, T210-228 |
+
+**Economic liveness.** Use public parameters p, q, V and V* only (Q8).
+The optional loss premise relates the service fault threshold to Low.
+Assume technical readiness and `q * V > p * V*` throughout the service
+window. Then each eligible admission gets its deadline. A miss refutes
+the conjunction. A failed premise alone predicts no miss. A value
+observation at one slot cannot establish the whole window (P238-246,
+P302-314).
+
+**Recoverability.** From the first synchronized slot r after checked
+restoration, service must hold onward. A frozen request also needs
+continued eligibility and retention or readmission. There is no bound
+on obtaining restoration and no price rebound premise (P316-344,
+[three laws](design/DESIGN.md#three-laws-with-different-premises)).
+
+**Required examples.** With only A and B secured, both outcomes are
+mixed. For the slot 42 payment, late data alone blocks success. So does
+having neither C nor D. The two minimal repairs secure timely delivery
+with C or with D. After securing C, ask about delivery. Contradictory
+reports on D yield conflict (N440-482, N583-616, N639-676). In the
+recovery trace, a partition can halt service at full value. Capture
+can halt it at 20 out of 100. A synchronized restart at slot 2 gives
+the retained request a receipt by slot 3 at that same value. The
+forecast depends on continuing service (T27-41, T162-193, T198-245,
+T249-300).
+
+## 7. Checked definitions and transactions
+
+R7 and R8 apply to the codebase, separate from the chain. SQLite holds
+definitions, names, dependency edges, tests, contracts and proofs. A
+definition is immutable. Its identity covers its resolved syntax tree,
+every reference by target hash and every inferred type in resolved
+form. Store the checked type. Namespace names are metadata. Renaming
+repoints a name and does constant work with respect to callers.
+
+1. Resolve and check the candidate definitions against one checked
+   state. Add new hashes and prepare the name changes together.
+2. If the resolved type stays the same, rehash affected dependents
+   with the new references and reuse their typing. In a dependent
+   system, record the conversion obligations that depended on the old
+   body. Their validity must be established before reuse is sound.
+3. If the type changes, even through inference, update and check every
+   affected dependent in the same transaction. In either case rerun
+   all affected tests, definition contracts and proofs before commit.
+4. Publish only the whole checked result. A concurrent reader sees
+   either the old or the new state. On failure keep the old state.
+   Name the definition, contract or type constraint at fault and give a
+   stable identifier for details. Support queries for callers, types,
+   dependents and matching signatures.
+
+Q11 requires one portable file containing all changes committed at
+the selected snapshot. A live WAL can hold committed pages absent
+from the main file. Use a consistent SQLite snapshot, finish and close
+the output, then verify it independently. A successful integrity
+check alone cannot detect stale content. See the
+[copy experiment](probe/CAPABILITY.md#12-sqlite-and-portable-snapshots).
+
+## 8. Host, targets and execution proofs
+
+The [pinned host](PIN) builds `langc`. The [probe](probe/CAPABILITY.md)
+found bounded memory, 64-bit arithmetic and a working Wasm emitter for
+the sample. It also exhibited a checked and compiled constant that
+traps. Validation of a module alone cannot establish R1.
+
+- **Wasm (Q13).** Emit one wasm32 module with node, validator and
+  light client roles and explicit host imports. Target Node, wasmtime
+  and browsers. Check every access, allocation and call against the
+  entry bounds. Permit no reachable trap or `unreachable` instruction.
+  Retain computational witnesses needed for answers. Erase evidence
+  only after checking that erasure preserves the observable result.
+- **EVM (Q12).** Emit verifier bytecode for both checkpoints and
+  execution proofs. Use the same verifier definition as Wasm. Start
+  with Sepolia and Adiri. Bound encoded inputs and all work, derive
+  the worst-case gas bound and measure it in S11. Include rejection
+  paths. Return false for invalid evidence. Supplying the required
+  gas is a caller obligation.
+- **All executions (Q6).** Use one machine trace format covering
+  ledger transitions, client diagnosis and checker replay. State
+  which program, public inputs and results the trace binds and which
+  witness data stays private. A proof attests that the checked program
+  produced that result from those inputs. It cannot certify that an
+  external model covers reality.
+- **Proof order (R6).** Start with a hash-based STARK with FRI. Mask
+  the trace and FRI queries. Add Ligero over the same trace. Require
+  zero knowledge and post-quantum soundness without lattice assumptions.
+  Specify the relation, leakage, parameters and supporting analysis
+  before making either claim. Q10 requires separate hash choices for
+  definitions, traces and the verifier after measuring proof and
+  verification costs. The choices must still agree wherever prover and
+  verifier compute the same commitment.
+
+### Agent tooling, discovery and funding (R9)
+
+- **S13 agent tooling.** Provide one canonical form per operation with
+  `langc fmt`. Provide `langc check --json` emitting structured
+  diagnostics with fix hints and counts for parsed definitions, typed
+  definitions and laws discharged. Provide `SKILL.md` with `name` and
+  `description` frontmatter and 3 to 5 graded examples. Build
+  `langc mcp` in TinyCC. Keep `AGENTS.md` and the README usage table
+  current. Measure a token-count comparison against Python and Rust.
+- **S14 discovery, pricing and funding (Q14).** Publish an MCP registry
+  entry, an OpenAPI description, HTTP 402 price signaling and one x402
+  paid endpoint (USD 0.01 to 0.20 per use remains provisional until
+  S14). Publish `FUNDING.yml`, `funding.json` and `llms.txt`. Keep
+  GitHub Sponsors as the primary near-term path, with escrowed
+  milestones later. Measure agent traffic and payments before larger
+  campaigns.
+
+## 9. Decisions and open work
+
+All [14 questions](docs/PLAN.md#12-questions-for-s1) were ruled on
+2026-12-14. The choices are fixed. These implementation obligations
+remain open.
+
+| Item | Evidence still required |
 |---|---|
-| | |
-
-## 8. Host and target
-
-> Write here: the host, its pinned commit (`PIN`), the facts from
-> `probe/CAPABILITY.md` that set the design, and the check that the compiler
-> runs on its output (for example the axiom report).
-
-## 9. Open items
-
-> Write here: one item for each open question. Number the items O1, O2 and
-> so on. Mark each decision as "RULED YYYY-MM-DD (USER): <the ruling>". Mark
-> each fact that a probe found as "Probe-forced".
-
-- O1. <question>.
+| O1. Kernel | Check mixed dimension substitution, filling, bidirectional transport, Glue, univalence and local truncation. Reject unsafe entries before emission. The seed lacks cubical primitives. |
+| O2. Finite formers | Supply each cell or dual derivation, prove factorization and bounds, and check twisted monoid laws. |
+| O3. Protocol | Fix the voting and fault model, prove uniqueness, service and coverage, select the SLH-DSA parameters and check recovery authorization, old-authority retirement and handoff together. |
+| O4. Store | Check conversion under reuse, atomic updates and snapshot freshness on real definitions. Select concrete hashes only with Q10 measurements. |
+| O5. Targets | Pin encodings and import contracts. Prove erasure and target resource bounds, including gas. Demonstrate both proof systems with the same relation. |
+| O6. Agent adoption | Supply S13 canonical formatting, structured JSON diagnostics with counts and fix hints, `SKILL.md` with graded examples, TinyCC MCP server and Python/Rust token comparison. Deliver S14 discovery, funding files, x402 pricing (provisional per Q14) and traffic measurements. |
 
 ## 10. Milestones
 
-> Write here: the content of each milestone, and a dated status line under
-> the current milestone.
+S1 on 2026-12-14 records the specification and probes. S2 supplies
+the kernel and totality checks. S3 covers the checked store. S4 covers
+finite formers. Work on the chain is parameterized by n and k from
+the outset. S5 through S8 cover the ledger laws, forecasts, service,
+recovery, timed diagnosis and protocol implementation. S9 through S12
+cover Wasm, STARK with FRI, EVM verification and Ligero in that order.
 
-| Milestone | Content |
-|---|---|
-| M0 | Host probe (`probe/CAPABILITY.md`); the core types construct and check; refusal list; examples and tests |
-| M1 | Core operations |
-| M2 | Queries and reads, or the contract |
-| M3 | Hardening: speed, limits, a checked certificate for the output |
+S13 supplies the canonical printer, structured diagnostics, agent
+examples, MCP tools and a measured comparison. Q14 defers endpoint
+and pricing work to S14. USD 0.01 to 0.20 per use is provisional.
+See the [agent adoption plan](docs/PLAN.md#9-agent-adoption-discovery-and-funding-r9)
+and the [slice plan](docs/PLAN.md#10-slices).

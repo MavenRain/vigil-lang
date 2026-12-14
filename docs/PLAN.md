@@ -7,9 +7,10 @@ sufficient to restore it? Start with the
 A fresh checker must return the same blockers and the same two minimal
 repairs. It must refuse a forecast that claims to finalize a block.
 
-**S0 is a seed.** Only the arithmetic kit runs. [Status](STATUS.md)
-and [validation](VALIDATION.md) describe it. Everything below the fixed
-requirements is a proposal unless marked USER. The S numbers track
+**S1 sets the scope.** The arithmetic kit and finite probes run.
+[Status](STATUS.md) and [validation](VALIDATION.md) describe them.
+Sections 2 and 12 record decisions. The remaining implementation
+plans are proposals unless marked USER. The S numbers track
 vigil-lang work. P, N and T name the design modules Progress, NextBlock
 and RecoveryTrace. A number after the letter is a line of that module.
 The three modules are not in this repository (question 3).
@@ -38,24 +39,28 @@ ends with the seed.
 
 ## 2. Readings for S1
 
-The first eight decisions in section 12 correspond to these readings.
-Record the answers in [SPEC.md](../SPEC.md) before implementing them.
+The 2026-12-14 rulings in [section 12](#12-questions-for-s1) govern
+this plan. [SPEC.md](../SPEC.md) gives the resulting obligations.
+[Basis for the measurements](../probe/CAPABILITY.md) describes the
+host, interval and database probes.
 
 ### 2.1 Interval
 
-R3 asks for twisted intervals as the computational interval. The
-design modules are Cubical Agda. They use path abstraction, `PathP`,
-`hcomp`, `transp` and interval reversal (P152-156, N163-175). They use
-no meet, no join, no Glue, no univalence and no truncation.
+Use equality dimensions for computational paths and twisted pairs
+for directed steps (Q1). Equality dimensions have 0, 1, names, meet
+and join, with no primitive negation. Invert a path by filling a
+square. For a path from x to y, put that path on the left, x along
+the bottom and x along the right. The top goes from y to x. Use this
+construction where the Agda proofs reverse equality paths (P152-156,
+N163-168). Because equality expressions without negation are monotone,
+S2 must supply bidirectional transport (`0 -> 1` and `1 -> 0` with a
+constancy face `phi`, or directional coercion `coe r -> s` reducing
+strictly when `r = s`) and bidirectional homogeneous composition
+(`0 -> 1` and `1 -> 0`, or `hcom r -> s`) so dependent functions,
+`PathP`, `Glue` and univalence compute without equality negation.
 
-There are two readings. In the first, one twisted interval computes
-both equality and the direction of history. Then the reversal at P154
-must be the swap below, and S1 must show that a swap inverts a path
-without permission to undo a confirmation. In the second, equality
-dimensions have 0, 1, names, meet and join, with inversion by filling,
-and twisted dimensions carry only directed steps. A directed step is
-the extension of a log (P142-143) or the consumption of a prefix
-(P85-86). The plan proposes the second reading. It needs a ruling.
+Prefix consumption (P85-90) and log extension (P142-143) are directed.
+For a pair of coordinates, use the operations below.
 
 ```text
 zero               = (0, 1)
@@ -65,38 +70,52 @@ meet (p,n) (q,m)   = (meet p q, join n m)
 join (p,n) (q,m)   = (join p q, meet n m)
 ```
 
-Substitute the pair together. Swapping twice restores it. There is no
-complement law for the coordinates. Check mixed substitution,
-endpoints, composition, transport and Glue before relying on either
-reading.
+Substitute the pair together. Reversing twice restores it. There is
+no complement law. A label swap never licenses undoing a confirmation.
+The [finite probe](../probe/interval.lang) checks endpoints, reversal,
+sort-separated De Morgan expansion, a square boundary and prefix
+composition. The seed reports `NAME_UNKNOWN` for `Path` and `hcomp`.
+S2 must check actual cubical composition, transport and Glue under
+substitution.
 
-### 2.2 Other defaults
+### 2.2 Scope
 
-| Decision | Proposed reading |
-|---|---|
-| 2. Minimum base | Stop at the needs of P, N and T. Require a module line for every item in section 3. |
-| 3. Modules | Keep the three modules outside this repository at S0. The design links to them by relative path, so those links are dead here. |
-| 4. Safety | All vigil-lang programs are total. A message, a vote or a clock reading is an event in an observation history, never a failure. S0 can trap and fails R1. |
-| 5. Executions | Cover ledger transitions, client diagnosis and checker replay with one machine trace format. Require a proof before claiming quantum soundness. |
-| 6. Database | Probe SQLite under TinyCC. Deliver one portable file. Test what happens to committed data in a live write-ahead log (WAL). |
-| 7. Contracts | In R8 a contract is a specification of a definition. Programs that users deploy on the chain are outside this reading. The EVM contract of R5 only verifies. |
-| 8. Agent use | S0 offers no endpoint, registry entry, price or payment. Consider USD 0.01 to 0.20 per use later. |
+Keep the section 3 limit. Naturals and lists are base data. Require
+a finite observational quotient for each user-defined former. The
+modules stay external. See [validation](VALIDATION.md) for their hashes.
+
+Begin with n validators and a quorum k. Count distinct eligible votes
+with SLH-DSA signatures. Use the slot 42 instance to check n = 4 and
+k = 3. Derive safety and service under explicit protocol assumptions.
+Check the hash-based k-of-n authorization in Vigil as well as the
+checkpoint extension and post-restart service proofs (P216-226,
+P330-344, T103-106).
+
+The kit can trap. S2 must reject unsafe programs. A forecast remains
+conditional on the compatible domain. Neither a value observation nor
+a forecast can certify a block. The optional economy uses public
+model parameters only. The proof trace covers transitions, diagnosis
+and checker replay. A portable SQLite file must include committed WAL
+data. The raw main file alone failed this test.
+
+R8 contracts specify definitions. The selected EVM target is a verifier.
+No general smart contract facility follows from either requirement.
 
 ## 3. Minimum base types and operations (R4)
 
 | Item | Design use | First slice |
 |---|---|---|
 | `Path`, `PathP`, path abstraction and application | P27-28, P52-56, N399-407 | S2 |
-| Composition (`hcomp`) and transport (`transp`) | P152-156, P203-212, N163-175, N628-631 | S2 |
-| Interval reversal | P154-156, N163-167 | S2, after question 1 |
+| Bidirectional composition (`hcomp` / `hcom`) and transport (`transp` with constancy face / `coe`) | P152-156, P203-212, N163-175, N628-631 | S2 |
+| Equality path inversion by filling | P154-156, N163-168 | S2, by Q1 |
 | Two universe levels and large elimination | P37, P48-50, P117-123, P257 | S2 |
 | Dependent functions and dependent pairs | P32, P37-38, P42, P79-80 | S2 |
 | Empty, Unit and Bool with case analysis | P29, P40-50, N30-38 | S2 |
 | Natural numbers with recursion, `+`, `*`, `<=` and `<` | P30, P115-129, P255, P265, T132 | S2 |
-| Lists with append and its laws | P31, P58-68 | S5 |
+| Lists with append and its laws | P31, P58-68 | S4 |
 | Records with copatterns (Log, Chain, Service, Economy) | P131-136, P158-171, N314-329, T94-100 | S5 |
-| Finite enumerations (Answer, Client, Run, the validators) | P535-536, N234-235, T27-31 | S4 |
-| Indexed families (Verdict, Dec, Gap, Either) | P467-475, P606-608, N583-585 | S6 |
+| Finite enumerations (Answer, Client, Run, Notice, Limit) | P535-536, N234-235, T27-31, T207-208 | S4 |
+| Closed tagged sums and indexed families (Event, Verdict, Dec, Gap, Either) | P467-475, P606-608, N237-239, N583-585 | S6 |
 | Decision procedures and exhaustive search on a finite domain | P477-596 | S6 |
 | One higher inductive type (Evidence: none, add, swap, retry) | N190-201 | S6 |
 
@@ -107,14 +126,15 @@ them.
 
 The design has no hash, signature, network message, clock, string,
 ratio type or floating-point number. The ratio `p/q` is two naturals
-compared by multiplication (P264-268). Do not add any of these without
-a ruling (questions 7 to 9).
+compared by multiplication (P264-268). The signature and recovery
+checks in Q7 and Q9 are protocol requirements. They do not enlarge
+this table.
 
 ## 4. Type formers (R3)
 
-S1 must explain how each form in section 3 fits R3. Treat functions,
-pairs and universes needed by the checker as proof structure
-provisionally. At the surface, require a derivation through the
+[SPEC sections 3 and 4](../SPEC.md#3-type-formers) place each form
+in the proof structure or the limited base. At the surface, require
+a derivation of each user-defined former through the
 allowed formers or leave the form open. The
 [kit catalogue](../formers/FORMERS.md) grants no exceptions.
 
@@ -150,7 +170,7 @@ consumed prefix and the continuation around a history summary `x`.
 x ~ y         iff o(a*x*b) = o(a*y*b) for all a,b in M
 ```
 
-The design law `after u o v = o (u ++ v)` (P92-94) is the prefix half.
+The design law `after u o v = o (u ++ v)` (P85-86) is the prefix half.
 Check the identity, composition and reversal laws.
 
 ## 5. Safety (R1)
@@ -169,8 +189,8 @@ Check the identity, composition and reversal laws.
 - **Wasm.** No `unreachable`, no out-of-bounds access and no trap in
   emitted code.
 - **EVM.** A rejected proof is the answer `false`. It is not an error.
-  Exhausted gas is outside the language. Question 12 asks how to bound
-  it.
+  Require enough gas for a worst-case bound on capped inputs and work
+  (Q12).
 
 ## 6. Database and transactions (R7, R8)
 
@@ -193,14 +213,16 @@ dependency edges, tests, contracts and proofs.
 - Queries return callers, types, dependents and definitions with a
   matching signature.
 
-S1 chooses the hash function (question 10) and probes SQLite.
+Choose separate hashes after measurements (Q10). Export a consistent
+snapshot including committed WAL pages (Q11).
 
 ## 7. Targets (R2, R5)
 
 TinyCC builds `langc`. The selected targets are these.
 
-- **Wasm module.** A node, a validator and a light client for node,
-  wasmtime and browsers. The kit emits Wasm for the arithmetic sample
+- **Wasm module.** One module with explicit host imports serves the node,
+  validator and light client on Node, wasmtime and browsers (Q13).
+  The kit emits Wasm for the arithmetic sample
   today.
 - **EVM verifier bytecode.** A contract that checks this chain's
   checkpoints and execution proofs on Ethereum or Telcoin. Sepolia and
@@ -212,29 +234,31 @@ image.
 
 ## 8. Execution proofs (R6)
 
-Use one machine trace format for every run. Prove it first with a
+Use one machine trace format for ledger transitions, client diagnosis
+and checker replay. Prove it first with a
 hash-based STARK with FRI (S10). Add Ligero over the same trace (S12).
-Security rests on hash functions. There is no lattice assumption.
+Require post-quantum soundness without a lattice assumption.
 
 Zero knowledge needs a masked trace and masked FRI queries. State the
 exact property proved. Cite an analysis before any claim of soundness
 against a quantum adversary. The EVM verifier needs a hash that the
 EVM computes at low cost. A hash that is cheap inside the trace is
-newer and less reviewed. Question 10 asks for the choice.
+newer and less reviewed. Measure proof and verification costs before
+choosing separate functions (Q10).
 
 ## 9. Agent adoption, discovery and funding (R9)
 
-| Item | State at S0 |
+| Item | State at S1 |
 |---|---|
 | One canonical form per operation and `langc fmt` | Planned, S13 |
 | `langc check --json` with fix hints and counts (parsed, typed, laws discharged) | Planned, S13 |
-| `SKILL.md` with 3 to 5 graded examples | Planned, S13 |
+| `SKILL.md` with `name` and `description` frontmatter and 3 to 5 graded examples | Planned, S13 |
 | `langc mcp`, an MCP server written in TinyCC | Planned, S13 |
 | `AGENTS.md` and the README table of when to use the language | Present |
 | Token comparison with Python and Rust | Planned, S13 |
 | MCP registry entry, OpenAPI description, price in the 402 response | Planned, S14 |
-| `llms.txt`, `funding.json`, funding files | Planned, S14. The Sponsor button is on. |
-| One paid endpoint (x402), USD 0.01 to 0.20 per use | Planned, S14 |
+| `llms.txt`, `FUNDING.yml`, `funding.json` and funding files | Planned, S14. The Sponsor button is on. |
+| One paid endpoint (x402), USD 0.01 to 0.20 per use | Planned, S14 (provisional, Q14) |
 | Escrowed milestones on an agent funding service | Later. GitHub Sponsors stays the main path. |
 | Measured agent traffic and payments | Planned, S14, before any larger campaign |
 
@@ -242,14 +266,14 @@ newer and less reviewed. Question 10 asks for the choice.
 
 | Slice | Work |
 |---|---|
-| S1 | Rulings, SPEC, host and SQLite probes. |
+| S1 | All 14 rulings, SPEC, TinyCC, SQLite and interval probes. |
 | S2 | Cubical kernel with the ruled interval. Refuse unsafe programs. |
 | S3 | Codebase database, transactions and queries. |
 | S4 | Cell monads, duals, finite observational quotients, twisted finite monoids. |
 | S5 | Observers, histories, logs, chains, the safety law and receipt transport (P79-226). |
-| S6 | Questions, outlooks, May and Must, four-way verdicts, blockers, repairs, information requests, timed diagnosis (P368-632). The slot 42 model (N). |
-| S7 | Service, the optional value premise, recovery. The recovery model (T). |
-| S8 | Ledger state, votes, certificates and checkpoints for more than the finite models, by the rulings of questions 4 and 7. |
+| S6 | Questions, outlooks, May and Must, four-way verdicts, blockers, repairs, information requests (P368-542). The slot 42 model (N). |
+| S7 | Service, the optional value premise, recovery, timed diagnosis (P254-344, P563-632). The recovery model (T). |
+| S8 | Implement the n-validator protocol specified from the start, including SLH-DSA votes, certificates and checked recovery (Q4, Q7, Q9). |
 | S9 | Wasm module: node, validator, light client. |
 | S10 | Execution proofs with a hash-based STARK and FRI. |
 | S11 | EVM verifier bytecode for checkpoints and execution proofs. |
@@ -259,18 +283,17 @@ newer and less reviewed. Question 10 asks for the choice.
 
 ## 11. Risks and release checks
 
-- **Interval.** Kan operations on a twisted-only interval are not
-  established here. The split reading adds a second kind of dimension.
-- **R3 against R4.** A finite quotient cannot hold all naturals. S1
-  must rule whether naturals and lists are base types with finite
-  observers on top.
-- **Models, not a protocol.** The design examples are finite witnesses.
+- **Interval.** The split needs checked substitution and filling. The
+  finite probe does not establish general Kan operations.
+- **R3 and R4.** Naturals and lists are base data. Prove the finite
+  bound and factorization for each proposed observer.
+- **Protocol evidence.** The design examples are finite witnesses.
   The design lists what a deployment must justify separately:
   certificate uniqueness, workload and delivery assumptions, the market
   model, observation coverage and authenticated recovery authority.
 - **Forecasts.** A verdict is conditional on its domain covering the
   actual continuations. The value premise is optional and strong. No
-  output may present a forecast as a guarantee.
+  output may present a forecast as unconditional finality.
 - **Proof cost.** Exhaustive search inside a proved trace can be
   expensive. Measure it on the slot 42 model first.
 - **EVM.** Gas limits bound the verifier. A hash-based proof is large.
@@ -280,20 +303,25 @@ newer and less reviewed. Question 10 asks for the choice.
 
 ## 12. Questions for S1
 
-1. Interval: twisted only, or equality dimensions plus twisted directed dimensions (section 2.1)?
-2. Minimum base: accept the table in section 3 as the limit?
-3. Modules: add Progress, NextBlock and RecoveryTrace under `design/`, or keep them outside?
-4. Chain scope: the finite models first, or a protocol with `n` validators and a quorum `k` from the start?
-5. Safety: accept the reading that node inputs are events and every program is total?
-6. Executions: prove ledger transitions only, or also client diagnosis and checker replay?
-7. Votes: abstract evidence as in the design, or hash-based signatures? If signatures, which family?
-8. Value premise: public model parameters `p`, `q`, `V` and `V*` only, or a price input with its own evidence?
-9. Recovery authority: a premise outside the language, or a checked `k` of `n` hash-based authorization?
-10. Hash: one function for definitions, traces and the EVM verifier, or separate functions?
-11. Database: SQLite in one file, or a libSQL (Turso) file?
-12. EVM verifier: checkpoints, execution proofs or both? Which networks first? How to bound gas?
-13. Wasm: one module with three roles, or three modules? WASI or host imports?
-14. Agent use: confirm that prices and endpoints wait for S14?
+All 14 questions were answered on 2026-12-14. These are USER rulings.
+The concrete hash functions are deliberately deferred by Q10.
+
+| Q | Subject | Decision |
+|---|---|---|
+| 1 | Interval | Use equality dimensions with inversion by filling, plus twisted pairs for directed steps. |
+| 2 | Minimum base | Use section 3 as the limit. Naturals and lists are base data. User-defined formers require finite observational quotients. |
+| 3 | Modules | Keep Progress, NextBlock and RecoveryTrace external. The frozen design's relative links remain unresolved here. |
+| 4 | Chain | Start with a protocol for n validators and a quorum k. |
+| 5 | Safety | Require total programs and resource bounds. Represent malformed or late inputs and missing votes as events or explicit results. |
+| 6 | Executions | One trace format covers ledger transitions, client diagnosis and checker replay. |
+| 7 | Votes | Require stateless hash-based signatures using SLH-DSA. |
+| 8 | Value | Use only public parameters `p`, `q`, `V` and `V*` for the optional premise. |
+| 9 | Recovery | Check a k-of-n hash-based authorization in Vigil. |
+| 10 | Hash | Choose separate functions for definitions, traces and the EVM verifier after measuring proof and verification costs. |
+| 11 | Store | Use SQLite and export one portable snapshot with all data committed as of that snapshot. |
+| 12 | EVM | Check checkpoints and execution proofs. Start with Sepolia and Adiri. Cap input sizes and work, derive the worst-case gas bound and measure it in S11. |
+| 13 | Wasm | One module with three roles and explicit host imports. |
+| 14 | Agent use | Defer prices and endpoints to S14. USD 0.01 to 0.20 per use remains provisional. |
 
 ## 13. Sources
 

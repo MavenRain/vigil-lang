@@ -1,11 +1,12 @@
-# Working on vigil-lang at S0
+# Working on vigil-lang at S1
 
-Only the arithmetic sample in [domain](domain/) runs. Start with
+The arithmetic sample in [domain](domain/) and the
+[S1 probes](probe/CAPABILITY.md) run. Start with
 [when to use vigil-lang](README.md#when-to-use-vigil-lang).
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
 
-## Commands at S0
+## Commands at S1
 
 Work from the repository root. Use this checkout's `build/langc`.
 A bare `langc` may run a different language. See [PIN](PIN) for
@@ -18,7 +19,8 @@ versions and the [kit guide](docs/host/README.md) for background.
 | `build/langc eval examples/entries.lang addPrice 19 23` | The evaluator prints `42`. |
 | `build/langc build examples/entries.lang -o build/entries.wasm` | The compiler writes a Wasm module. |
 | `node test/run-wasm.mjs build/entries.wasm addPrice 19 23` | The Wasm export prints `42`. |
-| `make check` | The full kit gate exits with status 0. Run it before handoff. |
+| `make check` | The kit gate, interval laws and word checks pass. Run it before handoff. |
+| `make check-snapshot` | Optional. Supply the pinned SQLite sources as described in the probe. Expect `PASS`. |
 
 Keep the trap cases in the comparison. Report any mismatch with the
 input, expected result and actual result. A matching overflow trap
@@ -26,21 +28,21 @@ shows why the safety work is still needed. The examples under
 `examples/` belong to the kit. The ledger examples in the design
 describe future checks.
 
-## Planned slices
+## Slices
 
-These are milestones in [the plan](docs/PLAN.md), including commands
-that do not exist in S0.
+These are milestones in [the plan](docs/PLAN.md). S1 records the
+[specification](SPEC.md). Later commands remain planned.
 
 | Slice | Planned work |
 |---|---|
-| S1 | Settle the open questions, fill the specification and probe the host. |
+| S1 | Record all 14 decisions. Probe TinyCC, SQLite and the split interval. |
 | S2 | Pin the cubical kernel with the ruled interval and reject unsafe programs. |
 | S3 | Store checked definitions and update them in transactions. Query types, callers, dependents and matching signatures. |
 | S4 | Check cell monads, duals, finite observational quotients and twisted finite monoids. |
 | S5 | Check observers, histories, logs, the safety law and receipt transport. |
 | S6 | Check questions, May and Must, four-way verdicts, blockers, repairs and information requests. Replay the slot 42 model. |
-| S7 | Check service, the optional value premise and recovery. Replay the recovery model. |
-| S8 | Add ledger state, votes, certificates and checkpoints beyond the finite models. |
+| S7 | Check service, the optional value premise, recovery and timed diagnosis. Replay the recovery model. |
+| S8 | Implement the n-validator protocol specified from the outset, including SLH-DSA votes and checked handoffs. |
 | S9 | Produce a Wasm module for the node, the validator and the light client. |
 | S10 | Prove executions with a hash-based STARK and FRI. |
 | S11 | Emit EVM verifier bytecode for checkpoints and execution proofs. |
