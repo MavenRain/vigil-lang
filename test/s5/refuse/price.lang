@@ -1,0 +1,14 @@
+def priceSafety : (p q value baseline : Nat) -> lt p q ->
+  lt (natMul p baseline) (natMul q value) ->
+  Agree Bool (threeLog Bool true false true) (threeLog Bool true true true) :=
+  fun p q value baseline ratio high =>
+    second (beforeBoth Bool true
+      (historyLog Bool (cons Bool false (cons Bool true (nil Bool))))
+      (historyLog Bool (cons Bool true (cons Bool true (nil Bool))))
+      (pair unit (fun k => natRec
+        (fun i => (x : lt i 2) -> (y : lt i 2) ->
+          Path Bool
+            (block Bool (historyLog Bool (cons Bool false (cons Bool true (nil Bool)))) i x)
+            (block Bool (historyLog Bool (cons Bool true (cons Bool true (nil Bool)))) i y))
+        (fun x y => refl)
+        (fun i prev => second (appendLog Bool (cons Bool true (nil Bool)) (nil Bool)) i) k)))

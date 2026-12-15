@@ -1,0 +1,3 @@
+def missingHonest : (C : Type 0) -> (honest : C -> Type 0) ->
+  (c : C) -> Honest C honest :=
+  fun C honest c => pack c unit

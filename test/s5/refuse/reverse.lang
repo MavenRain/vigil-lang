@@ -1,0 +1,2 @@
+def reverseLog : (u v : Log Bool) -> Extends Bool u v -> Extends Bool v u :=
+  fun u v e => pair (first e) (fun i p q => inv (second e i q p))

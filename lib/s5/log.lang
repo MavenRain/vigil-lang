@@ -1,0 +1,27 @@
+-- P131-156. B ranges over blocks already validated by the application.
+def Log : Type 0 -> Type 0 :=
+  fun B => Sigma (n : Nat) ((k : Nat) -> lt k n -> B)
+def cut : (B : Type 0) -> (n : Nat) -> ((k : Nat) -> lt k n -> B) -> Log B :=
+  fun B n f => pack n f
+def height : (B : Type 0) -> Log B -> Nat := fun B h => first h
+def block : (B : Type 0) -> (h : Log B) -> (k : Nat) -> lt k (height B h) -> B :=
+  fun B h => second h
+def Agree : (B : Type 0) -> Log B -> Log B -> Type 0 :=
+  fun B u v => (k : Nat) -> (p : lt k (height B u)) -> (q : lt k (height B v)) ->
+    Path B (block B u k p) (block B v k q)
+def Extends : (B : Type 0) -> Log B -> Log B -> Type 0 :=
+  fun B u v => Prod (le (height B u) (height B v)) (Agree B u v)
+
+-- Fill from the first path. The right wall follows the second
+-- path back from the checkpoint. Inversion itself fills a square.
+def via : (B : Type 0) -> (x y z : B) -> Path B x z -> Path B y z -> Path B x y :=
+  fun B x y z a b i => hcom B i0 i1 (at a i)
+    (side (is0 i) (fun r => x)
+    (side (is1 i) (fun r => at (inv b) r) end))
+def common : (B : Type 0) -> (u v j : Log B) ->
+  Extends B u j -> Extends B v j -> Agree B u v :=
+  fun B u v j a b k p q =>
+    (fun (r : lt k (height B j)) =>
+      via B (block B u k p) (block B v k q) (block B j k r)
+        (second a k p r) (second b k q r))
+      (growAt (height B u) (height B j) (first a) k p)

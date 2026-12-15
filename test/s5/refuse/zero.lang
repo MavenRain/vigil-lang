@@ -1,0 +1,1 @@
+def emptyRead : Bool := block Bool (historyLog Bool (nil Bool)) 0 unit

@@ -1,0 +1,4 @@
+def localOnly : (E B W C : Type 0) -> (l : Chain E B W C) ->
+  (w : W) -> (c d : C) -> (t s : Nat) -> le t s ->
+  Agree B (atLog E B W C l w c t) (atLog E B W C l w d s) :=
+  fun E B W C l w c d t s p => second (stable E B W C l w c t s p)

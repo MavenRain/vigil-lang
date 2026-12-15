@@ -1,0 +1,3 @@
+def replayedPayment : Path (Final Bool paid (newLogs late))
+  (preserved Bool Client oldLogs newLogs switchEpoch paid early late oldReceipt)
+  (pack 3 (pack unit unit)) := refl

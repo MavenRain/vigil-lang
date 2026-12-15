@@ -1,0 +1,16 @@
+-- Each entry must reduce to a certified scalar graph.
+def middleBlock : Bool -> Bool -> Bool -> Bool :=
+  fun x y z => block Bool (threeLog Bool x y z) 1 unit
+def movedIndex : Nat :=
+  first (preserved Bool Client oldLogs newLogs switchEpoch paid early late oldReceipt)
+def receiptPlus : Nat -> Nat := fun n => natAdd n movedIndex
+def checkedAmount : Nat -> Nat := fun n => receiptPlus n
+def realHead : Nat := height Bool (oldLogs early)
+def belowHead : Nat -> Bool := fun n => natLt n realHead
+def latestBlock : Bool -> Bool -> Bool :=
+  fun x y => now Bool Bool
+    (after Bool Bool (cons Bool y (nil Bool))
+      (duplicate Bool Bool (observeMachine Bool Bool Bool
+        (fun s => s) (fun s e => e) false) (cons Bool x (nil Bool))))
+def nextBit : Bool -> Bool :=
+  fun b => askCode confirmation (actCode confirmation (cons Bool b (nil Bool)) false) unit

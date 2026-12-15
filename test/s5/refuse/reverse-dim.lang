@@ -1,0 +1,2 @@
+def reverseEquality : (x y : Bool) -> Path Bool x y -> Path Bool y x :=
+  fun x y p i => at p (reverse i)

@@ -1,0 +1,7 @@
+def bitIsNotLog : Path (Log Bool)
+  (historyLog Bool (cons Bool false (nil Bool)))
+  (historyLog Bool (cons Bool true (cons Bool true (nil Bool)))) :=
+  (fun (p : Path Bool
+      (classOf confirmation (cons Bool false (nil Bool)))
+      (classOf confirmation (cons Bool true (cons Bool true (nil Bool))))) =>
+    cong (fun (b : Bool) => historyLog Bool (represent confirmation b)) p) refl

@@ -1,0 +1,54 @@
+-- P158-187. Take W to be the executions admitted by the model and C
+-- to be its honest clients. These packages keep the evidence available.
+def Admitted : (X : Type 0) -> (X -> Type 0) -> (X -> Type 0) ->
+  (X -> Type 0) -> (X -> Type 0) -> Type 0 :=
+  fun X trust network faults participation =>
+    Sigma (x : X) (Prod (trust x) (Prod (network x)
+      (Prod (faults x) (participation x))))
+def Honest : (C : Type 0) -> (C -> Type 0) -> Type 0 :=
+  fun C honest => Sigma (c : C) (honest c)
+
+def Seen : Type 0 -> Type 0 -> Type 0 -> Type 0 :=
+  fun E W C => W -> C -> Nat -> List E
+def Chronological : (E W C : Type 0) -> Seen E W C -> Type 0 :=
+  fun E W C h => (w : W) -> (c : C) -> (t s : Nat) -> le t s ->
+    Suffix E (h w c t) (h w c s)
+def LocalGrowth : (E B W C : Type 0) -> Observer E (Log B) -> Seen E W C -> Type 0 :=
+  fun E B W C f h => (w : W) -> (c : C) -> (t s : Nat) -> le t s ->
+    Extends B (f (h w c t)) (f (h w c s))
+def SameWorld : (E B W C : Type 0) -> Observer E (Log B) -> Seen E W C -> Type 0 :=
+  fun E B W C f h => (w : W) -> (c d : C) -> (t s : Nat) ->
+    Agree B (f (h w c t)) (f (h w d s))
+
+def Chain : Type 0 -> Type 0 -> Type 0 -> Type 0 -> Type 0 :=
+  fun E B W C => Sigma (f : Observer E (Log B)) (Sigma (h : Seen E W C)
+    (Prod (Chronological E W C h) (Prod (LocalGrowth E B W C f h) (SameWorld E B W C f h))))
+def chain : (E B W C : Type 0) -> (f : Observer E (Log B)) -> (h : Seen E W C) ->
+  Chronological E W C h -> LocalGrowth E B W C f h -> SameWorld E B W C f h ->
+  Chain E B W C :=
+  fun E B W C f h order growth agreement =>
+    pack f (pack h (pair order (pair growth agreement)))
+
+def ledger : (E B W C : Type 0) -> Chain E B W C -> Observer E (Log B) :=
+  fun E B W C l => first l
+def seen : (E B W C : Type 0) -> Chain E B W C -> Seen E W C :=
+  fun E B W C l => first (second l)
+-- "at" applies a path in Vigil. This derived field is P163-164.
+def atLog : (E B W C : Type 0) -> Chain E B W C -> W -> C -> Nat -> Log B :=
+  fun E B W C l w c t => ledger E B W C l (seen E B W C l w c t)
+def chronological : (E B W C : Type 0) -> (l : Chain E B W C) ->
+  Chronological E W C (seen E B W C l) :=
+  fun E B W C l => first (second (second l))
+def stable : (E B W C : Type 0) -> (l : Chain E B W C) ->
+  LocalGrowth E B W C (ledger E B W C l) (seen E B W C l) :=
+  fun E B W C l => first (second (second (second l)))
+def safe : (E B W C : Type 0) -> (l : Chain E B W C) ->
+  SameWorld E B W C (ledger E B W C l) (seen E B W C l) :=
+  fun E B W C l => second (second (second (second l)))
+
+-- The worlds can differ here. The input path is essential.
+def locality : (E B W C : Type 0) -> (l : Chain E B W C) ->
+  (w v : W) -> (c d : C) -> (t s : Nat) ->
+  Path (List E) (seen E B W C l w c t) (seen E B W C l v d s) ->
+  Path (Log B) (atLog E B W C l w c t) (atLog E B W C l v d s) :=
+  fun E B W C l w v c d t s p => cong (ledger E B W C l) p

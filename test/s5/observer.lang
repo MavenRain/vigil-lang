@@ -1,0 +1,33 @@
+-- P79-105. The machine consumes the leftmost event first.
+def proof_machine : (E A S : Type 0) -> (out : S -> A) ->
+  (step : S -> E -> S) -> (s : S) -> (e : E) ->
+  Path (Prod A (Observer E A))
+    (pair (now E A (observeMachine E A S out step s))
+      (observeMachine E A S out step (step s e)))
+    (pair (out s) (after E A (cons E e (nil E)) (observeMachine E A S out step s))) :=
+  fun E A S out step s e => refl
+
+def proof_unique : (E A S : Type 0) -> (out : S -> A) ->
+  (step : S -> E -> S) -> (o : S -> Observer E A) ->
+  ((s : S) -> Path A (now E A (o s)) (out s)) ->
+  ((s : S) -> (e : E) -> Path (Observer E A)
+    (o (step s e)) (after E A (cons E e (nil E)) (o s))) ->
+  Path (S -> Observer E A) o (observeMachine E A S out step) :=
+  fun E A S out step o => machineUnique E A S out step o
+
+def proof_prefixRead : (E A : Type 0) -> (o : Observer E A) -> (u v : List E) ->
+  Path (Prod A (Observer E A))
+    (pair (now E A (duplicate E A o u)) (after E A v (after E A u o)))
+    (pair (o u) (after E A (append E u v) o)) :=
+  fun E A o u v i =>
+    pair (at (readAfter E A o u) i) (at (inv (residual E A o u v)) i)
+
+def proof_prefixOrder : (a b : Bool) -> Path (Prod Bool Bool)
+  (pair
+    (now Bool Bool (after Bool Bool (cons Bool b (nil Bool))
+      (duplicate Bool Bool (observeMachine Bool Bool Bool
+        (fun s => s) (fun s x => x) false) (cons Bool a (nil Bool)))))
+    (now Bool Bool (after Bool Bool (cons Bool a (nil Bool))
+      (duplicate Bool Bool (observeMachine Bool Bool Bool
+        (fun s => s) (fun s x => x) false) (cons Bool b (nil Bool))))))
+  (pair b a) := fun a b => refl

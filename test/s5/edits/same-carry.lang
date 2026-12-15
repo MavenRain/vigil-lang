@@ -1,0 +1,9 @@
+-- Keep the same proof. Spell the coercion with transport.
+def carry : (B : Type 0) -> (pay : B -> Bool) -> (u v : Log B) ->
+  Extends B u v -> Final B pay u -> Final B pay v :=
+  fun B pay u v a r =>
+    (fun (q : lt (first r) (height B v)) =>
+      receipt B pay v (first r) q
+        (transport (fun (x : B) => Holds (pay x))
+          (second a (first r) (first (second r)) q) (second (second r))))
+      (growAt (height B u) (height B v) (first a) (first r) (first (second r)))

@@ -1,0 +1,3 @@
+def inventEvent : Path Bool
+  (now Bool Bool (observeMachine Bool Bool Bool (fun s => s) (fun s e => e) false))
+  true := refl

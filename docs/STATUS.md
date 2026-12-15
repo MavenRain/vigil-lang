@@ -1,7 +1,8 @@
 # Vigil status
 
-S4 adds [finite observations](FINITE.md) to the TinyCC proof checker,
-bounded scalar execution and [SQLite codebase](STORE.md).
+S5 checks [ledger laws and receipts](LEDGER.md) using the TinyCC proof
+checker, [finite observations](FINITE.md), bounded scalar execution
+and the [SQLite codebase](STORE.md).
 It follows the [14 decisions](PLAN.md#12-questions-for-s1) and the
 [specification](../SPEC.md). The node, validator, light client and
 execution verifier do not exist yet.
@@ -30,14 +31,20 @@ execution verifier do not exist yet.
   quotient proofs. A fixed four-world question gives 16 distinct masks.
   The observer respects exchange and retry. Twisted products preserve
   order on the left and reverse it on the right.
+- The [ledger library](../lib/s5/) derives the observer of a machine
+  and proves that ordered append extends a log. A one-bit observer
+  detects a nonempty log. The chain requires a suffix, local extension
+  and agreement within each admitted execution. A single checkpoint
+  gives common agreement. A successful test at a bounded index moves
+  through a handoff to every synchronized client.
 - [Validation](VALIDATION.md) gives the results and limits. The frozen
   design links to three external Agda modules. Their relative links
   remain unresolved here by decision.
 
 ## What remains
 
-**S5 covers logs, chains, safety and receipts.** The compiler checks one file at a
-time. The store also accepts edits against a checked database.
+**S6 covers questions and forecasts.** The compiler checks one file
+at a time. The store also accepts edits against a checked database.
 Large or unresolved computations may be refused. Only Nat, Bool
 and Unit have a runtime ABI. A formal proof
 of the kernel metatheory and a machine-checked refinement of the
@@ -47,9 +54,10 @@ The protocol has n validators and a quorum k from the start. Votes
 require SLH-DSA. Recovery requires checked k-of-n hash authorization.
 The only public value parameters are p, q, V and V*.
 The slot 42 case uses four validators and three votes. Neither its
-forecast nor the recovery trace has run in Vigil. The first checked
-forecast is due in S6. The proofs of protocol safety, service and
-continuation coverage remain open.
+forecast nor the recovery trace has run in Vigil. S5 checks an example
+with different first blocks in two worlds. Proving safety for the
+protocol, authenticating a change of authority, and proving service
+and continuation coverage remain open.
 
 Each new observation still needs its own proof. Execution proofs,
 Wasm for all three roles and EVM verification remain planned. Choose

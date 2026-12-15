@@ -1,0 +1,15 @@
+-- The ABI must evaluate the guest projections, with checked words.
+def contract_middle : (x y z : Bool) -> Path Bool (middleBlock x y z) y :=
+  fun x y z => refl
+def contract_credit : (n : Nat) ->
+  Path Nat (receiptPlus n) (natAdd n 1) := fun n => refl
+def contract_latest : (x y : Bool) ->
+  Path Bool (latestBlock x y) y := fun x y => refl
+def contract_unitAmount : Path Nat (checkedAmount 1) 2 := refl
+def contract_paid : (b : Bool) -> Path Bool (paid b) b :=
+  fun b => boolElim (fun x => Path Bool (paid x) x) refl refl b
+def test_moved : Bool := natEq movedIndex 1
+def test_payment : Bool := paid (block Bool (newLogs late) movedIndex unit)
+def test_window : Bool := boolAnd (nextBit false) (nextBit true)
+def proof_zeroIndex : (n : Nat) -> Path (Prod Nat Bool)
+  (pair realHead (belowHead n)) (pair 2 (natLt n 2)) := fun n => refl

@@ -1,0 +1,2 @@
+def lagging : Extends Bool (anchor Bool Client oldLogs newLogs switchEpoch) (oldLogs early) :=
+  pair unit (fun i p q => inv (second (gather Bool Client oldLogs newLogs switchEpoch early) i q p))

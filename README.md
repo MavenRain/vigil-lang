@@ -9,7 +9,11 @@ available guarantees a block. For the payment, timely delivery of x is
 also needed. Securing D instead of C is the other minimal repair. The
 forecast never gets the authority to finalize anything.
 
-**S4 finite observations.** The [guest library](docs/FINITE.md)
+**S5 ledger laws.** The [ledger library](docs/LEDGER.md) checks
+agreement at shared positions and moves a receipt through a common
+checkpoint. It keeps the original index even when a later block
+also passes the test.
+The [finite library](docs/FINITE.md)
 checks how a history can answer a fixed question with bounded state.
 For the four possible futures, single facts reach all 16 masks.
 Asking about one world can distinguish any two different masks.
@@ -18,7 +22,7 @@ edits, tests, contracts and proofs in one transaction. It can export
 a single file and check it against the live database.
 TinyCC builds the cubical checker.
 For scalar entries it also checks a resource bound, evaluates the
-program and emits Wasm. The ledger, validator and execution proof
+program and emits Wasm. The validator protocol and execution proof
 systems are future work.
 The [specification](SPEC.md) starts with a protocol for n validators
 and a quorum of k. Slot 42 is the case n = 4 and k = 3.
@@ -35,6 +39,7 @@ lattice assumptions.
 | Task | Use | Example |
 |---|---|---|
 | Check a path or run a bounded program | This checkout | Compare `addPrice` in the evaluator and Wasm. |
+| Check that a receipt survives a handoff | [Ledger example](docs/LEDGER.md) | Transfer a receipt from a two-block log through a checkpoint to a four-block log. |
 | Ask what can stop the next confirmation | Read the design now. The first checked verdict is planned for S6. | Classify "x is final by slot 42" as a guarantee, a guaranteed miss, both possible, or a conflict in the evidence. |
 | Automate files, processes or HTTP today | errand-lang | Run a check and collect diagnostics. |
 
@@ -70,6 +75,15 @@ build/langc eval build/s4/suite.lang maskAt 1 0 1 0 1 0
 The first four arguments give a mask. The last two select world
 `10`. The answer is the third bit, `1`.
 
+To see the original receipt index after the handoff, run these commands.
+
+```text
+make check-s5-laws
+build/langc eval build/s5/suite.lang movedIndex
+```
+
+The result is `1`. The example uses zero-based indices.
+
 ## Files
 
 - [AGENTS.md](AGENTS.md) lists working commands and planned slices.
@@ -78,6 +92,7 @@ The first four arguments give a mask. The last two select world
 - [Entry safety](docs/SAFETY.md) gives bounds, the ABI and refusal rules.
 - [The store](docs/STORE.md) shows how to update and query definitions.
 - [Finite observations](docs/FINITE.md) explains the laws for a new window.
+- [Ledger laws](docs/LEDGER.md) covers observers, logs, safety and receipts.
 - [The design](design/DESIGN.md) gives the meaning, the interface and
   the three laws. The three Cubical Agda modules stay external, so
   the design's relative links to them do not resolve here.

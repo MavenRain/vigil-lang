@@ -269,9 +269,75 @@ check-s4-sanitize: check-s4-laws $(S4_NEGATIVE)
 	cmp build/s4/suite.wasm build/s4/suite-san.wasm
 	$(S4_RUN)
 
+# S5 extends the checked S4 library without importing any test fixtures.
+S5_LIB = observer order log history chain receipt window
+S5_TEST = observer order log chain receipt window models executions scalar entries
+S5_LIBRARY = $(addprefix lib/s5/,$(addsuffix .lang,$(S5_LIB)))
+S5_LAWS = $(addprefix test/s5/,$(addsuffix .lang,$(S5_TEST)))
+S5_MISSING = $(filter-out $(S5_LIBRARY) $(S5_LAWS),$(wildcard lib/s5/*.lang test/s5/*.lang))
+S5_BAD = $(sort $(notdir $(wildcard test/s5/refuse/*.lang)))
+S5_OK = same-carry.lang same-index.lang same-pay.lang
+S5_EDITS = $(sort $(filter-out $(S5_OK),$(notdir $(wildcard test/s5/edits/*.lang))))
+S5_NEGATIVE = $(addprefix build/s5/refuse/,$(S5_BAD))
+
+build/s5/library.lang: build/s4/library.lang $(S5_LIBRARY) Makefile
+	mkdir -p build/s5
+	cat build/s4/library.lang $(S5_LIBRARY) > $@
+
+build/s5/suite.lang: build/s5/library.lang $(S5_LAWS)
+	cat $^ > $@
+
+build/s5/refuse/%.lang: build/s5/suite.lang test/s5/refuse/%.lang
+	mkdir -p build/s5/refuse
+	cat $^ > $@
+
+.PHONY: check-s5-laws
+check: check-s5-laws
+check-s5-laws: build/langc build/s5/suite.lang
+	$(if $(S5_MISSING),$(error unlisted S5 sources $(S5_MISSING)))
+	build/langc check build/s5/library.lang
+	build/langc check build/s5/suite.lang
+	build/langc abi build/s5/suite.lang
+	build/langc build build/s5/suite.lang -o build/s5/suite.wasm
+	wasm-validate build/s5/suite.wasm
+
+# The S5 entry reuses the S4 process checks, manifests and snapshot helper.
+build/s5/driver.lang: tools/s4.lang tools/s5.lang
+	mkdir -p build/s5
+	cat $^ > $@
+
+S5_CC = $(CURDIR)/build/langc
+S5_DB = $(CURDIR)/build/store
+S5_RUN = env TMPDIR="$(CURDIR)/build/s5" $(ERRANDC) run build/s5/driver.lang s5Main $(S5_CC) $(S5_DB) $(INTERP) $(CURDIR) "$(S5_BAD)" "$(S5_EDITS)"
+
+.PHONY: check-s5-driver check-s5 check-s5-sanitize
+check-s5-driver: build/s5/driver.lang
+	$(if $(filter /%,$(ERRANDC)),,$(error supply an absolute ERRANDC for S5))
+	$(ERRANDC) check --json $<
+	$(ERRANDC) fmt --check $<
+
+check-s5: check-s5-laws check-s5-driver build/store $(S5_NEGATIVE)
+	$(if $(filter /%,$(INTERP)),,$(error supply an absolute INTERP for S5))
+	$(S5_RUN)
+
+check-s5-sanitize: export ASAN_OPTIONS := abort_on_error=1:exitcode=66
+check-s5-sanitize: export UBSAN_OPTIONS := abort_on_error=1:exitcode=66
+check-s5-sanitize: S5_CC = $(CURDIR)/build/s5/langc-san
+check-s5-sanitize: S5_DB = $(CURDIR)/build/s5/store-san
+check-s5-sanitize: check-s5-laws check-s5-driver $(S5_NEGATIVE)
+	$(if $(filter /%,$(INTERP)),,$(error supply an absolute INTERP for S5))
+	$(CC) $(CFLAGS) $(SANITIZE) $(VIGIL) -o build/s5/langc-san
+	$(CC) $(CFLAGS) $(SANITIZE) src/store.c $(STORE) -lsqlite3 -o build/s5/store-san
+	$(S5_CC) check build/s5/library.lang
+	$(S5_CC) check build/s5/suite.lang
+	$(S5_CC) abi build/s5/suite.lang
+	$(S5_CC) build build/s5/suite.lang -o build/s5/suite-san.wasm
+	cmp build/s5/suite.wasm build/s5/suite-san.wasm
+	$(S5_RUN)
+
 clean:
 	rm -f build/s3-sqlite.o build/store build/store-test build/store-corpus build/store-cli
 	rm -rf build/store-san build/corpus-san build/store-san-bin build/store-cli-san build/*.dSYM build/s3.* build/corpus.* build/cli.* build/errand.*
-	rm -rf build/kit build/s2 build/s4 build/refusals build/fiber.c
+	rm -rf build/kit build/s2 build/s4 build/s5 build/refusals build/fiber.c
 	rm -rf build/langc build/fronttool build/domain.c build/*.wasm build/s1-sqlite.o build/s1-snapshot build/vigil-wal.*
 	if [ -d build ]; then rmdir build 2>/dev/null || true; fi

@@ -1,0 +1,2 @@
+def swappedTest : Final Bool (fun b => false) (newLogs late) :=
+  preserved Bool Client oldLogs newLogs switchEpoch paid early late oldReceipt

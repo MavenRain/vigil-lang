@@ -1,0 +1,5 @@
+def localAnchor : Extends Bool (oldLogs early) (oldLogs late) :=
+  pair unit (common Bool (oldLogs early) (oldLogs late)
+    (anchor Bool Client oldLogs newLogs switchEpoch)
+    (gather Bool Client oldLogs newLogs switchEpoch early)
+    (gather Bool Client oldLogs newLogs switchEpoch late))

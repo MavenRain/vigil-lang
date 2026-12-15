@@ -1,0 +1,3 @@
+def missingBound : Log Bool -> Log Bool -> Type 0 :=
+  fun u v => (k : Nat) -> (p : lt k (height Bool u)) ->
+    Path Bool (block Bool u k p) (block Bool v k p)

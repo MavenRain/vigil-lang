@@ -1,0 +1,2 @@
+def movedIndex : Nat := natAdd 0
+  (first (preserved Bool Client oldLogs newLogs switchEpoch paid early late oldReceipt))

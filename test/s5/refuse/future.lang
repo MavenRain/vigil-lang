@@ -1,0 +1,3 @@
+def missingStability : Path Bool
+  (askCode confirmation (actCode confirmation (cons Bool false (nil Bool)) false) unit)
+  false := refl

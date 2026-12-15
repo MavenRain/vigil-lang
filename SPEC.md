@@ -4,6 +4,7 @@ S1 records the decisions of 2026-12-14. S2 implements the
 [proof kernel](docs/KERNEL.md) and [scalar admission](docs/SAFETY.md).
 S3 uses both in the [checked codebase](docs/STORE.md).
 S4 checks [finite observations](docs/FINITE.md) as guest definitions.
+S5 checks [logs, chains and receipt transport](docs/LEDGER.md).
 [Status](docs/STATUS.md) lists what runs. The
 [decision record](docs/PLAN.md#12-questions-for-s1) numbers the rulings
 Q1 to Q14. R1 to R9 are the fixed requirements in the same plan.
@@ -145,7 +146,10 @@ conversion rules. S4 derives `List A` as a length paired with that
 many elements. It supplies append, induction and the five closed
 enumerations with dependent cases. These definitions live in the
 [guest library](lib/s4/). No new primitive or implicit import enters
-the kernel. The remaining closed data in the table enter in
+the kernel. S5 uses dependent pairs and functions for the indicated
+records. A constructor supplies all fields in order. Projecting a
+field computes its value. Rebuilding the record from its fields gives
+the original record. The remaining closed data in the table enter in
 their [assigned slices](docs/PLAN.md#3-minimum-base-types-and-operations-r4).
 
 ### Two kinds of dimension
@@ -267,6 +271,17 @@ a label to a representative and then projecting agrees with stepping
 the original state. No operation can use this interface on a bare
 presentation.
 
+### One ledger observation in S5
+
+The [confirmation window](lib/s5/window.lang) fixes Bool blocks and
+asks if the validated history contains a block. Its dual source is the
+history ledger after each prefix. The next prefix acts by ordered
+append. The empty history and a single false block represent the two
+classes. A one-bit code suffices because nonemptiness after append is
+disjunction. This derivation licenses only the fixed observation and
+its proved actions. The log and receipt records below remain proof
+structure. A height with evidence still has no uniform finite bound.
+
 ## 5. Core types
 
 Use `A -> B` for functions, `Pi x:A. B x` for a dependent function,
@@ -359,6 +374,30 @@ Any two honest clients agree at all shared positions, including at
 different slots. A new authority starts from an anchor extending all
 prior confirmations. Equal heights alone do not suffice. Safety makes
 no comparison across different possible executions (P166-192).
+
+### Checked finality interface in S5
+
+The [observer](lib/s5/observer.lang) uses the S4 list and prefix laws.
+Induction proves that the initial output and one-event step determine
+the answer to every finite history. The [history ledger](lib/s5/history.lang)
+gives ordered, zero-based access to validated blocks. Each access needs
+a proof of `lt k n`, defined as `le (suc k) n`. The [order](lib/s5/order.lang)
+computes through the natural comparisons. Growth extends a bound by
+transitivity. [Common agreement](lib/s5/log.lang) uses one bound at
+the checkpoint and fills the square with equality inversion by Q1.
+
+The [chain](lib/s5/chain.lang) spells the derived field `atLog` since
+`at` applies a path. Chronology gives a suffix and an append path.
+Stability and safety are separate fields. Use admitted executions
+with explicit trust, network, fault and participation assumptions.
+Quantify over honest clients. Locality compares even different
+executions given equal seen histories. Price supplies no safety proof.
+
+The [receipt](lib/s5/receipt.lang) moves by coercion in the family of
+successful tests along the block path. The two extensions in a handoff
+pass through the same anchor. Gather all old honest clients and resume
+all synchronized new ones. Keep epoch authentication, old authority
+retirement and checkpoint availability as separate obligations.
 
 ### Forecasts
 
@@ -542,9 +581,9 @@ remain open.
 | Item | Evidence still required |
 |---|---|
 | O1. Kernel | S2 checks the rules above and bounds each scalar entry. A formal metatheory and a machine-checked proof of the C implementation remain open. Extend the same checks before admitting each later former or entry shape. |
-| O2. Finite formers | S4 checks the cell and dual interface, four worlds and twisted finite monoids. Each new window still needs its own derivation, bound and laws. |
+| O2. Finite formers | S4 checks the cell and dual interface, four worlds and twisted finite monoids. S5 adds the one-bit confirmation window. Each new window still needs its own derivation, bound and laws. |
 | O3. Protocol | Fix the voting and fault model, prove uniqueness, service and coverage, select the SLH-DSA parameters and check recovery authorization, old-authority retirement and handoff together. |
-| O4. Store | S3 checks reuse, atomic updates and snapshot freshness. S4 replays guest definitions with the existing record. Extend it for any new kernel rule. Select concrete hashes only with Q10 measurements. |
+| O4. Store | S3 checks reuse, atomic updates and snapshot freshness. S4 and S5 replay guest definitions with the existing record. Extend it for any new kernel rule. Select concrete hashes only with Q10 measurements. |
 | O5. Targets | Pin encodings and import contracts. Prove erasure and target resource bounds, including gas. Demonstrate both proof systems with the same relation. |
 | O6. Agent adoption | Supply S13 canonical formatting, structured JSON diagnostics with counts and fix hints, `SKILL.md` with graded examples, TinyCC MCP server and Python/Rust token comparison. Deliver S14 discovery, funding files, x402 pricing (provisional per Q14) and traffic measurements. |
 
@@ -552,9 +591,10 @@ remain open.
 
 S1 on 2026-12-14 records the specification and probes. S2 supplies
 the kernel and totality checks. S3 covers the checked store. S4 covers
-finite formers. Work on the chain is parameterized by n and k from
-the outset. S5 through S8 cover the ledger laws, forecasts, service,
-recovery, timed diagnosis and protocol implementation. S9 through S12
+finite formers. S5 checks conditional ledger and receipt laws.
+Work on the chain is parameterized by n and k from the outset.
+S6 through S8 cover forecasts, service, recovery, timed diagnosis
+and protocol implementation. S9 through S12
 cover Wasm, STARK with FRI, EVM verification and Ligero in that order.
 
 S13 supplies the canonical printer, structured diagnostics, agent

@@ -1,0 +1,2 @@
+def newLogs : Client -> Log Bool :=
+  fun c => threeLog Bool false false true

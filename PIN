@@ -11,3 +11,5 @@ S3 gate date: 2026-12-14
 S3 SQLite: 3.54.1, checksums in probe/sqlite.sha256
 S4 gate date: 2026-12-15
 S4 SQLite: same files as S3
+S5 gate date: 2026-12-15
+S5 SQLite: same files as S3

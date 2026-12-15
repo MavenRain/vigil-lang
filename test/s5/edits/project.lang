@@ -1,0 +1,2 @@
+def middleBlock : Bool -> Bool -> Bool -> Bool :=
+  fun x y z => block Bool (threeLog Bool x y z) 0 unit

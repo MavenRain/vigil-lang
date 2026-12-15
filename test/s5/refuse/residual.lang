@@ -1,0 +1,3 @@
+def unboundedHeight : Nat -> Nat := fun n =>
+  height Bool (historyLog Bool (natRec (fun _ => List Bool) (nil Bool)
+    (fun k h => cons Bool true h) n))

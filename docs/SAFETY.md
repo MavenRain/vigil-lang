@@ -64,6 +64,13 @@ The [residual fold](../test/s4/refuse/residual.lang) fails admission.
 The [wide edit](../test/s4/edits/width.lang) keeps the contract at
 40 but exceeds the word limit on other inputs. The store rejects it.
 
+The [ledger examples](../test/s5/scalar.lang) project a block and
+a transferred receipt index from checked records. Adding that index
+to the maximum input needs two words. An [unbounded log entry](../test/s5/refuse/residual.lang)
+leaves a projection without a total lowering. The [amount edit](../test/s5/edits/bound.lang)
+still returns two at one, but exceeds the width limit on other inputs.
+Both fail admission.
+
 ## Range proof
 
 Write H for an upper bound. Assume every earlier instruction evaluates

@@ -1,0 +1,12 @@
+def firstOnly : Agree Bool (threeLog Bool false true false)
+  (threeLog Bool false false false) :=
+  second (beforeBoth Bool false
+    (historyLog Bool (cons Bool true (cons Bool false (nil Bool))))
+    (historyLog Bool (cons Bool false (cons Bool false (nil Bool))))
+    (pair unit (fun k => natRec
+      (fun i => (p : lt i 2) -> (q : lt i 2) ->
+        Path Bool
+          (block Bool (historyLog Bool (cons Bool true (cons Bool false (nil Bool)))) i p)
+          (block Bool (historyLog Bool (cons Bool false (cons Bool false (nil Bool)))) i q))
+      (fun p q => refl)
+      (fun i prev => second (appendLog Bool (cons Bool false (nil Bool)) (nil Bool)) i) k)))

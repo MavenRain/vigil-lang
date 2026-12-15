@@ -59,6 +59,11 @@ definitions in the limited base.
 
 Neither construction supplies a bound on the history.
 
+The S5 [confirmation window](LEDGER.md#histories-and-observations)
+uses the dual with unbounded input histories. The answer only records
+whether the current log is nonempty. A prefix acts by disjunction
+on that one bit. The full height still requires a natural number.
+
 ## Build a checked observation
 
 1. Choose a [signature](../lib/s4/signature.lang) with `cellSignature`

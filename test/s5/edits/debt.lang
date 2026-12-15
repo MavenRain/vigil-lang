@@ -1,0 +1,1 @@
+def nextBit : Bool -> Bool := fun b => false

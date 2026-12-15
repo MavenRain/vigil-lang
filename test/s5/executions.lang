@@ -1,0 +1,73 @@
+-- The early client starts one block ahead. Both receive a second block.
+def proof_delivery : (w : Bool) ->
+  Path (Prod (Prod Nat Nat) (Prod Nat Nat))
+    (pair
+      (pair (height Bool (atLog Bool Bool Bool Client sampleChain w early 0))
+            (height Bool (atLog Bool Bool Bool Client sampleChain w late 0)))
+      (pair (height Bool (atLog Bool Bool Bool Client sampleChain w early 1))
+            (height Bool (atLog Bool Bool Bool Client sampleChain w late 2))))
+    (pair (pair 1 0) (pair 2 2)) := fun w => refl
+
+def proof_rest : (w : Bool) ->
+  Path (Prod (List Bool) (List Bool))
+    (pair (first (chronological Bool Bool Bool Client sampleChain w early 0 1 unit))
+          (first (chronological Bool Bool Bool Client sampleChain w late 0 1 unit)))
+    (pair (cons Bool true (nil Bool)) (cons Bool w (cons Bool true (nil Bool)))) :=
+  fun w => refl
+
+def proof_acrossClients : (w : Bool) ->
+  Path Bool (block Bool (atLog Bool Bool Bool Client sampleChain w early 0) 0 unit)
+    (block Bool (atLog Bool Bool Bool Client sampleChain w late 2) 0 unit) :=
+  fun w => safe Bool Bool Bool Client sampleChain w early late 0 2 0 unit unit
+
+def proof_localAcrossWorlds :
+  Path (Log Bool) (atLog Bool Bool Bool Client sampleChain false late 0)
+    (atLog Bool Bool Bool Client sampleChain true late 0) :=
+  locality Bool Bool Bool Client sampleChain false true late late 0 0 refl
+
+def proof_worldsMayDiffer : Path (Prod Bool Bool)
+  (pair (block Bool (atLog Bool Bool Bool Client sampleChain false early 1) 0 unit)
+        (block Bool (atLog Bool Bool Bool Client sampleChain true early 1) 0 unit))
+  (pair false true) := refl
+
+-- The old receipt is for the second block. A later match must not replace it.
+def proof_transfer : Path (Prod (Prod Nat Nat) (Prod Nat Nat))
+  (pair
+    (pair (height Bool (oldLogs early))
+      (height Bool (anchor Bool Client oldLogs newLogs switchEpoch)))
+    (pair (height Bool (newLogs late))
+      (first (preserved Bool Client oldLogs newLogs switchEpoch paid early late oldReceipt))))
+  (pair (pair 2 3) (pair 4 1)) := refl
+
+def proof_received : Path (Final Bool paid (newLogs late))
+  (preserved Bool Client oldLogs newLogs switchEpoch paid early late oldReceipt)
+  (pack 1 (pack unit unit)) := refl
+
+-- Equality of heights cannot repair a disagreement at the second block.
+def refuteFork : Agree Bool (threeLog Bool false true false)
+  (threeLog Bool false false false) -> Empty :=
+  fun a => coe (fun i => Holds (at (a 1 unit unit) i)) i0 i1 unit
+def refuteAnchor : (j : Log Bool) ->
+  Extends Bool (threeLog Bool false true false) j ->
+  Extends Bool (threeLog Bool false false false) j -> Empty :=
+  fun j a b => refuteFork (common Bool
+    (threeLog Bool false true false) (threeLog Bool false false false) j a b)
+
+-- No choice of anchor can gather these old clients, even if both
+-- new clients are allowed to start from an arbitrary log.
+def splitLogs : Client -> Log Bool :=
+  clientCase (fun c => Log Bool)
+    (threeLog Bool false true false) (threeLog Bool false false false)
+def refuteSplit : (new : Client -> Log Bool) ->
+  Handoff Bool Client splitLogs new -> Empty :=
+  fun new h => refuteAnchor (anchor Bool Client splitLogs new h)
+    (gather Bool Client splitLogs new h early)
+    (gather Bool Client splitLogs new h late)
+
+-- A synchronized view cannot be shorter than any old view.
+def laggedLogs : Client -> Log Bool :=
+  clientCase (fun c => Log Bool) (newLogs early) (oldLogs late)
+def refuteLag : Handoff Bool Client oldLogs laggedLogs -> Empty :=
+  fun h => transLe 2 (height Bool (anchor Bool Client oldLogs laggedLogs h)) 1
+    (first (gather Bool Client oldLogs laggedLogs h early))
+    (first (resume Bool Client oldLogs laggedLogs h late))

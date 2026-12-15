@@ -1,0 +1,2 @@
+def wideReceipt : Nat -> Nat := fun n =>
+  natMul (natMul (natMul n n) (natMul n n)) (natAdd n movedIndex)

@@ -1,5 +1,60 @@
 # Validation
 
+## S5 on AArch64 Darwin
+
+Use the versions in [PIN](../PIN) and the S3 SQLite sources. From
+the repository root, run the S2, S3 and S4 gates below. Then run
+the following commands with both absolute paths.
+
+```text
+make check-s5 ERRANDC=/path/to/errand-langc INTERP=/path/to/wasm-interp
+make check-s5-sanitize ERRANDC=/path/to/errand-langc INTERP=/path/to/wasm-interp
+```
+
+`make check` includes `check-s5-laws`. It checks the [ledger library](LEDGER.md)
+and the combined [guest suite](../test/s5/), prints the ABI and validates
+the emitted Wasm. Unlisted source files fail the gate. The library
+includes S4 and enters the store as 292 definitions with 76 proofs
+and no scalar entries. The suite has 380 definitions, 118 proofs,
+three tests, five contracts and 12 scalar entries.
+
+| Check | Result |
+|---|---|
+| [Observers](../test/s5/observer.lang) | The machine satisfies its output and step equations. Induction gives uniqueness. Prefix order matters. |
+| [Order](../test/s5/order.lang) and [logs](../test/s5/log.lang) | The successor equations hold on open inputs. The log retains every bounded lookup. The checkpoint square uses the same bound on both sides. |
+| [Chains](../test/s5/chain.lang) and [executions](../test/s5/executions.lang) | All five fields compute. Equal histories imply equal logs. Two clients at different slots agree within an execution. Different executions can disagree. |
+| [Receipts](../test/s5/receipt.lang), [models](../test/s5/models.lang) and [executions](../test/s5/executions.lang) | The dependent result includes the extended bound and transported test. Empty logs and failed tests have no receipt. Two carries keep index 1 across heights 2, 3 and 4. A fork or lag can rule out every handoff. |
+| [One-bit window](../test/s5/window.lang) | Both classes have representatives. Every next prefix preserves the observation. Explicit refutations show the bit loses block content, exact height, logs and receipt existence. |
+| [Refusals](../test/s5/refuse/expect.txt) | All 48 files fail at the listed code and name in check, build and put. A sentinel output survives the refused builds. |
+| [Edits](../test/s5/edits/expect.txt) | Three equivalent changes pass. Fourteen changes fail, including a caller of a valid empty chain, a constant payment predicate, a shortened head, a failed test and a bound above 256 bits. |
+
+The [driver](../tools/s5.lang) uses the S4 process checks and adds
+an S5 entry. Its 259 process checks include empty ABI output and
+standalone store import of the library, plus 31 pairs of exact host
+and Wasm results. They cover all Boolean tuples and both words of
+the largest input plus one. Four invalid Boolean calls give host
+exit 2 and two zero words in Wasm. The host also rejects an oversized
+decimal word and attempts to execute a proof and a receipt function.
+Any trap fails. The sanitizer gate uses Clang, AddressSanitizer,
+UndefinedBehaviorSanitizer and the system SQLite. The module matches
+the TinyCC build byte for byte.
+
+Store queries check the types, roles, callers and matching signatures.
+The [index edit](../test/s5/edits/same-index.lang) reused two derivations
+and replayed 23 checks. The [transport edit](../test/s5/edits/same-carry.lang)
+reused four, replayed 251 and reran five proofs, two tests and two
+contracts. The earlier snapshot passed audit but failed freshness
+verification with `STALE`. After the refusals the later snapshot still
+matched. The driver copies that single file into a second temporary
+directory and passes a fresh audit and verification on the copy.
+Verification opens a separate read-only SQLite connection that checks
+rollback-journal format with no sidecars, integrity `ok` and zero
+foreign key violations.
+
+These checks use local test identities. They select no Q10 hash.
+The guest proofs take the safety assumptions as inputs. Protocol
+validation, the slot 42 forecast and the recovery example remain open.
+
 ## S4 on AArch64 Darwin
 
 Run the S2 and S3 commands below with the versions in [PIN](../PIN)
@@ -71,7 +126,7 @@ All guest terms are Vigil.
 | `make check` | The S2 gate below plus 15 positive [store files](../test/s3/) checked with `build/langc`. |
 | `make check-compare` | The same 1,699 exact comparisons and refusal driver as S2. |
 | [Store corpus](../test/s3/corpus.c) | 25 S2 files, the fiber proof and 15 S3 files. Each enters a new database. Reopen, query by signature and check a snapshot. All 100 S2 refusals give the expected code and leave an empty store. |
-| [Transactions](../test/s3/store.c) | 461 checks covering host API, incremental replay, depth and height bounds, schema and history audit, query validation, progress-handler interrupts, WAL autocheckpoint bounds, and snapshot isolation. The [14 refusal files](../test/s3/refuse/expect.txt) must each fail at the named definition with the listed code. |
+| [Transactions](../test/s3/store.c) | 461 checks in S3 and 468 after the S4 closed-root parity checks. They cover the host API, incremental replay, depth and height bounds, schema and history audit, query validation, progress-handler interrupts, WAL autocheckpoint bounds and snapshot isolation. The [14 refusal files](../test/s3/refuse/expect.txt) must each fail at the named definition with the listed code. |
 | [CLI](../test/s3/cli.c) | 127 end-to-end `build/store` checks across all 9 verbs, `USAGE` and `detail` preservation of DELETE-mode snapshots, read-only and `IO_SIZE` exit status 2, and invalid path rejection. |
 
 The tests change a body at the same type, invalidate an old path,

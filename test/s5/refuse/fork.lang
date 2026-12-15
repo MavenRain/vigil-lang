@@ -1,0 +1,12 @@
+def sameHeightFork : Extends Bool (threeLog Bool true false true)
+  (threeLog Bool true true true) :=
+  beforeBoth Bool true
+    (historyLog Bool (cons Bool false (cons Bool true (nil Bool))))
+    (historyLog Bool (cons Bool true (cons Bool true (nil Bool))))
+    (pair unit (fun k => natRec
+      (fun i => (p : lt i 2) -> (q : lt i 2) ->
+        Path Bool
+          (block Bool (historyLog Bool (cons Bool false (cons Bool true (nil Bool)))) i p)
+          (block Bool (historyLog Bool (cons Bool true (cons Bool true (nil Bool)))) i q))
+      (fun p q => refl)
+      (fun i prev => second (appendLog Bool (cons Bool true (nil Bool)) (nil Bool)) i) k))

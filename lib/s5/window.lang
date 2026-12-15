@@ -1,0 +1,49 @@
+-- Fix one question on the Bool ledger. Does it contain a block?
+-- Every history is a state. A label supplies the next observed prefix.
+def hasBlock : Log Bool -> Bool := fun h => natLt 0 (height Bool h)
+def occupied : List Bool -> Bool := fun u => hasBlock (historyLog Bool u)
+def confirmationDomain : Domain :=
+  pack (dualSignature Bool (Log Bool)) (pack (List Bool)
+    (pack (duplicate Bool (Log Bool) (historyLog Bool))
+      (pack (fun v u => append Bool u v)
+        (fun v u => residual Bool (Log Bool) (historyLog Bool) u v))))
+def confirmationWindow : Window :=
+  pack confirmationDomain
+    (pack Unit (pack Bool (fun o q => hasBlock (now Bool (Log Bool) o))))
+def confirmationObserved : (u : List Bool) ->
+  Path Bool (observe confirmationWindow u unit) (occupied u) :=
+  fun u => cong hasBlock (readAfter Bool (Log Bool) (historyLog Bool) u)
+
+def samplePrefix : Bool -> List Bool :=
+  fun b => boolElim (fun x => List Bool) (nil Bool) (cons Bool false (nil Bool)) b
+def confirmationPlan : Presentation :=
+  pack confirmationWindow (pack Bool (pair boolFinite
+    (pair occupied (pair samplePrefix (fun b q => b)))))
+def reachBit : Reach confirmationPlan :=
+  fun b => boolElim (fun c => Path Bool (occupied (samplePrefix c)) c) refl refl b
+def equalBits : Exact confirmationPlan :=
+  fun u v p => trans (inv (confirmationObserved u))
+    (trans (cong (fun (f : Unit -> Bool) => f unit) p) (confirmationObserved v))
+def sameAnswer : (u v : List Bool) ->
+  Path Bool (occupied u) (occupied v) -> Same confirmationWindow u v :=
+  fun u v p i q =>
+    at (trans (confirmationObserved u) (trans p (inv (confirmationObserved v)))) i
+
+def appendBit : (u v : List Bool) ->
+  Path Bool (occupied (append Bool u v)) (boolOr (occupied u) (occupied v)) :=
+  fun u v => listInd Bool (fun t =>
+    Path Bool (occupied (append Bool t v)) (boolOr (occupied t) (occupied v)))
+    refl (fun x t ih => refl) u
+def stableBit : Stable confirmationPlan :=
+  fun v x y p => sameAnswer (append Bool x v) (append Bool y v)
+    (trans (appendBit x v)
+      (trans (cong (fun (b : Bool) => boolOr b (occupied v)) (equalBits x y p))
+        (inv (appendBit y v))))
+def confirmation : Former :=
+  pack confirmationPlan (pair reachBit
+    (pair (fun u => sameAnswer (samplePrefix (occupied u)) u (reachBit (occupied u)))
+      (pair equalBits (pair stableBit (fun u i q => at (confirmationObserved u) i)))))
+def confirmationNow : (u : List Bool) ->
+  Path Bool (askCode confirmation (classOf confirmation u) unit)
+    (observe confirmationWindow u unit) :=
+  fun u i => at (inv (factor confirmation u)) i unit

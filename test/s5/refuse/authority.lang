@@ -1,0 +1,4 @@
+def missingTrust : (X : Type 0) -> (trust network faults participation : X -> Type 0) ->
+  (x : X) -> network x -> faults x -> participation x ->
+  Admitted X trust network faults participation :=
+  fun X trust network faults participation x n f a => pack x (pair unit (pair n (pair f a)))

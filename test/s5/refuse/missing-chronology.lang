@@ -1,0 +1,5 @@
+def noChronology : Chain Bool Bool Bool Client :=
+  chain Bool Bool Bool Client (ledger Bool Bool Bool Client sampleChain)
+    (seen Bool Bool Bool Client sampleChain)
+    (fun w c t s p => stay Bool (seen Bool Bool Bool Client sampleChain w c t))
+    (stable Bool Bool Bool Client sampleChain) (safe Bool Bool Bool Client sampleChain)

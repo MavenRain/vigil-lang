@@ -1,0 +1,42 @@
+-- Histories of validated blocks give one ledger. There is no
+-- fallback block. At height zero every bound yields Empty.
+def emptyLog : (B : Type 0) -> Log B :=
+  fun B => cut B 0 (fun k p => absurd B p)
+def beforeLog : (B : Type 0) -> B -> Log B -> Log B :=
+  fun B x u => cut B (suc (height B u))
+    (fun k => natRec (fun i => lt i (suc (height B u)) -> B)
+      (fun p => x) (fun i prev => block B u i) k)
+def historyLog : (B : Type 0) -> Observer B (Log B) :=
+  fun B => listInd B (fun t => Log B) (emptyLog B)
+    (fun x t u => beforeLog B x u)
+def historyHeight : (B : Type 0) -> (u : List B) ->
+  Path Nat (height B (historyLog B u)) (length B u) :=
+  fun B => listInd B (fun t => Path Nat (height B (historyLog B t)) (length B t))
+    refl (fun x t ih i => suc (at ih i))
+
+def fromEmpty : (B : Type 0) -> (v : Log B) -> Extends B (emptyLog B) v :=
+  fun B v => pair unit (fun k p q =>
+    absurd (Path B (block B (emptyLog B) k p) (block B v k q)) p)
+def beforeBoth : (B : Type 0) -> (x : B) -> (u v : Log B) ->
+  Extends B u v -> Extends B (beforeLog B x u) (beforeLog B x v) :=
+  fun B x u v a => pair (first a) (fun k =>
+    natRec (fun i => (p : lt i (suc (height B u))) -> (q : lt i (suc (height B v))) ->
+      Path B (block B (beforeLog B x u) i p) (block B (beforeLog B x v) i q))
+      (fun p q => refl) (fun i prev => second a i) k)
+def appendLog : (B : Type 0) -> (u v : List B) ->
+  Extends B (historyLog B u) (historyLog B (append B u v)) :=
+  fun B u v => listInd B
+    (fun t => Extends B (historyLog B t) (historyLog B (append B t v)))
+    (fromEmpty B (historyLog B v))
+    (fun x t ih => beforeBoth B x (historyLog B t) (historyLog B (append B t v)) ih) u
+
+-- A suffix supplies the actual unseen events, even when it is empty.
+def Suffix : (E : Type 0) -> List E -> List E -> Type 0 :=
+  fun E u v => Sigma (rest : List E) (Path (List E) (append E u rest) v)
+def stay : (E : Type 0) -> (u : List E) -> Suffix E u u :=
+  fun E u => pack (nil E) (rightId E u)
+def loggedSuffix : (B : Type 0) -> (u v : List B) -> Suffix B u v ->
+  Extends B (historyLog B u) (historyLog B v) :=
+  fun B u v h =>
+    coe (fun i => Extends B (historyLog B u) (historyLog B (at (second h) i)))
+      i0 i1 (appendLog B u (first h))

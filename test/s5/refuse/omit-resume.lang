@@ -1,0 +1,4 @@
+def oneNewClient : Handoff Bool Client oldLogs newLogs :=
+  handoff Bool Client oldLogs newLogs (anchor Bool Client oldLogs newLogs switchEpoch)
+    (gather Bool Client oldLogs newLogs switchEpoch)
+    (fun c => resume Bool Client oldLogs newLogs switchEpoch early)

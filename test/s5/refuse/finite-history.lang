@@ -1,0 +1,3 @@
+def boundedHistory : Finite (List Bool) :=
+  pack 1 (pack 2 (pair refl
+    (pack (classOf confirmation) (pack (represent confirmation) (fun x => refl)))))

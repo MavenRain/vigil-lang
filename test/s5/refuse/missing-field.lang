@@ -1,0 +1,3 @@
+def noResume : Handoff Bool Client oldLogs newLogs :=
+  pack (anchor Bool Client oldLogs newLogs switchEpoch)
+    (gather Bool Client oldLogs newLogs switchEpoch)

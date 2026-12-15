@@ -1,0 +1,11 @@
+def relabel : Extends Bool (oldLogs early) (threeLog Bool false false true) :=
+  beforeBoth Bool false
+    (historyLog Bool (cons Bool true (nil Bool)))
+    (historyLog Bool (cons Bool false (cons Bool true (nil Bool))))
+    (pair unit (fun k => natRec
+      (fun i => (p : lt i 1) -> (q : lt i 2) ->
+        Path Bool
+          (block Bool (historyLog Bool (cons Bool true (nil Bool))) i p)
+          (block Bool (historyLog Bool (cons Bool false (cons Bool true (nil Bool)))) i q))
+      (fun p q => refl)
+      (fun i prev => second (fromEmpty Bool (historyLog Bool (cons Bool true (nil Bool)))) i) k))

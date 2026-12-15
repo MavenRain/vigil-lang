@@ -1,0 +1,5 @@
+def staleWitness : (B : Type 0) -> (pay : B -> Bool) -> (u v : Log B) ->
+  Extends B u v -> Final B pay u -> Final B pay v :=
+  fun B pay u v a r => pack (first r)
+    (pack (growAt (height B u) (height B v) (first a) (first r) (first (second r)))
+      (second (second r)))

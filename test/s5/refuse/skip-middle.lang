@@ -1,0 +1,2 @@
+def falseTrans : (a b c : Nat) -> le a b -> le a c :=
+  fun a b c p => transLe a b c p unit

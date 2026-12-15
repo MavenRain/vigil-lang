@@ -1,0 +1,3 @@
+def droppedPrefix : Path (Observer Bool (Log Bool))
+  (after Bool (Log Bool) (cons Bool false (nil Bool)) (historyLog Bool))
+  (historyLog Bool) := refl

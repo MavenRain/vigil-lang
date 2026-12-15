@@ -1,0 +1,1 @@
+def wrongOrder : Path Bool (latestBlock false true) false := refl

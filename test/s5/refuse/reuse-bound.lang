@@ -1,0 +1,3 @@
+def oldBound : (B : Type 0) -> (pay : B -> Bool) -> (u v : Log B) ->
+  Extends B u v -> Final B pay u -> Final B pay v :=
+  fun B pay u v a r => pack (first r) (pack (first (second r)) (second (second r)))

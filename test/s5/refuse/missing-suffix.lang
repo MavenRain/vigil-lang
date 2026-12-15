@@ -1,0 +1,2 @@
+def lengthAlone : Suffix Bool (cons Bool false (nil Bool)) (cons Bool true (nil Bool)) :=
+  pack (nil Bool) refl

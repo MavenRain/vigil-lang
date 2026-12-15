@@ -1,0 +1,80 @@
+-- One fixed question on a growing Bool log. Both classes are reached.
+def proof_bitWindow : Path (Prod (Prod Nat Nat) (Prod Bool Bool))
+  (pair (pair (width confirmation) (bound confirmation))
+    (pair (classOf confirmation (nil Bool))
+      (classOf confirmation (cons Bool false (nil Bool)))))
+  (pair (pair 1 2) (pair false true)) := refl
+
+def proof_confirmation : (x : List Bool) ->
+  Path (Prod Bool Bool)
+    (pair (askCode confirmation (classOf confirmation x) unit)
+      (observe confirmationWindow x unit))
+    (pair (observe confirmationWindow x unit)
+      (natLt 0 (height Bool (historyLog Bool x)))) :=
+  fun x i => pair (at (confirmationNow x) i)
+    (at (confirmationObserved x) i)
+
+def proof_futureBit : (x v : List Bool) ->
+  Path Bool (askCode confirmation (actCode confirmation v (classOf confirmation x)) unit)
+    (observe confirmationWindow (append Bool x v) unit) :=
+  fun x v => askAfter confirmation v x unit
+
+def proof_representatives : (c : Bool) ->
+  Path (Prod Bool Bool)
+    (pair (classOf confirmation (represent confirmation c))
+      (readBits confirmation (writeBits confirmation c)))
+    (pair c c) :=
+  fun c i => pair (at (first (second confirmation) c) i)
+    (at (bitsRoundtrip confirmation c) i)
+
+def proof_loss : Path (Prod Bool Bool)
+  (pair (classOf confirmation (cons Bool false (nil Bool)))
+    (classOf confirmation (cons Bool true (cons Bool true (nil Bool)))))
+  (pair true true) := refl
+
+-- No decoder from the confirmation bit can recover height, block 0,
+-- a log or receipt existence.
+def refuteHeight : (f : Bool -> Nat) ->
+  ((u : List Bool) -> Path Nat (f (classOf confirmation u)) (height Bool (historyLog Bool u))) ->
+  Empty :=
+  fun f ok =>
+    coe (fun i => le (at (ok (cons Bool true (cons Bool true (nil Bool)))) i) 1) i0 i1
+      (coe (fun i => le (at (ok (cons Bool false (nil Bool))) i) 1) i1 i0 unit)
+
+def refuteBlock : (g : Bool -> Bool) ->
+  ((u : List Bool) -> (p : lt 0 (height Bool (historyLog Bool u))) ->
+    Path Bool (g (classOf confirmation u)) (block Bool (historyLog Bool u) 0 p)) ->
+  Empty :=
+  fun g ok =>
+    coe (fun i => Holds (at (ok (cons Bool false (nil Bool)) unit) i)) i0 i1
+      (coe (fun i => Holds (at (ok (cons Bool true (cons Bool true (nil Bool))) unit) i))
+        i1 i0 unit)
+
+def refuteFalseReceipt : Final Bool (fun b => b) (historyLog Bool (cons Bool false (nil Bool))) ->
+  Empty :=
+  fun r => natRec
+    (fun k => (p : lt k 1) ->
+      Holds (block Bool (historyLog Bool (cons Bool false (nil Bool))) k p) -> Empty)
+    (fun p yes => yes)
+    (fun m ih p yes => p)
+    (first r) (first (second r)) (second (second r))
+
+def refuteReceiptBit : (d : Bool -> Bool) ->
+  ((u : List Bool) -> Final Bool (fun b => b) (historyLog Bool u) ->
+    Holds (d (classOf confirmation u))) ->
+  ((u : List Bool) -> Holds (d (classOf confirmation u)) ->
+    Final Bool (fun b => b) (historyLog Bool u)) -> Empty :=
+  fun d sound complete =>
+    refuteFalseReceipt
+      (complete (cons Bool false (nil Bool))
+        (sound (cons Bool true (cons Bool true (nil Bool)))
+          (receipt Bool (fun b => b)
+            (historyLog Bool (cons Bool true (cons Bool true (nil Bool)))) 0 unit unit)))
+
+def refuteLog :
+  ((x y : List Bool) -> Path Bool (classOf confirmation x) (classOf confirmation y) ->
+    Path (Log Bool) (historyLog Bool x) (historyLog Bool y)) -> Empty :=
+  fun inj =>
+    coe (fun i => le (height Bool
+      (at (inj (cons Bool false (nil Bool))
+        (cons Bool true (cons Bool true (nil Bool))) refl) i)) 1) i0 i1 unit

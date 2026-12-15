@@ -1,0 +1,2 @@
+def oldLogs : Client -> Log Bool :=
+  fun c => historyLog Bool (cons Bool false (nil Bool))

@@ -1,0 +1,1 @@
+def wrongStrict : lt 3 3 := unit

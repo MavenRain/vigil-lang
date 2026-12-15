@@ -1,0 +1,58 @@
+-- Two possible executions. Each supplies a different first block.
+-- Events are validated blocks. Client membership is fixed by the example.
+def fullHistory : Bool -> List Bool :=
+  fun w => cons Bool w (cons Bool true (nil Bool))
+def initialHistory : Bool -> Client -> List Bool :=
+  fun w => clientCase (fun c => List Bool) (cons Bool w (nil Bool)) (nil Bool)
+def delivery : (w : Bool) -> (c : Client) ->
+  Suffix Bool (initialHistory w c) (fullHistory w) :=
+  fun w => clientCase (fun c => Suffix Bool (initialHistory w c) (fullHistory w))
+    (pack (cons Bool true (nil Bool)) refl) (pack (fullHistory w) refl)
+def traceAt : Seen Bool Bool Client :=
+  fun w c t => natRec (fun n => List Bool) (initialHistory w c)
+    (fun n prev => fullHistory w) t
+
+def orderedTrace : Chronological Bool Bool Client traceAt :=
+  fun w c t => natRec
+    (fun n => (s : Nat) -> le n s -> Suffix Bool (traceAt w c n) (traceAt w c s))
+    (fun s => natRec
+      (fun m => le 0 m -> Suffix Bool (initialHistory w c) (traceAt w c m))
+      (fun p => stay Bool (initialHistory w c)) (fun m prev p => delivery w c) s)
+    (fun n ih s => natRec
+      (fun m => le (suc n) m -> Suffix Bool (fullHistory w) (traceAt w c m))
+      (fun p => absurd (Suffix Bool (fullHistory w) (initialHistory w c)) p)
+      (fun m prev p => stay Bool (fullHistory w)) s) t
+def toCheckpoint : (w : Bool) -> (c : Client) -> (t : Nat) ->
+  Extends Bool (historyLog Bool (traceAt w c t)) (historyLog Bool (fullHistory w)) :=
+  fun w c t => loggedSuffix Bool (traceAt w c t) (fullHistory w)
+    (natRec (fun n => Suffix Bool (traceAt w c n) (fullHistory w))
+      (delivery w c) (fun n prev => stay Bool (fullHistory w)) t)
+def referenceChain : Chain Bool Bool Bool Client :=
+  chain Bool Bool Bool Client (historyLog Bool) traceAt orderedTrace
+    (fun w c t s p => loggedSuffix Bool (traceAt w c t) (traceAt w c s)
+      (orderedTrace w c t s p))
+    (fun w c d t s => common Bool
+      (historyLog Bool (traceAt w c t)) (historyLog Bool (traceAt w d s))
+      (historyLog Bool (fullHistory w)) (toCheckpoint w c t) (toCheckpoint w d s))
+def sampleChain : Chain Bool Bool Bool Client := referenceChain
+
+-- The early log has a successful second block. The late client sees
+-- only the first block before the handoff and four blocks after it.
+def paid : Bool -> Bool := fun b => b
+def oldLogs : Client -> Log Bool :=
+  clientCase (fun c => Log Bool) (historyLog Bool (fullHistory false))
+    (historyLog Bool (cons Bool false (nil Bool)))
+def checkpointHistory : List Bool :=
+  append Bool (fullHistory false) (cons Bool false (nil Bool))
+def newLogs : Client -> Log Bool :=
+  clientCase (fun c => Log Bool) (historyLog Bool checkpointHistory)
+    (historyLog Bool (append Bool checkpointHistory (cons Bool true (nil Bool))))
+def switchEpoch : Handoff Bool Client oldLogs newLogs :=
+  handoff Bool Client oldLogs newLogs (historyLog Bool checkpointHistory)
+    (clientCase (fun c => Extends Bool (oldLogs c) (historyLog Bool checkpointHistory))
+      (appendLog Bool (fullHistory false) (cons Bool false (nil Bool)))
+      (appendLog Bool (cons Bool false (nil Bool)) (cons Bool true (cons Bool false (nil Bool)))))
+    (clientCase (fun c => Extends Bool (historyLog Bool checkpointHistory) (newLogs c))
+      (appendLog Bool checkpointHistory (nil Bool))
+      (appendLog Bool checkpointHistory (cons Bool true (nil Bool))))
+def oldReceipt : Final Bool paid (oldLogs early) := receipt Bool paid (oldLogs early) 1 unit unit

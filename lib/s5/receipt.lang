@@ -1,0 +1,41 @@
+-- P194-214. The test covers the validated block and its execution result.
+def Final : (B : Type 0) -> (B -> Bool) -> Log B -> Type 0 :=
+  fun B pay h => Sigma (k : Nat)
+    (Sigma (p : lt k (height B h)) (Holds (pay (block B h k p))))
+def receipt : (B : Type 0) -> (pay : B -> Bool) -> (h : Log B) ->
+  (k : Nat) -> (p : lt k (height B h)) -> Holds (pay (block B h k p)) ->
+  Final B pay h :=
+  fun B pay h k p yes => pack k (pack p yes)
+def carry : (B : Type 0) -> (pay : B -> Bool) -> (u v : Log B) ->
+  Extends B u v -> Final B pay u -> Final B pay v :=
+  fun B pay u v a r =>
+    (fun (k : Nat) (p : lt k (height B u)) (yes : Holds (pay (block B u k p))) =>
+      (fun (q : lt k (height B v)) =>
+        receipt B pay v k q (coe (fun i => Holds (pay (at (second a k p q) i))) i0 i1 yes))
+        (growAt (height B u) (height B v) (first a) k p))
+      (first r) (first (second r)) (second (second r))
+
+-- P216-234. C indexes honest clients. New views are synchronized.
+-- Authentication, retirement and availability are protocol obligations.
+def Handoff : (B C : Type 0) -> (C -> Log B) -> (C -> Log B) -> Type 0 :=
+  fun B C old new => Sigma (j : Log B)
+    (Prod ((c : C) -> Extends B (old c) j) ((d : C) -> Extends B j (new d)))
+def handoff : (B C : Type 0) -> (old new : C -> Log B) -> (j : Log B) ->
+  ((c : C) -> Extends B (old c) j) -> ((d : C) -> Extends B j (new d)) ->
+  Handoff B C old new :=
+  fun B C old new j a b => pack j (pair a b)
+def anchor : (B C : Type 0) -> (old new : C -> Log B) ->
+  Handoff B C old new -> Log B :=
+  fun B C old new h => first h
+def gather : (B C : Type 0) -> (old new : C -> Log B) ->
+  (h : Handoff B C old new) -> (c : C) -> Extends B (old c) (anchor B C old new h) :=
+  fun B C old new h => first (second h)
+def resume : (B C : Type 0) -> (old new : C -> Log B) ->
+  (h : Handoff B C old new) -> (d : C) -> Extends B (anchor B C old new h) (new d) :=
+  fun B C old new h => second (second h)
+def preserved : (B C : Type 0) -> (old new : C -> Log B) ->
+  Handoff B C old new -> (pay : B -> Bool) -> (c d : C) ->
+  Final B pay (old c) -> Final B pay (new d) :=
+  fun B C old new h pay c d r =>
+    carry B pay (anchor B C old new h) (new d) (resume B C old new h d)
+      (carry B pay (old c) (anchor B C old new h) (gather B C old new h c) r)

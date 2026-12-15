@@ -8,7 +8,7 @@ A fresh checker must return the same blockers and the same two minimal
 repairs. It must refuse a forecast that claims to finalize a block.
 
 **S1 sets the scope. S2 checks proofs and scalar entries. S3 checks edits.**
-**S4 checks finite observations.**
+**S4 checks finite observations. S5 checks logs and receipts.**
 [Status](STATUS.md) and [validation](VALIDATION.md) describe them.
 Sections 2 and 12 record decisions. The remaining implementation
 plans are proposals unless marked USER. The S numbers track
@@ -115,7 +115,8 @@ No general smart contract facility follows from either requirement.
 | Empty, Unit and Bool with case analysis | P29, P40-50, N30-38 | S2 |
 | Natural numbers with recursion, `+`, `*`, `<=` and `<` | P30, P115-129, P255, P265, T132 | S2 |
 | Lists with append and its laws | P31, P58-68 | S4 |
-| Records with copatterns (Log, Chain, Service, Economy) | P131-136, P158-171, N314-329, T94-100 | S5 |
+| Records with copattern equations for their projections (Log, Chain, Handoff) | P131-136, P158-171, P216-226, N314-329, T94-100 | S5 |
+| Service and Economy with the same record rules | P257-299 | S7 |
 | Finite enumerations (Answer, Client, Run, Notice, Limit) | P535-536, N234-235, T27-31, T207-208 | S4 |
 | Closed tagged sums and indexed families (Event, Verdict, Dec, Gap, Either) | P467-475, P606-608, N237-239, N583-585 | S6 |
 | Decision procedures and exhaustive search on a finite domain | P477-596 | S6 |
@@ -148,6 +149,10 @@ base. Each quotient fixes its window before comparing states.
   events. `after` (P85-86) is the action of a consumed prefix. The
   free action pairs a history with a payload. Both units and
   associativity hold for ordered append and for substitution.
+- S5 [derives a ledger observation](LEDGER.md) at one bit. It checks
+  the dual action under all prefixes. Functions and dependent pairs
+  implement the record fields and copattern equations. Heights and
+  histories stay unbounded. The quotient grants no full log operation.
 - `Outlook` (P374-390) and the continuations of a history are the dual
   side. The cofree observer satisfies both counits and coassociativity.
   A two-state instance checks compatibility under every prefix.
@@ -205,6 +210,11 @@ The checker eliminates closed recursion and recognizes a proved
 translation fold. It refuses a residual loop or an unsupported
 operation. Every future extension needs a total lowering and a bound.
 
+S5 proves locality and requires chronological histories, local
+extension and agreement in one admitted world. A handoff preserves
+receipts after synchronization. The protocol must still supply the
+evidence, including its trust, network and fault assumptions.
+
 ## 6. Database and transactions (R7, R8)
 
 Keep one SQLite file. It holds definitions by hash, each with its
@@ -229,6 +239,9 @@ dependency edges, tests, contracts and proofs.
 The [S3 store](STORE.md) implements this plan. Its test identities
 keep the three Q10 choices open for measurement. It exports committed
 WAL pages in a single file and checks that file independently (Q11).
+S5 checks changes to a payment test, its receipt index and the
+transport proof. A change to either end of the handoff must still
+pass its callers, contracts and proofs.
 
 ## 7. Targets (R2, R5)
 
@@ -284,7 +297,7 @@ choosing separate functions (Q10).
 | S2 | Implemented for the [kernel](KERNEL.md) and [bounded scalar entries](SAFETY.md). |
 | S3 | Implemented for the [checked codebase](STORE.md), transactions, queries and portable snapshots. |
 | S4 | Implemented for [cells, duals, finite observational quotients and twisted finite monoids](FINITE.md). |
-| S5 | Observers, histories, logs, chains, the safety law and receipt transport (P79-226). |
+| S5 | Implemented for [observers, histories, logs, chains, the safety law and receipt transport](LEDGER.md) (P79-226). |
 | S6 | Questions, outlooks, May and Must, four-way verdicts, blockers, repairs, information requests (P368-542). The slot 42 model (N). |
 | S7 | Service, the optional value premise, recovery, timed diagnosis (P254-344, P563-632). The recovery model (T). |
 | S8 | Implement the n-validator protocol specified from the start, including SLH-DSA votes, certificates and checked recovery (Q4, Q7, Q9). |

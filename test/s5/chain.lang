@@ -1,0 +1,73 @@
+-- P158-175. All five fields are part of one record.
+def proof_at : (E B W C : Type 0) -> (l : Chain E B W C) ->
+  (w : W) -> (c : C) -> (t : Nat) ->
+  Path (Log B) (atLog E B W C l w c t)
+    (ledger E B W C l (seen E B W C l w c t)) :=
+  fun E B W C l w c t => refl
+
+def proof_chainEta : (E B W C : Type 0) -> (l : Chain E B W C) ->
+  Path (Chain E B W C)
+    (chain E B W C (ledger E B W C l) (seen E B W C l)
+      (chronological E B W C l) (stable E B W C l) (safe E B W C l)) l :=
+  fun E B W C l => refl
+
+def proof_chainFields : (E B W C : Type 0) -> (f : Observer E (Log B)) ->
+  (h : Seen E W C) -> (a : Chronological E W C h) ->
+  (b : LocalGrowth E B W C f h) -> (p : SameWorld E B W C f h) ->
+  Path (Chain E B W C)
+    (pack (ledger E B W C (chain E B W C f h a b p))
+      (pack (seen E B W C (chain E B W C f h a b p))
+        (pair (chronological E B W C (chain E B W C f h a b p))
+          (pair (stable E B W C (chain E B W C f h a b p))
+            (safe E B W C (chain E B W C f h a b p))))))
+    (pack f (pack h (pair a (pair b p)))) :=
+  fun E B W C f h a b p => refl
+
+def proof_chronology : (E B W C : Type 0) -> (l : Chain E B W C) ->
+  (w : W) -> (c : C) -> (t s : Nat) -> (p : le t s) ->
+  Path (List E)
+    (append E (seen E B W C l w c t)
+      (first (chronological E B W C l w c t s p)))
+    (seen E B W C l w c s) :=
+  fun E B W C l w c t s p => second (chronological E B W C l w c t s p)
+
+def checkStability : (E B W C : Type 0) -> (l : Chain E B W C) ->
+  (w : W) -> (c : C) -> (t s : Nat) -> le t s ->
+  Extends B (atLog E B W C l w c t) (atLog E B W C l w c s) :=
+  fun E B W C l => stable E B W C l
+
+def proof_safety : (E B W C : Type 0) -> (l : Chain E B W C) ->
+  (w : W) -> (c d : C) -> (t s : Nat) -> Agree B
+    (atLog E B W C l w c t) (atLog E B W C l w d s) :=
+  fun E B W C l => safe E B W C l
+
+def proof_locality : (E B W C : Type 0) -> (l : Chain E B W C) ->
+  (w v : W) -> (c d : C) -> (t s : Nat) ->
+  (p : Path (List E) (seen E B W C l w c t) (seen E B W C l v d s)) ->
+  Path (Log B) (atLog E B W C l w c t) (atLog E B W C l v d s) :=
+  fun E B W C l w v c d t s p => locality E B W C l w v c d t s p
+
+-- An execution, its assumptions, and honest client membership stay visible.
+def proof_model : (X C : Type 0) -> (trust network faults participation : X -> Type 0) ->
+  (honest : C -> Type 0) ->
+  Path (Prod (Type 0) (Type 0))
+    (pair (Admitted X trust network faults participation) (Honest C honest))
+    (pair (Sigma (x : X) (Prod (trust x) (Prod (network x)
+      (Prod (faults x) (participation x))))) (Sigma (c : C) (honest c))) :=
+  fun X C trust network faults participation honest => refl
+
+-- Pass every piece of model evidence to one execution and both observers.
+def proof_admittedSafety : (E B X C : Type 0) ->
+  (trust network faults participation : X -> Type 0) -> (honest : C -> Type 0) ->
+  (l : Chain E B (Admitted X trust network faults participation) (Honest C honest)) ->
+  (x : X) -> (r : trust x) -> (n : network x) -> (f : faults x) ->
+  (a : participation x) -> (c d : C) -> (u : honest c) -> (v : honest d) ->
+  (t s : Nat) ->
+  Agree B
+    (atLog E B (Admitted X trust network faults participation) (Honest C honest)
+      l (pack x (pair r (pair n (pair f a)))) (pack c u) t)
+    (atLog E B (Admitted X trust network faults participation) (Honest C honest)
+      l (pack x (pair r (pair n (pair f a)))) (pack d v) s) :=
+  fun E B X C trust network faults participation honest l x r n f a c d u v t s =>
+    safe E B (Admitted X trust network faults participation) (Honest C honest)
+      l (pack x (pair r (pair n (pair f a)))) (pack c u) (pack d v) t s

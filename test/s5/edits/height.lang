@@ -1,0 +1,1 @@
+def belowHead : Nat -> Bool := fun n => natLe n realHead

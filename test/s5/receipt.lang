@@ -1,0 +1,49 @@
+-- Compare the whole receipt, including the evidence in its moving fiber.
+def proof_final : (B : Type 0) -> (pay : B -> Bool) -> (u : Log B) ->
+  Path (Type 0) (Final B pay u)
+    (Sigma (k : Nat) (Sigma (p : lt k (height B u)) (Holds (pay (block B u k p))))) :=
+  fun B pay u => refl
+
+def proof_carry : (B : Type 0) -> (pay : B -> Bool) -> (u v : Log B) ->
+  (a : Extends B u v) -> (k : Nat) -> (p : lt k (height B u)) ->
+  (yes : Holds (pay (block B u k p))) ->
+  Path (Final B pay v)
+    (carry B pay u v a (pack k (pack p yes)))
+    (pack k (pack (growAt (height B u) (height B v) (first a) k p)
+      (coe (fun i => Holds (pay (at (second a k p
+        (growAt (height B u) (height B v) (first a) k p)) i))) i0 i1 yes))) :=
+  fun B pay u v a k p yes => refl
+
+def proof_handoffEta : (B C : Type 0) -> (old new : C -> Log B) ->
+  (h : Handoff B C old new) ->
+  Path (Handoff B C old new)
+    (handoff B C old new (anchor B C old new h)
+      (gather B C old new h) (resume B C old new h)) h :=
+  fun B C old new h => refl
+
+def proof_gathered : (B C : Type 0) -> (old new : C -> Log B) ->
+  (h : Handoff B C old new) -> (c d : C) ->
+  Agree B (old c) (old d) :=
+  fun B C old new h c d => common B (old c) (old d) (anchor B C old new h)
+    (gather B C old new h c) (gather B C old new h d)
+
+def proof_twoCarries : (B C : Type 0) -> (old new : C -> Log B) ->
+  (h : Handoff B C old new) -> (pay : B -> Bool) -> (c d : C) ->
+  (r : Final B pay (old c)) -> Path (Final B pay (new d))
+    (preserved B C old new h pay c d r)
+    (carry B pay (anchor B C old new h) (new d) (resume B C old new h d)
+      (carry B pay (old c) (anchor B C old new h) (gather B C old new h c) r)) :=
+  fun B C old new h pay c d r => refl
+
+def proof_preservedIndex : (B C : Type 0) -> (old new : C -> Log B) ->
+  (h : Handoff B C old new) -> (pay : B -> Bool) -> (c d : C) ->
+  (r : Final B pay (old c)) ->
+  Path Nat (first (preserved B C old new h pay c d r)) (first r) :=
+  fun B C old new h pay c d r => refl
+
+def refuteEmptyReceipt : (B : Type 0) -> (pay : B -> Bool) ->
+  Final B pay (emptyLog B) -> Empty :=
+  fun B pay r => first (second r)
+def refuteFailedTest : (B : Type 0) -> (u : Log B) ->
+  Final B (fun b => false) u -> Empty :=
+  fun B u r => second (second r)

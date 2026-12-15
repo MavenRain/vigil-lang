@@ -1,0 +1,4 @@
+def rollback : Extends Bool (newLogs late) (oldLogs early) :=
+  pair unit (fun k p q =>
+    inv (second (appendLog Bool (fullHistory false)
+      (cons Bool false (cons Bool true (nil Bool)))) k q p))

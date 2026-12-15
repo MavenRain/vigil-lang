@@ -1,4 +1,4 @@
-# Working on vigil-lang at S4
+# Working on vigil-lang at S5
 
 Use the [kernel](docs/KERNEL.md) and [entry rules](docs/SAFETY.md)
 for Vigil. The [S1 probes](probe/CAPABILITY.md) describe the seed.
@@ -7,7 +7,7 @@ Start with
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
 
-## Commands at S4
+## Commands at S5
 
 Work from the repository root. Use this checkout's `build/langc`.
 A bare `langc` may run a different language. See [PIN](PIN) for
@@ -29,6 +29,9 @@ versions and the [kit guide](docs/host/README.md) for background.
 | `make check-s4-laws` | Check [finite observations](docs/FINITE.md), the guest suite, the ABI and the Wasm module. Included in `make check`. |
 | `make check-s4 ERRANDC=... INTERP=...` | Use both absolute paths and the S3 SQLite pin. Check the S4 refusals, edits, exports and snapshots. |
 | `make check-s4-sanitize ERRANDC=... INTERP=...` | Repeat the S4 driver with instrumented CLIs and the system SQLite. |
+| `make check-s5-laws` | Check the [ledger library](docs/LEDGER.md), guest proofs, ABI and Wasm. Included in `make check`. |
+| `make check-s5 ERRANDC=... INTERP=...` | Supply both absolute paths and the S3 SQLite pin. Check refusals, edits, replay, snapshots and scalar exports. |
+| `make check-s5-sanitize ERRANDC=... INTERP=...` | Check the same inputs with instrumented CLIs and system SQLite. |
 
 Keep all kit inputs, including its trap cases. Only `make check-kit`
 uses the old compiler under `build/kit/`. For Vigil, any trap fails.
@@ -40,6 +43,9 @@ For S4, write the guest laws in `test/s4/` before the definitions in
 `lib/s4/`. List positive files in dependency order in the Makefile.
 Record each refusal and failing edit with its code and definition in
 the corresponding `expect.txt`. Keep the SQLite and kit builds separate.
+S5 uses the same order in `test/s5/` and `lib/s5/`. Build the driver
+from the S4 helpers and the S5 entry with `make build/s5/driver.lang`.
+The entry is `s5Main`. Keep `tools/s4.lang` independently runnable.
 
 ## Slices
 
@@ -53,7 +59,7 @@ S3 adds checked transactions. Store identities are local test values.
 | S2 | Pin the cubical kernel with the ruled interval and reject unsafe programs. |
 | S3 | Store checked definitions and update them in transactions. Query types, callers, dependents and matching signatures. |
 | S4 | Check cell monads, duals, finite observational quotients and twisted finite monoids. |
-| S5 | Check observers, histories, logs, the safety law and receipt transport. |
+| S5 | Check observers, histories, logs, chains, the safety law and receipt transport. |
 | S6 | Check questions, May and Must, four-way verdicts, blockers, repairs and information requests. Replay the slot 42 model. |
 | S7 | Check service, the optional value premise, recovery and timed diagnosis. Replay the recovery model. |
 | S8 | Implement the n-validator protocol specified from the outset, including SLH-DSA votes and checked handoffs. |

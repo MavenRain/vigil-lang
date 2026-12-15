@@ -1,0 +1,2 @@
+def rawOperation : Bool :=
+  actCode (first confirmation) (nil Bool) false

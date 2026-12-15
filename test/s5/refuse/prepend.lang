@@ -1,0 +1,2 @@
+def prependHistory : Suffix Bool (cons Bool false (nil Bool))
+  (cons Bool true (cons Bool false (nil Bool))) := pack (cons Bool true (nil Bool)) refl

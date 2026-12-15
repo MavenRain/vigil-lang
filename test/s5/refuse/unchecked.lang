@@ -1,0 +1,2 @@
+def unchecked : (i : Nat) -> Bool :=
+  fun i => block Bool (threeLog Bool false true false) i unit

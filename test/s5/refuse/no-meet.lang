@@ -1,0 +1,3 @@
+def otherAnchor : (u v j k : Log Bool) ->
+  Extends Bool u j -> Extends Bool v k -> Agree Bool u v :=
+  fun u v j k a b => common Bool u v j a b

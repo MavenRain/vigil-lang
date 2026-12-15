@@ -1,0 +1,4 @@
+def sampleChain : Chain Bool Bool Bool Client :=
+  chain Bool Bool Bool Client (fun xs => emptyLog Bool) traceAt orderedTrace
+    (fun w c t s p => fromEmpty Bool (emptyLog Bool))
+    (fun w c d t s => second (fromEmpty Bool (emptyLog Bool)))

@@ -1,0 +1,3 @@
+def unseen : Path (Log Bool) (atLog Bool Bool Bool Client sampleChain true late 0)
+  (atLog Bool Bool Bool Client sampleChain true early 0) :=
+  locality Bool Bool Bool Client sampleChain true true late early 0 0 refl

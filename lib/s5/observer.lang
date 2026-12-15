@@ -1,0 +1,22 @@
+-- P103-105. The tail acts on the state reached by the head.
+def observeMachine : (E A S : Type 0) -> (S -> A) -> (S -> E -> S) ->
+  S -> Observer E A :=
+  fun E A S out step s h =>
+    listInd E (fun t => S -> A) out (fun e t k x => k (step x e)) h s
+
+-- Every other solution of the output and step equations agrees on
+-- every history. The step equation points from the new state back
+-- to the original observer after one event.
+def machineUnique : (E A S : Type 0) -> (out : S -> A) ->
+  (step : S -> E -> S) -> (o : S -> Observer E A) ->
+  ((s : S) -> Path A (now E A (o s)) (out s)) ->
+  ((s : S) -> (e : E) -> Path (Observer E A)
+    (o (step s e)) (after E A (cons E e (nil E)) (o s))) ->
+  Path (S -> Observer E A) o (observeMachine E A S out step) :=
+  fun E A S out step o start next i s h =>
+    at (listInd E
+      (fun t => (x : S) -> Path A (o x t) (observeMachine E A S out step x t))
+      start
+      (fun e t ih x =>
+        trans (inv (cong (fun (f : Observer E A) => f t) (next x e)))
+          (ih (step x e))) h s) i

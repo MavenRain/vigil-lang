@@ -1,0 +1,4 @@
+def operatorOnly : Handoff Bool Client oldLogs newLogs :=
+  handoff Bool Client oldLogs newLogs (anchor Bool Client oldLogs newLogs switchEpoch)
+    (fun c => gather Bool Client oldLogs newLogs switchEpoch late)
+    (resume Bool Client oldLogs newLogs switchEpoch)

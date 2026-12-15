@@ -1,0 +1,4 @@
+def boundedLog : Finite (Log Bool) :=
+  pack 1 (pack 2 (pair refl
+    (pack (fun l => natLt 0 (height Bool l))
+      (pack (fun b => historyLog Bool (cons Bool b (nil Bool))) (fun l => refl)))))

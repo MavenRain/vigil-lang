@@ -1,0 +1,4 @@
+def loseLocal : Extends Bool
+  (atLog Bool Bool Bool Client sampleChain true late 1)
+  (atLog Bool Bool Bool Client sampleChain true late 0) :=
+  pair unit (safe Bool Bool Bool Client sampleChain true late late 1 0)

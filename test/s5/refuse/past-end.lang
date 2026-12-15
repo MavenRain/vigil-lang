@@ -1,0 +1,1 @@
+def afterEnd : Bool := block Bool (threeLog Bool false true false) 3 unit

@@ -1,0 +1,4 @@
+def acrossWorlds : Agree Bool
+  (atLog Bool Bool Bool Client sampleChain false early 1)
+  (atLog Bool Bool Bool Client sampleChain true early 1) :=
+  safe Bool Bool Bool Client sampleChain false early early 1 1

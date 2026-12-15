@@ -11,6 +11,12 @@ edit to a case, action or observer must still pass the affected proofs
 and the scalar checks. The local identities, file format and snapshot
 rules stay the same.
 
+The [ledger](LEDGER.md) uses the same store. Replacing the spelling
+of a coercion in [carry](../test/s5/edits/same-carry.lang) changes its
+identity. The store checks the dependent receipt proof and callers.
+An [incompatible new log](../test/s5/edits/new.lang) breaks the handoff.
+The failed transaction leaves the checked snapshot current.
+
 ## Try an edit
 
 Supply the unmodified SQLite 3.54.1 files under `build/sqlite/` as in

@@ -1,0 +1,21 @@
+-- P117-129. The natural comparisons compute under open successors.
+def Holds : Bool -> Type 0 :=
+  fun b => boolElim (fun v => Type 0) Empty Unit b
+def le : Nat -> Nat -> Type 0 := fun m n => Holds (natLe m n)
+def lt : Nat -> Nat -> Type 0 := fun m n => le (suc m) n
+def leSelf : (n : Nat) -> le n n :=
+  fun n => natRec (fun k => le k k) unit (fun k ih => ih) n
+def transLe : (a b c : Nat) -> le a b -> le b c -> le a c :=
+  fun a => natRec
+    (fun i => (b c : Nat) -> le i b -> le b c -> le i c)
+    (fun b c p q => unit)
+    (fun i ih b => natRec
+      (fun j => (c : Nat) -> le (suc i) j -> le j c -> le (suc i) c)
+      (fun c p q => absurd (le (suc i) c) p)
+      (fun j prev c => natRec
+        (fun k => le (suc i) (suc j) -> le (suc j) k -> le (suc i) k)
+        (fun p q => absurd (le (suc i) 0) q)
+        (fun k rest p q => ih j k p q) c) b)
+    a
+def growAt : (m n : Nat) -> le m n -> (k : Nat) -> lt k m -> lt k n :=
+  fun m n grows k p => transLe (suc k) m n p grows

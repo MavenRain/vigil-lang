@@ -192,5 +192,6 @@ checks, open type and value bindings and a face restriction.
 The [guest suite](VALIDATION.md) exercises open substitution and
 computation. Subject reduction, confluence, normalization and
 completeness for the implementation have no formal metatheory here.
-The design obligations are checked with explicit premises. The
-later ledger, observer and protocol proofs remain open.
+The design obligations are checked with explicit premises. S5 uses
+the same kernel for [observers and ledger proofs](LEDGER.md).
+The protocol must still establish the safety premises.

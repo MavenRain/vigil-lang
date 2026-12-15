@@ -1,0 +1,3 @@
+def finiteReceipt : Finite (Sigma (k : Nat) (le k k)) :=
+  pack 0 (pack 1 (pair refl
+    (pack (fun r => unit) (pack (fun x => pack 0 unit) (fun r => refl)))))

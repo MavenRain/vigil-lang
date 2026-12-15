@@ -1,0 +1,48 @@
+-- A cut retains the entire dependent lookup function.
+def proof_cut : (B : Type 0) -> (n : Nat) -> (f : (i : Nat) -> lt i n -> B) ->
+  Path (Prod Nat ((i : Nat) -> lt i n -> B))
+    (pair (height B (cut B n f)) (block B (cut B n f))) (pair n f) :=
+  fun B n f => refl
+
+def proof_logEta : (B : Type 0) -> (u : Log B) ->
+  Path (Log B) (cut B (height B u) (block B u)) u := fun B u => refl
+
+def proof_shared : (B : Type 0) -> (u v : Log B) ->
+  Path (Prod (Type 0) (Type 0))
+    (pair (Agree B u v) (Extends B u v))
+    (pair ((i : Nat) -> (p : lt i (height B u)) -> (q : lt i (height B v)) ->
+      Path B (block B u i p) (block B v i q))
+      (Prod (le (height B u) (height B v)) (Agree B u v))) :=
+  fun B u v => refl
+
+-- The same bound at the checkpoint is used on both sides.
+def proof_checkpoint : (B : Type 0) -> (u v j : Log B) ->
+  (a : Extends B u j) -> (b : Extends B v j) ->
+  (k : Nat) -> (p : lt k (height B u)) -> (q : lt k (height B v)) ->
+  Path (Path B (block B u k p) (block B v k q))
+    (common B u v j a b k p q)
+    (fun i => hcom B i0 i1
+      (at (second a k p (growAt (height B u) (height B j) (first a) k p)) i)
+      (side (is0 i) (fun r => block B u k p)
+      (side (is1 i) (fun r =>
+        at (inv (second b k q (growAt (height B u) (height B j) (first a) k p))) r) end))) :=
+  fun B u v j a b k p q => refl
+
+def threeLog : (B : Type 0) -> B -> B -> B -> Log B :=
+  fun B x y z => historyLog B (cons B x (cons B y (cons B z (nil B))))
+def proof_indexedHistory : (B : Type 0) -> (x y z : B) ->
+  Path (Prod Nat (Prod B (Prod B B)))
+    (pair (height B (threeLog B x y z))
+      (pair (block B (threeLog B x y z) 0 unit)
+        (pair (block B (threeLog B x y z) 1 unit) (block B (threeLog B x y z) 2 unit))))
+    (pair 3 (pair x (pair y z))) := fun B x y z => refl
+
+def proof_prefixLog : (B : Type 0) -> (u v : List B) -> (k : Nat) ->
+  (p : lt k (height B (historyLog B u))) ->
+  (q : lt k (height B (historyLog B (append B u v)))) ->
+  Path B (block B (historyLog B u) k p)
+    (block B (historyLog B (append B u v)) k q) :=
+  fun B u v => second (appendLog B u v)
+
+def proof_historyHeight : (B : Type 0) -> (u : List B) ->
+  Path Nat (height B (historyLog B u)) (length B u) := historyHeight

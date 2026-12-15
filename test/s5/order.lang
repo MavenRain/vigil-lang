@@ -1,0 +1,23 @@
+-- P117-129. Check the open equations, including strictness.
+def proof_orderCases : (m n : Nat) ->
+  Path (Prod (Prod (Type 0) (Type 0)) (Prod (Type 0) (Type 0)))
+    (pair (pair (le 0 n) (le (suc m) 0))
+      (pair (le (suc m) (suc n)) (lt m n)))
+    (pair (pair Unit Empty) (pair (le m n) (le (suc m) n))) :=
+  fun m n => refl
+
+def proof_orderStep : (m n k : Nat) -> (p : le m n) -> (q : le n k) ->
+  Path (le m k) (transLe (suc m) (suc n) (suc k) p q)
+    (transLe m n k p q) := fun m n k p q => refl
+
+def proof_growAt : (m n : Nat) -> (g : le m n) -> (i : Nat) -> (p : lt i m) ->
+  Path (lt i n) (growAt m n g i p) (transLe (suc i) m n p g) :=
+  fun m n g i p => refl
+
+def proof_lastIndex : Path (Prod (lt 0 1) (lt 2 5))
+  (pair (leSelf 0) (growAt 3 5 unit 2 unit)) (pair unit unit) := refl
+
+-- Even a nonempty log has no block at the height itself.
+def refuteEnd : (n : Nat) -> lt n n -> Empty :=
+  fun n => natRec (fun m => lt m m -> Empty)
+    (fun p => p) (fun m ih p => ih p) n
