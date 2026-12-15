@@ -1,0 +1,1 @@
+def Bad : Type 0 := (A : Type 0) -> A

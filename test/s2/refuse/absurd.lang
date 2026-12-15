@@ -1,0 +1,1 @@
+def bogus : Nat := absurd Nat unit

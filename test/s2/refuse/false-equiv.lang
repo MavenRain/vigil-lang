@@ -1,0 +1,2 @@
+def bad : Equiv Nat Nat := equiv Nat Nat (fun n => 0) (fun n => n)
+  (fun n => refl) (fun n => refl)

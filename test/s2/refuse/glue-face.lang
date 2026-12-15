@@ -1,0 +1,3 @@
+def e : Equiv Nat Nat := equiv Nat Nat (fun x => x) (fun y => y) (fun x => refl) (fun y => refl)
+def bad : (i : I) -> Glue Nat (is0 i) Nat e :=
+  fun i => glue Nat (is0 i) Nat e 0 1

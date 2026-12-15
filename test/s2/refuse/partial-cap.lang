@@ -1,0 +1,4 @@
+def bad : (T : Type 0) -> (e : Equiv Nat T) -> (i : I) -> Glue T (is0 i) Nat e :=
+  fun T e i => hcom (Glue T (is0 i) Nat e) i0 i1
+    (glue T (is0 i) Nat e 1 (forwardOf e 1))
+    (side (is0 i) (fun k => 0) end)

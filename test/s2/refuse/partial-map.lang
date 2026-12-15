@@ -1,0 +1,4 @@
+def idMap : (A : Type 0) -> Equiv A A :=
+  fun A => equiv A A (fun x => x) (fun x => x) (fun x => refl) (fun x => refl)
+def bad : (A B : Type 0) -> Path (Type 0) A B -> (i j : I) -> Type 0 :=
+  fun A B p i j => Glue A (union (is0 i) (is0 j)) (at p i) (idMap A)

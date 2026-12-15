@@ -1,0 +1,64 @@
+-- Two levels, actual dependent elimination and open beta and eta.
+def Lower : Type 1 := Type 0
+def Endo : Type 1 := (A : Type 0) -> A -> A
+def ident : Endo := fun A x => x
+def Holds : Bool -> Type 0 :=
+  fun b => boolElim (fun (v : Bool) => Type 0) Empty Unit b
+def no : Empty -> Nat := fun e => absurd Nat e
+def Yes : Holds true := unit
+def Nope : Holds false -> Empty := fun x => x
+def mono : (P : Unit -> Type 0) -> P unit -> (u : Unit) -> P u :=
+  fun P base u => unitElim P base u
+def fiber : Nat -> Type 0 :=
+  fun n => natRec (fun (i : Nat) => Type 0) Bool (fun i prev => Unit) n
+def atZero : fiber 0 := true
+def atOne : fiber 1 := unit
+def tabulate : (n : Nat) -> fiber n :=
+  fun n => natRec fiber true (fun i prev => unit) n
+def choose : (b : Bool) -> (P : Bool -> Type 0) -> P false -> P true -> P b :=
+  fun b P l r => boolElim P l r b
+def keep : (A : Type 0) -> (a : A) -> (A : Type 0) -> A -> Type 0 :=
+  fun X x Y y => X
+def capture : (A B : Type 0) -> (a : A) -> (b : B) -> Path (Type 0) (keep A a B b) A :=
+  fun A B a b => refl
+def swapNames : (A : Type 0) -> (x y : A) ->
+  Path (A -> A) ((fun (y : A) (x : A) => y) x) (fun y => x) :=
+  fun A x y => refl
+def pkg : Sigma (b : Bool) (Holds b) := pack true unit
+def readPkg : Holds (witness pkg) := payload pkg
+def eta : (A : Type 0) -> (B : A -> Type 0) -> (s : Sigma (a : A) (B a)) ->
+  Path (Sigma (a : A) (B a)) (pack (witness s) (payload s)) s :=
+  fun A B s => refl
+def funEta : (f : Nat -> Bool) -> Path (Nat -> Bool) (fun x => f x) f :=
+  fun f => refl
+def neg : Bool -> Bool := fun b => boolIf b false true
+def logic : Path (Prod Bool (Prod Bool Bool))
+  (pair (boolAnd true false) (pair (boolOr false true) (neg false)))
+  (pair false (pair true true)) := refl
+def le : Nat -> Nat -> Type 0 := fun m n => Holds (natLe m n)
+def lt : Nat -> Nat -> Type 0 := fun m n => le (suc m) n
+def evidence : Prod (le 2 2) (lt 2 3) := pair unit unit
+def triangular : Nat := natRec (fun (n : Nat) => Nat) 0 (fun i acc => natAdd (suc i) acc) 6
+def arithmetic : Path (Prod Nat (Prod Nat (Prod Bool Bool)))
+  (pair triangular (pair (natMul 6 7) (pair (natLe 7 7) (natLt 7 7))))
+  (pair 21 (pair 42 (pair true false))) := refl
+def recStep : (n : Nat) -> Path Nat
+  (natRec (fun (m : Nat) => Nat) 0 (fun i acc => natAdd acc 2) (suc n))
+  (natAdd (natRec (fun (m : Nat) => Nat) 0 (fun i acc => natAdd acc 2) n) 2) :=
+  fun n => refl
+def subSuc : (x y : Nat) -> Path Nat (natSub (suc x) (suc y)) (natSub x y) :=
+  fun x y => refl
+def subSucZero : (x : Nat) -> Path Nat (natSub (suc x) (suc 0)) (natSub x 0) :=
+  fun x => refl
+def subZeroSuc : (y : Nat) -> Path Nat (natSub (suc 0) (suc y)) (natSub 0 y) :=
+  fun y => refl
+def eqSucZero : (x : Nat) -> Path Bool (natEq (suc x) (suc 0)) (natEq x 0) :=
+  fun x => refl
+def eqZeroSuc : (y : Nat) -> Path Bool (natEq (suc 0) (suc y)) (natEq 0 y) :=
+  fun y => refl
+def groupNoCapture : (A : Type 0) -> (A x : A) -> Path Bool true true :=
+  fun A a x => refl
+def lamGroupNoCapture : (A : Type 0) -> A -> A -> A :=
+  fun A => fun (A x : A) => x
+def typeGroupNoCapture : (Lower x : Lower) -> Type 0 :=
+  fun (A : Type 0) (B : Type 0) => B

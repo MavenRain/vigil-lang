@@ -1,0 +1,4 @@
+-- Specializing the hidden universe must not change conversion.
+def collapse : (X : Type 0) -> (i : I) ->
+  Path (Type 0) (hcom (Type 0) i0 i1 X (side (is0 i) (fun j => X) end)) X :=
+  fun X i => refl

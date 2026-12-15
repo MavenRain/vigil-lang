@@ -1,0 +1,1 @@
+def bad : (p : Path Nat 0 0) -> (d : D) -> Nat := fun p d => at p d

@@ -1,0 +1,1 @@
+def bad : Type 1 := first (pair (Type 0) unit)

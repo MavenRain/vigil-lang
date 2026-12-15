@@ -20,6 +20,7 @@ struct Term {
   TermKind kind;
   int line;
   int col;
+  int grouped;
   const char *name;
   uint64_t nat;
   const Term *left;

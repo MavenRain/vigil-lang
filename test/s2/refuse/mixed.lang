@@ -1,0 +1,2 @@
+def bad : (f : (d : D) -> Nat) -> (d e : D) ->
+  Path Nat (f (reverse (dMeet d e))) (f (dJoin (reverse d) (reverse d))) := fun f d e => refl

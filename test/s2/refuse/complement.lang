@@ -1,0 +1,1 @@
+def bad : (f : (d : D) -> Nat) -> Path Nat (f (dMeet neither (reverse neither))) (f d0) := fun f => refl

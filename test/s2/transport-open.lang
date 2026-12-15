@@ -1,0 +1,23 @@
+-- Transport through an arbitrary domain, dependent codomain and family of paths.
+def piBeta : (F : (i : I) -> Type 0) -> (G : (i : I) -> F i -> Type 0) ->
+  (r s : I) -> (f : (x : F r) -> G r x) -> (y : F s) ->
+  Path (G s y)
+    (coe (fun i => (x : F i) -> G i x) r s f y)
+    (coe (fun i => G i (coe F s i y)) r s (f (coe F s r y))) :=
+  fun F G r s f y => refl
+def sigmaBeta : (F : (i : I) -> Type 0) -> (G : (i : I) -> F i -> Type 0) ->
+  (r s : I) -> (v : Sigma (x : F r) (G r x)) ->
+  Path (Sigma (y : F s) (G s y))
+    (coe (fun i => Sigma (x : F i) (G i x)) r s v)
+    (pack (coe F r s (witness v))
+      (coe (fun i => G i (coe F r i (witness v))) r s (payload v))) :=
+  fun F G r s v => refl
+def pathBeta : (T : (i j : I) -> Type 0) ->
+  (l : (i : I) -> T i i0) -> (h : (i : I) -> T i i1) ->
+  (r s j : I) -> (p : PathP (T r) (l r) (h r)) ->
+  Path (T s j)
+    (at (coe (fun i => PathP (T i) (l i) (h i)) r s p) j)
+    (hcom (T s j) r s (coe (fun i => T i j) r s (at p j))
+      (side (is0 j) (fun t => coe (fun i => T i i0) t s (l t))
+      (side (is1 j) (fun t => coe (fun i => T i i1) t s (h t)) end))) :=
+  fun T l h r s j p => refl

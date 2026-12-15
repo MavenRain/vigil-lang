@@ -1,0 +1,17 @@
+-- A box of small types computes by gluing its lid to the cap.
+def lid : (A B : Type 0) -> Path (Type 0) A B -> (i : I) -> Type 0 :=
+  fun A B p i => hcom (Type 0) i0 i1 A (side (is1 i) (fun j => at p j) end)
+def alongLid : (A B : Type 0) -> (p : Path (Type 0) A B) -> (x : A) -> (y : B) ->
+  Path (Prod B A)
+    (pair (coe (lid A B p) i0 i1 x) (coe (lid A B p) i1 i0 y))
+    (pair (coe (fun i => at p i) i0 i1 x) (coe (fun i => at p i) i1 i0 y)) :=
+  fun A B p x y => refl
+def crossing : (A B C : Type 0) -> Path (Type 0) A B -> Path (Type 0) A C ->
+    (i : I) -> Type 0 :=
+  fun A B C p q i => hcom (Type 0) i0 i1 A
+    (side (is0 i) (fun j => at p j) (side (is1 i) (fun j => at q j) end))
+def across : (A B C : Type 0) -> (p : Path (Type 0) A B) -> (q : Path (Type 0) A C) ->
+  (x : B) -> Path C
+    (coe (crossing A B C p q) i0 i1 x)
+    (coe (fun j => at q j) i0 i1 (coe (fun j => at p j) i1 i0 x)) :=
+  fun A B C p q x => refl

@@ -1,0 +1,1 @@
+def bad : Path (Trunc Bool) (inc Bool true) (inc Bool false) := refl

@@ -1,0 +1,1 @@
+def bad : Path Bool true false := refl

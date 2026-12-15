@@ -1,0 +1,4 @@
+def bad : (A : Type 0) -> (x y : A) -> (p : Path A x y) -> (i j : I) ->
+  Path A (hcom A i0 i1 x (side (is0 i) (fun t => at p t) end))
+         (hcom A i0 i1 x (side (is0 j) (fun t => at p t) end)) :=
+  fun A x y p i j => refl

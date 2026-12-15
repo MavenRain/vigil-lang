@@ -1,0 +1,1 @@
+def bad : Trunc Bool -> Bool := fun t => truncRec Bool Bool (fun x y => refl) (fun x => x) t

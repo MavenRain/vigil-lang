@@ -1,0 +1,71 @@
+-- Equivalence means a map with contractible fibers.
+def Fiber : (A B : Type 0) -> (A -> B) -> B -> Type 0 :=
+  fun A B f y => Sigma (x : A) (Path B (f x) y)
+def Contractible : Type 0 -> Type 0 :=
+  fun T => Sigma (c : T) ((z : T) -> Path T c z)
+def Cert : (A B : Type 0) -> (A -> B) -> Type 0 :=
+  fun A B f => (y : B) -> Contractible (Fiber A B f y)
+def forget : (A B : Type 0) -> (e : Equiv A B) -> Cert A B (forwardOf e) :=
+  fun A B e => payload e
+def contractibleProp : (T : Type 0) -> (c d : Contractible T) ->
+  Path (Contractible T) c d :=
+  fun T c d k =>
+    pack (at (payload c (witness d)) k)
+      (fun z i => hcom T i0 i1 (witness c)
+        (side (is0 k) (fun j => at (payload c (at (payload c z) i)) j)
+        (side (is1 k) (fun j => at (payload c (at (payload d z) i)) j)
+        (side (is0 i) (fun j => at (payload c (at (payload c (witness d)) k)) j)
+        (side (is1 i) (fun j => at (payload c z) j) end)))))
+def sameMap : (A B : Type 0) -> (f : A -> B) -> (c d : Cert A B f) ->
+  Path (Equiv A B) (pack f c) (pack f d) :=
+  fun A B f c d i =>
+    pack f (fun y => at (contractibleProp (Fiber A B f y) (c y) (d y)) i)
+
+-- A round trip through u starts and ends in F r.
+def trip : (F : (i : I) -> Type 0) -> (r u : I) -> F r -> F r :=
+  fun F r u x => coe F u r (coe F r u x)
+def cancel : (F : (i : I) -> Type 0) -> (r s : I) -> (x : F r) ->
+  Path (F r) (trip F r s x) x :=
+  fun F r s x i => hcom (F r) i0 i1 (trip F r i0 x)
+    (side (is0 i) (fun j => trip F r (meet s j) x)
+    (side (is1 i) (fun j => trip F r (meet r j) x) end))
+def along : (F : (i : I) -> Type 0) -> (r : I) -> Equiv (F r) (F i1) :=
+  fun F r => equiv (F r) (F i1)
+    (fun x => coe F r i1 x) (fun y => coe F i1 r y)
+    (cancel F r i1) (cancel F i1 r)
+def idEquiv : (A : Type 0) -> Equiv A A :=
+  fun A => equiv A A (fun x => x) (fun x => x) (fun x => refl) (fun x => refl)
+def toEquiv : (A B : Type 0) -> Path (Type 0) A B -> Equiv A B :=
+  fun A B p => along (fun i => at p i) i0
+def uaSection : (A B : Type 0) -> (e : Equiv A B) ->
+  Path (Equiv A B) (toEquiv A B (ua A B e)) e :=
+  fun A B e => sameMap A B (forwardOf e)
+    (forget A B (toEquiv A B (ua A B e))) (forget A B e)
+
+-- Vary the domain. At the right end the map is the identity.
+def point : (B : Type 0) -> Sigma (X : Type 0) (Equiv X B) := fun B => pack B (idEquiv B)
+def lift : (A B : Type 0) -> (p : Path (Type 0) A B) -> (e : Equiv A B) ->
+  Path (Equiv A B) (toEquiv A B p) e ->
+  Path (Sigma (X : Type 0) (Equiv X B)) (pack A e) (point B) :=
+  fun A B p e left i =>
+    pack (at p i)
+      (hcom (Equiv (at p i) B) i0 i1 (along (fun j => at p j) i)
+        (side (is0 i) (fun j => at left j)
+        (side (is1 i) (fun j => at (sameMap B B (fun x => x)
+          (forget B B (along (fun k => at p k) i1)) (forget B B (idEquiv B))) j) end)))
+def shrink : (B : Type 0) -> (t : Sigma (X : Type 0) (Equiv X B)) -> Path (Sigma (X : Type 0) (Equiv X B)) t (point B) :=
+  fun B t => lift (witness t) B (ua (witness t) B (payload t))
+    (payload t) (uaSection (witness t) B (payload t))
+def uniqueLift : (B : Type 0) -> (x y : Sigma (X : Type 0) (Equiv X B)) -> (p q : Path (Sigma (X : Type 0) (Equiv X B)) x y) ->
+  Path (Path (Sigma (X : Type 0) (Equiv X B)) x y) p q :=
+  fun B x y p q k i => hcom (Sigma (X : Type 0) (Equiv X B)) i1 i0 (point B)
+    (side (is0 k) (fun j => at (shrink B (at p i)) j)
+    (side (is1 k) (fun j => at (shrink B (at q i)) j)
+    (side (is0 i) (fun j => at (shrink B x) j)
+    (side (is1 i) (fun j => at (shrink B y) j) end))))
+def uaRetraction : (A B : Type 0) -> (p : Path (Type 0) A B) ->
+  Path (Path (Type 0) A B) (ua A B (toEquiv A B p)) p :=
+  fun A B p k i =>
+    witness (at (at (uniqueLift B (pack A (toEquiv A B p)) (point B)
+      (shrink B (pack A (toEquiv A B p)))
+      (lift A B p (toEquiv A B p) refl)) k) i)

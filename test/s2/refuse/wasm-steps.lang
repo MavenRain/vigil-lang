@@ -1,0 +1,1 @@
+def expensive : Nat -> Nat := fun n => natRec (fun (m : Nat) => Nat) n (fun i acc => natMul acc 1) 230

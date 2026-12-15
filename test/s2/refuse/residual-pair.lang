@@ -1,0 +1,4 @@
+-- The result is scalar. Its run-time pair has no instruction.
+def two : Bool -> Prod Nat Nat :=
+  fun b => boolIf b (pair 1 2) (pair 3 4)
+def choose : Bool -> Nat := fun b => first (two b)

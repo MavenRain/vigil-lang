@@ -1,0 +1,1 @@
+def deep : Nat -> Nat := fun n => natRec (fun (m : Nat) => Nat) n (fun i acc => natSub acc 1) 400

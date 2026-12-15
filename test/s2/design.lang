@@ -1,0 +1,82 @@
+-- P152-156. The top of an open box. Inversion is itself a fill.
+def via : (A : Type 0) -> (x y z : A) -> Path A x z -> Path A y z -> Path A x y :=
+  fun A x y z a b i =>
+    hcom A i0 i1 (at a i)
+      (side (is0 i) (fun j => x)
+      (side (is1 i) (fun j => at (inv b) j) end))
+def reverseSquare : (A : Type 0) -> (x y : A) -> (p : Path A x y) ->
+  Path (Path A y x) (inv p)
+    (fun i => hcom A i0 i1 x
+      (side (is0 i) (fun j => at p j)
+      (side (is1 i) (fun j => x) end))) :=
+  fun A x y p => refl
+
+-- P203-214. Transport the payload. The grown bound is an explicit input.
+def Holds : Bool -> Type 0 :=
+  fun b => boolElim (fun (u : Bool) => Type 0) Empty Unit b
+def carry : (B : Type 0) -> (pay : B -> Bool) -> (n : Nat) ->
+  (x y : B) -> (p : Path B x y) -> Holds (pay x) ->
+  Sigma (k : Nat) (Prod (Path Nat k n) (Holds (pay y))) :=
+  fun B pay n x y p yes =>
+    pack n (pair refl (coe (fun i => Holds (pay (at p i))) i0 i1 yes))
+
+-- N163-175. Keep the tail fixed. The center line need not be constant.
+def through : (A : Type 0) -> (a b u v : A) -> (p : Path A u v) ->
+  Path A a u -> Path A b v -> Path A a b :=
+  fun A a b u v p l r i =>
+    hcom A i1 i0 (at p i)
+      (side (is0 i) (fun j => at l j)
+      (side (is1 i) (fun j => at r j) end))
+def observeNow : (A : Type 0) -> (k l x y : A) -> Path A k l ->
+  (f : A -> A) -> Path A (f k) x -> Path A (f l) y -> Path A x y :=
+  fun A k l x y p f lft rgt i =>
+    hcom A i0 i1 (f (at p i))
+      (side (is0 i) (fun j => at lft j)
+      (side (is1 i) (fun j => at rgt j) end))
+
+-- N399-407. Follow the entire indexed report, including its witness.
+def reportPath : (F : Type 0) -> (V : F -> Type 0) -> (report : (x : F) -> V x) ->
+  (k l : F) -> (p : Path F k l) ->
+  PathP (fun i => V (at p i)) (report k) (report l) :=
+  fun F V report k l p i => report (at p i)
+def exchange : (E F : Type 0) -> (meaning : E -> F) -> (V : F -> Type 0) ->
+  (report : (x : F) -> V x) -> (a b : E) -> (swap : Path E a b) ->
+  PathP (fun i => V (meaning (at swap i))) (report (meaning a)) (report (meaning b)) :=
+  fun E F meaning V report a b swap =>
+    reportPath F V report (meaning a) (meaning b) (cong meaning swap)
+
+-- N628-631. No postulate of Boolean disjointness.
+def different : Path Bool true false -> Empty :=
+  fun p => coe (fun i => Holds (at p i)) i0 i1 unit
+
+-- N157-175. Use the two history maps and their laws as parameters.
+def sameFuture : (H F : Type 0) -> (H -> H -> H) -> (H -> F) -> H -> H -> Type 0 :=
+  fun H F append know h k => (tail : H) -> Path F (know (append h tail)) (know (append k tail))
+def extendSame : (H F : Type 0) -> (append : H -> H -> H) ->
+  (know : H -> F) -> (combine : F -> F -> F) ->
+  ((h t : H) -> Path F (know (append h t)) (combine (know h) (know t))) ->
+  (h k : H) -> Path F (know h) (know k) -> sameFuture H F append know h k :=
+  fun H F append know combine merge h k p tail i =>
+    hcom F i0 i1 (combine (at p i) (know tail))
+      (side (is0 i) (fun j => at (inv (merge h tail)) j)
+      (side (is1 i) (fun j => at (inv (merge k tail)) j) end))
+def current : (H F : Type 0) -> (append : H -> H -> H) -> (nil : H) ->
+  (know : H -> F) -> ((h : H) -> Path H (append h nil) h) ->
+  (h k : H) -> sameFuture H F append know h k -> Path F (know h) (know k) :=
+  fun H F append nil know rightId h k f i =>
+    hcom F i0 i1 (at (f nil) i)
+      (side (is0 i) (fun j => know (at (rightId h) j))
+      (side (is1 i) (fun j => know (at (rightId k) j)) end))
+
+-- N399-407. The goal can depend on the moving fact and the fixed question.
+def exchangeReport : (E F G : Type 0) -> (add : F -> E -> E) ->
+  (swap : (a b : F) -> (s : E) -> Path E (add a (add b s)) (add b (add a s))) ->
+  (meaning : E -> F) -> (goal : F -> F -> G) -> (V : G -> Type 0) ->
+  (report : (k f : F) -> V (goal k f)) -> (a b f : F) -> (s : E) ->
+  PathP (fun i => V (goal (meaning (at (swap a b s) i)) f))
+        (report (meaning (add a (add b s))) f)
+        (report (meaning (add b (add a s))) f) :=
+  fun E F G add swap meaning goal V report a b f s =>
+    reportPath F (fun k => V (goal k f)) (fun k => report k f)
+      (meaning (add a (add b s))) (meaning (add b (add a s)))
+      (cong meaning (swap a b s))

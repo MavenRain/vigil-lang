@@ -7,7 +7,7 @@ sufficient to restore it? Start with the
 A fresh checker must return the same blockers and the same two minimal
 repairs. It must refuse a forecast that claims to finalize a block.
 
-**S1 sets the scope.** The arithmetic kit and finite probes run.
+**S1 sets the scope. S2 implements the kernel and scalar entry checks.**
 [Status](STATUS.md) and [validation](VALIDATION.md) describe them.
 Sections 2 and 12 record decisions. The remaining implementation
 plans are proposals unless marked USER. The S numbers track
@@ -75,8 +75,9 @@ no complement law. A label swap never licenses undoing a confirmation.
 The [finite probe](../probe/interval.lang) checks endpoints, reversal,
 sort-separated De Morgan expansion, a square boundary and prefix
 composition. The seed reports `NAME_UNKNOWN` for `Path` and `hcomp`.
-S2 must check actual cubical composition, transport and Glue under
-substitution.
+The [S2 kernel](KERNEL.md) checks actual composition, transport and
+Glue under substitution. The [directed laws](../test/s2/directed.lang)
+bind both coordinates together and mix them with equality faces.
 
 ### 2.2 Scope
 
@@ -120,9 +121,9 @@ No general smart contract facility follows from either requirement.
 | One higher inductive type (Evidence: none, add, swap, retry) | N190-201 | S6 |
 
 The design uses no Glue, no univalence, no truncation, no meet and no
-join. R3 keeps them in the architecture. The kernel must supply them
-and a kernel test must use each one. No design definition depends on
-them.
+join. R3 keeps them in the architecture. S2 supplies independent
+[guest checks](VALIDATION.md) for each one. No design definition
+depends on them.
 
 The design has no hash, signature, network message, clock, string,
 ratio type or floating-point number. The ratio `p/q` is two naturals
@@ -178,8 +179,8 @@ Check the identity, composition and reversal laws.
 - **Programs.** Every program is total. Recursion is structural or has
   a checked measure. Every match is complete. The base has no division.
 - **Numbers.** Naturals do not overflow in the language. A target word
-  needs a bound proof or a wide representation. The kit sample traps on
-  overflow today.
+  needs a bound proof or a wide representation. The isolated kit still
+  traps on overflow. The public compiler proves bounds through 256 bits.
 - **Search.** `classify` (P492-502) needs an explicit finite domain.
   The design gives an unfinished search no verdict. A time limit is not
   an answer.
@@ -191,6 +192,11 @@ Check the identity, composition and reversal laws.
 - **EVM.** A rejected proof is the answer `false`. It is not an error.
   Require enough gas for a worst-case bound on capped inputs and work
   (Q12).
+
+S2 uses [checked scalar graphs](SAFETY.md) with a fixed word ABI.
+The checker eliminates closed recursion and recognizes a proved
+translation fold. It refuses a residual loop or an unsupported
+operation. Every future extension needs a total lowering and a bound.
 
 ## 6. Database and transactions (R7, R8)
 
@@ -267,7 +273,7 @@ choosing separate functions (Q10).
 | Slice | Work |
 |---|---|
 | S1 | All 14 rulings, SPEC, TinyCC, SQLite and interval probes. |
-| S2 | Cubical kernel with the ruled interval. Refuse unsafe programs. |
+| S2 | Implemented for the [kernel](KERNEL.md) and [bounded scalar entries](SAFETY.md). |
 | S3 | Codebase database, transactions and queries. |
 | S4 | Cell monads, duals, finite observational quotients, twisted finite monoids. |
 | S5 | Observers, histories, logs, chains, the safety law and receipt transport (P79-226). |
@@ -283,8 +289,9 @@ choosing separate functions (Q10).
 
 ## 11. Risks and release checks
 
-- **Interval.** The split needs checked substitution and filling. The
-  finite probe does not establish general Kan operations.
+- **Interval.** Keep checking substitution and filling for each new
+  type. S2 checks open terms and boundaries. A formal proof of
+  normalization and stability for the implementation remains open.
 - **R3 and R4.** Naturals and lists are base data. Prove the finite
   bound and factorization for each proposed observer.
 - **Protocol evidence.** The design examples are finite witnesses.

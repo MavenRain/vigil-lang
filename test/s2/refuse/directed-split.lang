@@ -1,0 +1,6 @@
+-- Neither and both can jointly reach d1. Neither reaches d1 alone.
+def falseSplit : (A : Type 0) -> (x y : A) -> (p : Path A x y) ->
+  (u v : D) -> (i : I) ->
+  Path A (hcom A i0 i x (side (dir1 (dJoin u v)) (fun j => at p j) end))
+    (hcom A i0 i x (side (union (dir1 u) (dir1 v)) (fun j => at p j) end)) :=
+  fun A x y p u v i => refl

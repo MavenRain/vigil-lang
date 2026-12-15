@@ -1,0 +1,28 @@
+-- Act on every constructor of the local proposition, including boxes.
+def during : (F : (i : I) -> Type 0) -> (r s : I) -> Trunc (F r) -> Trunc (F s) :=
+  fun F r s x => coe (fun i => Trunc (F i)) r s x
+def intro : (F : (i : I) -> Type 0) -> (r s : I) -> (a : F r) ->
+  Path (Trunc (F s)) (during F r s (inc (F r) a)) (inc (F s) (coe F r s a)) :=
+  fun F r s a => refl
+def joinPoints : (F : (i : I) -> Type 0) -> (r s j : I) -> (x y : Trunc (F r)) ->
+  Path (Trunc (F s))
+    (during F r s (at (squash (F r) x y) j))
+    (at (squash (F s) (during F r s x) (during F r s y)) j) :=
+  fun F r s j x y => refl
+def fill : (A : Type 0) -> (x y : Trunc A) -> (i j : I) -> Trunc A :=
+  fun A x y i j => hcom (Trunc A) i0 j x
+    (side (is1 i) (fun k => at (squash A x y) k) end)
+def moveBox : (F : (i : I) -> Type 0) -> (r s i j : I) -> (x y : Trunc (F r)) ->
+  Path (Trunc (F s))
+    (during F r s (fill (F r) x y i j))
+    (fill (F s) (during F r s x) (during F r s y) i j) :=
+  fun F r s i j x y => refl
+def map : (A B : Type 0) -> (A -> B) -> Trunc A -> Trunc B :=
+  fun A B f z => truncRec A (Trunc B) (fun x y => squash B x y) (fun a => inc B (f a)) z
+def mapBox : (A B : Type 0) -> (f : A -> B) -> (x y : Trunc A) -> (i j : I) ->
+  Path (Trunc B) (map A B f (fill A x y i j))
+    (fill B (map A B f x) (map A B f y) i j) := fun A B f x y i j => refl
+def sameEnd : (F : (i : I) -> Type 0) -> (r i j : I) -> (x y : Trunc (F r)) ->
+  Path (Trunc (F r))
+    (during F r (meet r (join i r)) (fill (F r) x y i j))
+    (fill (F r) x y i j) := fun F r i j x y => refl

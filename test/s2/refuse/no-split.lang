@@ -1,0 +1,3 @@
+def bad : (A B : Type 0) -> (e : Equiv A B) -> (i : I) ->
+  Path (Type 0) (Glue B (union (is0 i) (is1 i)) A e) A :=
+  fun A B e i => refl

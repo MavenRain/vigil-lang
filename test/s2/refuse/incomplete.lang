@@ -1,0 +1,1 @@
+def miss : Bool -> Nat := fun b => boolElim (fun (v : Bool) => Nat) 0 b

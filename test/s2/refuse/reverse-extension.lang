@@ -1,0 +1,2 @@
+def undo : (act : (d : D) -> Nat -> Nat) -> (d : D) -> (x : Nat) ->
+  Path Nat (act (reverse d) (act d x)) x := fun act d x => refl

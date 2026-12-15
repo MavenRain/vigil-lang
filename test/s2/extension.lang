@@ -1,0 +1,31 @@
+-- Open gluing and its restriction laws. The witness only needs its face.
+def alias : (A B : Type 0) -> Equiv A B -> (k i : I) -> Type 0 :=
+  fun A B e k i => Glue B (inter (is0 k) (is1 i)) A e
+def enter : (A B : Type 0) -> (e : Equiv A B) -> (k : I) -> B -> alias A B e k i1 :=
+  fun A B e k b => coe (alias A B e k) i0 i1 b
+def eta : (A B : Type 0) -> (e : Equiv A B) -> (k : I) ->
+  (x : Glue B (is0 k) A e) -> Path (Glue B (is0 k) A e)
+    (glue B (is0 k) A e x (unglue B (is0 k) A e x)) x :=
+  fun A B e k x => refl
+def align : (A B : Type 0) -> (e : Equiv A B) -> (k : I) -> (b : B) ->
+  Path B
+    (unglue B (is0 k) A e (enter A B e k b))
+    (hcom B i1 i0 b (side (is0 k) (fun j => at (sectionOf e b) j) end)) :=
+  fun A B e k b => refl
+def boundary : (A B : Type 0) -> (e : Equiv A B) -> (b : B) ->
+  Path (Prod A B)
+    (pair (enter A B e i0 b) (enter A B e i1 b))
+    (pair (backwardOf e b) b) := fun A B e b => refl
+def mixed : (A B : Type 0) -> (e : Equiv A B) -> (k : I) -> A -> A :=
+  fun A B e k a =>
+    coe (fun i => Glue B (union (is0 k) (is1 i)) A e) i0 i1
+      (glue B (is0 k) A e a (forwardOf e a))
+def stableAndEntering : (A B : Type 0) -> (e : Equiv A B) -> (a : A) ->
+  Path (Prod A A) (pair (mixed A B e i0 a) (mixed A B e i1 a))
+    (pair a (backwardOf e (forwardOf e a))) := fun A B e a => refl
+
+def mixedValue : (A B : Type 0) -> (e : Equiv A B) -> (k : I) -> (a : A) ->
+  Path A (mixed A B e k a)
+    (hcom A i0 i1 (backwardOf e (forwardOf e a))
+      (side (is0 k) (fun j => witness (at (contractOf e (forwardOf e a) a refl) j)) end)) :=
+  fun A B e k a => refl

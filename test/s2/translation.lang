@@ -1,0 +1,68 @@
+-- The projection argument holds for any step on any small type.
+def iterate : (A : Type 0) -> (A -> A) -> A -> Nat -> A :=
+  fun A step x n => natRec (fun i => A) x (fun i acc => step acc) n
+def projection : (A : Type 0) -> (f : A -> A) -> (v : A -> Nat) ->
+  (g : Nat -> Nat) -> ((x : A) -> Path Nat (v (f x)) (g (v x))) ->
+  (x : A) -> (n : Nat) ->
+  Path Nat (v (iterate A f x n)) (iterate Nat g (v x) n) :=
+  fun A f v g step x n =>
+    natRec (fun i => Path Nat (v (iterate A f x i)) (iterate Nat g (v x) i))
+      refl (fun i p => trans (step (iterate A f x i)) (cong g p)) n
+
+-- The other component may depend on the whole state. Either order
+-- of addition may be used on the component that we observe.
+def isolate : (c : Nat) -> (h : Prod Nat Nat -> Nat) ->
+  (x : Prod Nat Nat) -> (n : Nat) ->
+  Path (Prod Nat Nat)
+    (pair (first (iterate (Prod Nat Nat)
+      (fun p => pair (natAdd (first p) c) (h p)) x n))
+      (second (iterate (Prod Nat Nat)
+      (fun p => pair (h p) (natAdd c (second p))) x n)))
+    (pair (iterate Nat (fun a => natAdd a c) (first x) n)
+      (iterate Nat (fun a => natAdd c a) (second x) n)) :=
+  fun c h x n i => pair
+    (at (projection (Prod Nat Nat) (fun p => pair (natAdd (first p) c) (h p))
+           (fun p => first p) (fun a => natAdd a c) (fun p => refl) x n) i)
+    (at (projection (Prod Nat Nat) (fun p => pair (h p) (natAdd c (second p)))
+           (fun p => second p) (fun a => natAdd c a) (fun p => refl) x n) i)
+
+-- Give addition and multiplication their independent Peano definitions.
+-- Use no fold or equality rewrite in the arithmetic argument.
+def arithmetic : Prod (Nat -> Nat -> Nat) (Nat -> Nat -> Nat) :=
+  (fun (add : Nat -> Nat -> Nat) =>
+    pair add (fun (n c : Nat) => iterate Nat (fun m => add c m) 0 n))
+  (fun a b => iterate Nat (fun z => suc z) b a)
+def associate : (a b c : Nat) -> Path Nat
+  (first arithmetic (first arithmetic a b) c)
+  (first arithmetic a (first arithmetic b c)) :=
+  fun a b c => natRec
+    (fun n => Path Nat (first arithmetic (first arithmetic n b) c)
+                       (first arithmetic n (first arithmetic b c)))
+    refl (fun n p i => suc (at p i)) a
+def addZero : (a : Nat) -> Path Nat (first arithmetic a 0) a :=
+  fun a => natRec (fun n => Path Nat (first arithmetic n 0) n)
+    refl (fun n p i => suc (at p i)) a
+def addNext : (a b : Nat) ->
+  Path Nat (first arithmetic a (suc b)) (suc (first arithmetic a b)) :=
+  fun a b => natRec
+    (fun n => Path Nat (first arithmetic n (suc b)) (suc (first arithmetic n b)))
+    refl (fun n p i => suc (at p i)) a
+def exchange : (a b : Nat) -> Path Nat (first arithmetic a b) (first arithmetic b a) :=
+  fun a b => natRec
+    (fun n => Path Nat (first arithmetic n b) (first arithmetic b n))
+    (inv (addZero b))
+    (fun n p => trans (cong (fun (z : Nat) => suc z) p) (inv (addNext b n))) a
+
+def translated : (A : Type 0) -> (f : A -> A) -> (v : A -> Nat) ->
+  (c : Nat) -> ((x : A) -> Path Nat (v (f x)) (first arithmetic c (v x))) ->
+  (x : A) -> (n : Nat) ->
+  Path Nat (v (iterate A f x n)) (first arithmetic (v x) (second arithmetic n c)) :=
+  fun A f v c step x n => trans
+    (natRec
+      (fun j => Path Nat (v (iterate A f x j))
+                         (first arithmetic (second arithmetic j c) (v x)))
+      refl
+      (fun j p => trans (step (iterate A f x j))
+        (trans (cong (first arithmetic c) p)
+               (inv (associate c (second arithmetic j c) (v x))))) n)
+    (exchange (second arithmetic n c) (v x))

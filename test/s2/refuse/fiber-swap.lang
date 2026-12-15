@@ -1,0 +1,2 @@
+def bad : (A B : Type 0) -> (e : Equiv A B) -> (a : A) -> Path A a a :=
+  fun A B e a => sectionOf e a

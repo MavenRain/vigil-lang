@@ -1,0 +1,39 @@
+-- Open substitutions in the free bounded distributive lattice.
+def connections : (A : Type 0) -> (x y : A) -> (p : Path A x y) ->
+  (i j k : I) -> Path (Prod A (Prod A A))
+  (pair (at p (meet i (join j k)))
+    (pair (at p (join i (meet j i))) (at p (join (meet j i) i1))))
+  (pair (at p (join (meet i j) (meet i k))) (pair (at p i) y)) :=
+  fun A x y p i j k => refl
+def fill : (A : Type 0) -> (x y z : A) -> Path A x y -> Path A y z -> (i j : I) -> A :=
+  fun A x y z p q i j => hcom A i0 j (at p i)
+    (side (is0 i) (fun t => x) (side (is1 i) (fun t => at q t) end))
+def boundary : (A : Type 0) -> (x y z : A) -> (p : Path A x y) -> (q : Path A y z) ->
+  (i : I) -> Path (Prod A (Prod A A))
+    (pair (fill A x y z p q i i0)
+      (pair (fill A x y z p q i0 i) (fill A x y z p q i1 i)))
+    (pair (at p i) (pair x (at q i))) :=
+  fun A x y z p q i => refl
+def top : (A : Type 0) -> (x y z : A) -> Path A x y -> Path A y z -> Path A x z :=
+  fun A x y z p q i => fill A x y z p q i i1
+def same : (F : (i : I) -> Type 0) -> (j : I) -> (x : F j) ->
+  Path (Prod (F j) (F j))
+    (pair (coe F j j x) (hcom (F j) j j x end)) (pair x x) :=
+  fun F j x => refl
+def overlap : (A : Type 0) -> (x y : A) -> (p : Path A x y) ->
+  (i j : I) -> A :=
+  fun A x y p i j =>
+    hcom A i0 i1 x
+      (side (is0 (meet i j)) (fun t => at p t)
+      (side (is1 j) (fun t => at p t) end))
+def openFace : (A : Type 0) -> (x y : A) -> (p : Path A x y) -> (i : I) ->
+    Path (Prod A A) (pair (overlap A x y p i i0) (overlap A x y p i i1)) (pair y y) :=
+  fun A x y p i => refl
+def restricted : (A : Type 0) -> (x y : A) -> (p : Path A x y) -> (i j : I) -> A :=
+  fun A x y p i j =>
+    hcom A i1 i0 (at p i)
+      (side (is1 i) (fun t => at p t)
+      (side (is0 j) (fun t => at p (meet t i)) end))
+def diagonal : (A : Type 0) -> (x y : A) -> (p : Path A x y) ->
+    (i : I) -> Path A (restricted A x y p i i0) x :=
+  fun A x y p i => refl

@@ -1,0 +1,2 @@
+def P : Bool -> Type 0 := fun b => boolElim (fun (v : Bool) => Type 0) Nat Unit b
+def bad : Sigma (b : Bool) (P b) := pack true 3

@@ -1,0 +1,93 @@
+-- Every fiber of a map with a two-sided inverse is contractible.
+-- The kernel rechecks this file and its final signature before use.
+-- The two inverse laws need no assumed triangle equation.
+
+def raiseBox : (T : Type 0) -> (a b c d : T) ->
+  Path T a b -> Path T a c -> Path T b d -> (i t : I) -> T :=
+  fun T a b c d p l r i t => hcom T i0 t (at p i)
+    (side (is0 i) (fun j => at l j)
+    (side (is1 i) (fun j => at r j) end))
+
+def raised : (T : Type 0) -> (a b c d : T) ->
+  Path T a b -> Path T a c -> Path T b d -> Path T c d :=
+  fun T a b c d p l r i => raiseBox T a b c d p l r i i1
+
+def lowerBox : (T : Type 0) -> (a b c d : T) ->
+  Path T c d -> Path T a c -> Path T b d -> (i t : I) -> T :=
+  fun T a b c d p l r i t => hcom T i1 t (at p i)
+    (side (is0 i) (fun j => at l j)
+    (side (is1 i) (fun j => at r j) end))
+
+def lowered : (T : Type 0) -> (a b c d : T) ->
+  Path T c d -> Path T a c -> Path T b d -> Path T a b :=
+  fun T a b c d p l r i => lowerBox T a b c d p l r i i0
+
+-- Two squares share three sides. Fill between their fourth sides.
+def bridge : (B : Type 0) -> (h : B -> B) -> (s : (b : B) -> Path B (h b) b) ->
+  (x y : B) -> (q : Path B (h x) (h y)) ->
+  Path (Path B (h x) (h y)) q
+    (cong h (raised B (h x) (h y) x y q (s x) (s y))) :=
+  fun B h s x y q j i =>
+    hcom B i1 i0 (raiseBox B (h x) (h y) x y q (s x) (s y) i i1)
+      (side (is0 j) (fun t => raiseBox B (h x) (h y) x y q (s x) (s y) i t)
+      (side (is1 j) (fun t => at (s (raiseBox B (h x) (h y) x y q (s x) (s y) i i1)) t)
+      (side (is0 i) (fun t => at (s x) t)
+      (side (is1 i) (fun t => at (s y) t) end))))
+
+def Lift : (A B : Type 0) -> (f : A -> B) -> (x y : A) ->
+  Path B (f x) (f y) -> Type 0 :=
+  fun A B f x y p => Sigma (q : Path A x y) (Path (Path B (f x) (f y)) p (cong f q))
+
+def preliminary : (A B : Type 0) -> (f : A -> B) -> (g : B -> A) ->
+  (s : (b : B) -> Path B (f (g b)) b) ->
+  (x y : B) -> (q : Path B (f (g x)) (f (g y))) -> Lift A B f (g x) (g y) q :=
+  fun A B f g s x y q => pack
+    (cong g (raised B (f (g x)) (f (g y)) x y q (s x) (s y)))
+    (bridge B (fun b => f (g b)) s x y q)
+
+-- Move both ends along paths in A and align their images in B.
+def adjust : (A B : Type 0) -> (f : A -> B) -> (a b x y : A) ->
+  (l : Path A a x) -> (r : Path A b y) -> (p : Path B (f x) (f y)) ->
+  Lift A B f a b (lowered B (f a) (f b) (f x) (f y) p (cong f l) (cong f r)) ->
+  Lift A B f x y p :=
+  fun A B f a b x y l r p u =>
+    pack (raised A a b x y (witness u) l r)
+      (fun j i => hcom B i0 i1 (at (at (payload u) j) i)
+        (side (is0 j) (fun t => lowerBox B (f a) (f b) (f x) (f y) p
+                                          (cong f l) (cong f r) i t)
+        (side (is1 j) (fun t => f (raiseBox A a b x y (witness u) l r i t))
+        (side (is0 i) (fun t => f (at l t))
+        (side (is1 i) (fun t => f (at r t)) end)))))
+
+def liftPath : (A B : Type 0) -> (f : A -> B) -> (g : B -> A) ->
+  (r : (a : A) -> Path A (g (f a)) a) ->
+  (s : (b : B) -> Path B (f (g b)) b) ->
+  (x y : A) -> (p : Path B (f x) (f y)) -> Lift A B f x y p :=
+  fun A B f g r s x y p =>
+    adjust A B f (g (f x)) (g (f y)) x y (r x) (r y) p
+      (preliminary A B f g s (f x) (f y)
+        (lowered B (f (g (f x))) (f (g (f y))) (f x) (f y) p
+          (cong f (r x)) (cong f (r y))))
+
+def Fiber : (A B : Type 0) -> (A -> B) -> B -> Type 0 :=
+  fun A B f y => Sigma (x : A) (Path B (f x) y)
+
+def connectFiber : (A B : Type 0) -> (f : A -> B) -> (y : B) -> (a b : A) ->
+  (l : Path B (f a) y) -> (r : Path B (f b) y) ->
+  Lift A B f a b (lowered B (f a) (f b) y y refl l r) ->
+  Path (Fiber A B f y) (pack a l) (pack b r) :=
+  fun A B f y a b l r u i =>
+    pack (at (witness u) i)
+      (fun j => hcom B i0 i1 (lowerBox B (f a) (f b) y y refl l r i j)
+        (side (is0 j) (fun t => at (at (payload u) t) i)
+        (side (is1 j) (fun t => y)
+        (side (is0 i) (fun t => at l j)
+        (side (is1 i) (fun t => at r j) end)))))
+
+def contractFiber : (A B : Type 0) -> (f : A -> B) -> (g : B -> A) ->
+  (r : (a : A) -> Path A (g (f a)) a) ->
+  (s : (b : B) -> Path B (f (g b)) b) ->
+  (y : B) -> (x : A) -> (p : Path B (f x) y) ->
+  Path (Fiber A B f y) (pack (g y) (s y)) (pack x p) :=
+  fun A B f g r s y x p => connectFiber A B f y (g y) x (s y) p
+    (liftPath A B f g r s (g y) x (lowered B (f (g y)) (f x) y y refl (s y) p))

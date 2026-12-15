@@ -1,0 +1,35 @@
+-- Move to u and back. Fill from u = 0 to the two chosen visits.
+def visit : (F : (i : I) -> Type 0) -> (r u : I) -> F r -> F r :=
+  fun F r u x => coe F u r (coe F r u x)
+def cancel : (F : (i : I) -> Type 0) -> (r s : I) -> (x : F r) ->
+  Path (F r) (visit F r s x) x :=
+  fun F r s x i => hcom (F r) i0 i1 (visit F r i0 x)
+    (side (is0 i) (fun j => visit F r (meet s j) x)
+    (side (is1 i) (fun j => visit F r (meet r j) x) end))
+def lineEquiv : (F : (i : I) -> Type 0) -> (r s : I) -> Equiv (F r) (F s) :=
+  fun F r s => equiv (F r) (F s)
+    (fun x => coe F r s x) (fun y => coe F s r y) (cancel F r s) (cancel F s r)
+def computeUA : (A B : Type 0) -> (e : Equiv A B) ->
+  Path (Prod (A -> B) (B -> A))
+    (pair (forwardOf (lineEquiv (fun i => at (ua A B e) i) i0 i1))
+          (backwardOf (lineEquiv (fun i => at (ua A B e) i) i0 i1)))
+    (pair (forwardOf e) (backwardOf e)) := fun A B e => refl
+def generated : (F : (i : I) -> Type 0) -> (s i : I) -> Type 0 :=
+  fun F s i => hcom (Type 0) i0 s (F i0) (side (is1 i) (fun j => F j) end)
+def lidPath : (F : (i : I) -> Type 0) -> (s i : I) ->
+  Path (Type 0) (F i0) (generated F s i) :=
+  fun F s i k => generated F (meet s k) i
+def universeLid : (F : (i : I) -> Type 0) -> (s i : I) ->
+  Path (Type 0)
+    (hcom (Type 0) i0 s (F i0) (side (is1 i) (fun j => F j) end))
+    (Glue (F i0) (is1 i) (F s) (lineEquiv F s i0)) :=
+  fun F s i k => hcom (Type 0) i0 i1 (F i0)
+    (side (is0 k) (fun j => at (lidPath F s i) j)
+    (side (is1 k) (fun j => Glue (F i0) (inter (is1 i) (is1 j)) (F s)
+                                (lineEquiv F s i0)) end))
+def fullLid : (F : (i : I) -> Type 0) -> (i : I) ->
+  Path (Type 0) (generated F i1 i)
+    (Glue (F i0) (is1 i) (F i1) (lineEquiv F i1 i0)) := fun F i => refl
+def constantLid : (A : Type 0) -> (i : I) ->
+  Path (Type 0) (generated (fun j => A) i1 i)
+    (Glue A (is1 i) A (lineEquiv (fun j => A) i1 i0)) := fun A i => refl

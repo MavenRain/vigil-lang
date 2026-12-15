@@ -99,7 +99,7 @@ static void skip_trivia(Lexer *lx) {
       advance(lx, 1);
       continue;
     }
-    while (lx->pos < lx->len && lx->text[lx->pos] != '\n') advance(lx, 1);
+    while (lx->pos < lx->len && lx->text[lx->pos] != '\n' && lx->text[lx->pos] != '\0') advance(lx, 1);
   }
 }
 
@@ -177,6 +177,10 @@ static int lex_symbol(Lexer *lx) {
 }
 
 int lex_source(Arena *arena, const char *source, const char *text, size_t len, TokenList *out, Diag *diag) {
+  if (len > 0 && memchr(text, 0, len) != NULL)
+    return diag_fail(diag, "LEX_NUL", NULL, "%s: NUL byte in source", source);
+  if (len >= SIZE_MAX / sizeof(Token))
+    return diag_fail(diag, "OOM", NULL, "%s: no memory for the tokens", source);
   /* Each token takes at least one byte, and one EOF token follows. */
   Token *tokens = arena_alloc(arena, (len + 1) * sizeof(Token));
   if (tokens == NULL) return diag_fail(diag, "OOM", NULL, "%s: no memory for the tokens", source);

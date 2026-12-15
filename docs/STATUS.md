@@ -1,13 +1,20 @@
 # Vigil status
 
-S1 on 2026-12-14 records [14 decisions](PLAN.md#12-questions-for-s1)
-and the [specification](../SPEC.md). The TinyCC Wasm sample still
-runs. The node, validator, light client and verifier do not exist yet.
+S2 implements a TinyCC proof checker and bounded scalar execution.
+It follows the [14 decisions](PLAN.md#12-questions-for-s1) and the
+[specification](../SPEC.md). The node, validator, light client and
+execution verifier do not exist yet.
 
 ## What works
 
-- The seed checks and evaluates arithmetic examples and emits Wasm.
-  Try the [sample](../README.md#try-the-sample).
+- The [kernel](KERNEL.md) checks dependent terms and computational
+  paths. It separates equality and directed dimensions, checks face
+  intersections and computes composition, transport, Glue, univalence
+  and local truncation. The [guest proofs](../test/s2/) include both
+  inverse laws for univalence.
+- Every scalar export gets a [resource bound](SAFETY.md) before
+  evaluation or emission. Try the [sample](../README.md#try-the-sample).
+  The original closed overflow now returns 2^64 exactly.
 - [Five guest laws](../probe/interval.lang) check a finite model of
   the split interval, including sort-separated De Morgan expansion,
   a square boundary and directed prefix composition.
@@ -20,11 +27,11 @@ runs. The node, validator, light client and verifier do not exist yet.
 
 ## What remains
 
-**S2 is the cubical kernel and totality gate.** The kit uses ordinary
-equality. It rejects the names `Path` and `hcomp`. It can also compile
-a closed addition that traps. Require distinct equality and directed
-dimensions, inversion by filling, checked resource bounds and total
-results before claiming safety.
+**S3 is the checked store.** The public compiler currently checks
+one source file at a time. Large or unresolved computations may be
+refused. Only Nat, Bool and Unit have a runtime ABI. A formal proof
+of the kernel metatheory and a machine-checked refinement of the
+compiler to Wasm remain open.
 
 The protocol has n validators and a quorum k from the start. Votes
 require SLH-DSA and recovery requires checked k-of-n authorization.
@@ -33,7 +40,7 @@ forecast nor the recovery trace has run in Vigil. The first checked
 forecast is due in S6. The proofs of protocol safety, service and
 continuation coverage remain open.
 
-S3 must implement checked storage and transactions. S4 must check
+S3 must check reuse and transactions. S4 must check
 finite observational quotients and their laws. Execution proofs,
 Wasm for all three roles and EVM verification remain planned. Choose
 separate hashes after measuring costs. Prices and endpoints wait for

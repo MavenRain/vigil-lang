@@ -1,0 +1,18 @@
+-- The old equality spelling denotes the same computational path.
+def asPath : (A : Type 0) -> (x y : A) -> Eq A x y -> Path A x y :=
+  fun A x y p => p
+def via : (A : Type 0) -> (x y z : A) -> (p : Eq A x y) -> (q : Eq A y z) ->
+  Path (Prod (Path A y x) (Path A x z))
+    (pair (symm p) (trans p q))
+    (pair (inv p)
+      (fun i => hcom A i0 i1 (at p i)
+        (side (is0 i) (fun j => x) (side (is1 i) (fun j => at q j) end)))) :=
+  fun A x y z p q => refl
+def viaFamily : (A : Type 0) -> (P : A -> Type 0) -> (x y : A) ->
+  (p : Eq A x y) -> (v : P x) ->
+  Path (P y) (transport P p v) (coe (fun i => P (at p i)) i0 i1 v) :=
+  fun A P x y p v => refl
+def noWrap : (n : Nat) -> Path Nat
+  (first (fold (fun p => pair (natAdd (first p) 1) (natMul (second p) 18446744073709551615))
+          (pair 0 2) n))
+  (natAdd 0 (natMul n 1)) := fun n => refl

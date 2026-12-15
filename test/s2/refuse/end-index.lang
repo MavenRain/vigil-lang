@@ -1,0 +1,2 @@
+def Holds : Bool -> Type 0 := fun b => boolIf b Unit Empty
+def bad : Sigma (i : Nat) (Holds (natLt i 4)) := pack 4 unit

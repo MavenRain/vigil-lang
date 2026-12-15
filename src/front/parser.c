@@ -195,6 +195,7 @@ static const Term *wrap(Parser *p, TermKind kind, const Binders *b, const Term *
     node->name = b->names[i - 1];
     node->left = b->type;
     node->right = acc;
+    node->grouped = i > 1;
     acc = node;
   }
   return acc;

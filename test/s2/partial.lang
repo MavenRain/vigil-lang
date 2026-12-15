@@ -1,0 +1,35 @@
+-- A genuinely changing fiber. The second field is contractible.
+def Box : Type 0 := Prod Nat Unit
+def wrap : Nat -> Box := fun n => pair n unit
+def unwrap : Box -> Nat := fun p => first p
+def unitEta : (u : Unit) -> Path Unit unit u :=
+  fun u => unitElim (fun (v : Unit) => Path Unit unit v) refl u
+def boxEta : (p : Box) -> Path Box (wrap (unwrap p)) p :=
+  fun p j => pair (first p) (at (unitEta (second p)) j)
+def iso : Equiv Nat Box := equiv Nat Box wrap unwrap (fun n => refl) boxEta
+def line : (i : I) -> Type 0 := fun i => Glue Box (is0 i) Nat iso
+def lift : (i : I) -> Nat -> line i :=
+  fun i n => glue Box (is0 i) Nat iso n (wrap n)
+def tube : (i j : I) -> (n : Nat) -> line i :=
+  fun i j n => hcom (line i) i0 j (lift i n)
+    (side (is0 i) (fun k => n)
+    (side (is1 i) (fun k => wrap n) end))
+def sides : (n : Nat) -> (j : I) -> Path (Prod Nat Box)
+  (pair (tube i0 j n) (tube i1 j n)) (pair n (wrap n)) := fun n j => refl
+def throughLine : Nat -> Nat := fun n =>
+  first (coe line i0 i1 (coe line i1 i0 (wrap n)))
+def compute : (n : Nat) -> Path Nat (throughLine n) n := fun n => refl
+def restrictPath : (A : Type 0) -> (x y : A) -> (p : Path A x y) ->
+  (i j : I) -> Path A x (at p i) :=
+  fun A x y p i j => hcom (Path A x (at p i)) i0 j
+    (fun k => at p (meet i k))
+    (side (is0 i) (fun t => refl) (side (is1 i) (fun t => p) end))
+def nestedDisjoint : (A B : Type 0) -> (p : Path (Type 0) (A -> A) (B -> B)) ->
+  (loopA : (x : A) -> Path A x x) -> (loopB : (y : B) -> Path B y y) ->
+  (i : I) -> at p i -> at p i :=
+  fun A B p loopA loopB i f =>
+    hcom (at p i) i0 i1 f
+      (side (is0 i) (fun j =>
+        hcom (at p i) i0 j f
+          (side (is0 i) (fun k x => at (loopA (f x)) k)
+          (side (is1 i) (fun k y => at (loopB (f y)) k) end))) end)

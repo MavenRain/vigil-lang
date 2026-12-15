@@ -1,0 +1,2 @@
+def bad : (A B : Type 0) -> (e : Equiv A B) -> (i : I) ->
+  Glue B (is0 i) A e -> A := fun A B e i x => x

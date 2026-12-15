@@ -1,0 +1,1 @@
+def bad : (F : (i : I) -> Type 0) -> F i0 -> F i1 := fun F x => coe F i1 i0 x

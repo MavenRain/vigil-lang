@@ -1,0 +1,1 @@
+def bad : (f : (d : D) -> Nat) -> (i : I) -> Nat := fun f i => f (reverse i)

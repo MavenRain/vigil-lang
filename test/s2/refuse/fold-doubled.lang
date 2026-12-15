@@ -1,0 +1,3 @@
+def bad : Nat -> Nat := fun n =>
+  first (fold (fun p => pair (natAdd (first p) (first p)) (second p))
+          (pair 1 0) n)

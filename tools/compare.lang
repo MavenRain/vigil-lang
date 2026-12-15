@@ -1,0 +1,117 @@
+def matches : Nat -> Bytes -> Bytes -> Text -> Bool := fun code out err expected => boolAnd (intEq (natToInt code) 0) (boolAnd (bytesEq err b"") (bytesEq out (textToBytes expected)))
+
+def word : Int -> Text := fun n => "i64:{intToText n}"
+
+def addWord : Text -> Text -> Text := fun acc piece => boolIf (textEq acc "") piece "{acc}, {piece}"
+
+def nextWord : Prod Int Text -> Prod Int Text := fun st => (fun (v : Prod Int Int) => pair (first v) (addWord (second st) (word (second v)))) (intDivMod (first st) 18446744073709551616)
+
+def wordsOf : Nat -> Int -> Text := fun size x => (fun (st : Prod Int Text) => boolIf (intEq (first st) 0) (second st) "out of range") (fold nextWord (pair x "") size)
+
+def showArgs : List Int -> Text := fun args => fold (fun (x : Int) (tail : Text) => boolIf (textEq tail "") (word x) "{word x}, {tail}") "" args
+
+def response : Text -> List Int -> Nat -> Bool -> Int -> Text := fun name args size tag x => "{name}({showArgs args}) => {boolIf tag (addWord (word 1) (wordsOf size x)) (wordsOf size x)}\n"
+
+def Row : Type 0 := Prod (Prod Text (List Int)) (Prod Text Text)
+
+def row : Text -> List Int -> Nat -> Bool -> Int -> Row := fun name args size tag x => pair (pair name args) (pair "{intToText x}\n" (response name args size tag x))
+
+def grid : List Int := [0, 1, 2, 3, 5, 7, 4294967295, 4294967296, 4294967297, 18446744073709551615]
+
+def concatRows : List (List Row) -> List Row := fun lists => fold (fun (xs rest : List Row) => listAppend xs rest) nil lists
+
+def unary : Text -> Nat -> (Int -> Int) -> List Row := fun name size f => map (fun (x : Int) => row name [x] size false (f x)) grid
+
+def binary : Text -> Nat -> (Int -> Int -> Int) -> List Row := fun name size f => concatRows (map (fun (x : Int) => map (fun (y : Int) => row name [x, y] size false (f x y)) grid) grid)
+
+def picks : Int -> List Row := fun b => concatRows (map (fun (x : Int) => map (fun (y : Int) => row "pick" [b, x, y] 1 true (boolIf (intEq b 1) x y)) grid) grid)
+
+def sq : Int -> Int := fun x => intMul x x
+
+def diff : Int -> Int -> Int := fun x y => boolIf (intLt x y) 0 (intSub x y)
+
+def entries : List Row := concatRows [binary "addPrice" 2 (fun x y => intAdd x y), binary "scale" 2 (fun x y => intMul x y), binary "discount" 1 diff, unary "cheap" 1 (fun x => boolIf (intLe x 100) 1 0), unary "square" 2 sq, picks 0, picks 1, unary "dbl" 2 (fun x => intMul x 2), unary "shareTwice" 3 (fun x => intMul (sq x) 2), binary "shareArms" 2 (fun x y => boolIf (intEq x 0) (sq y) (intAdd (sq y) 1)), unary "shareDeep" 2 (fun x => intMul 65536 x)]
+
+def wordLaw : Path (Prod Text Text) (pair (wordsOf 2 18446744073709551616) (wordsOf 4 340282366920938463426481119284349108225)) (pair "i64:0, i64:1" "i64:1, i64:18446744073709551614, i64:0, i64:0") := refl
+
+def lineLaw : Path (Prod Text Text) (pair (response "pick" [1, 4, 9] 1 true 4) (response "bad" [] 2 false 18446744073709551616)) (pair "pick(i64:1, i64:4, i64:9) => i64:1, i64:4\n" "bad() => i64:0, i64:1\n") := refl
+
+def agreementLaw : Path (Prod Bool (Prod Bool Bool)) (pair (matches 0 b"42\n" b"" "42\n") (pair (matches 0 b"trap\n" b"" "42\n") (matches 1 b"42\n" b"" "42\n"))) (pair true (pair false false)) := refl
+
+def gridLaw : Path (Prod Nat Nat) (pair (listLen entries) (listLen (binary "scale" 2 (fun (x y : Int) => intMul x y)))) (pair 650 100) := refl
+
+def tagged : Text -> Int -> Int -> Row := fun name b value => row name [b] 1 true value
+
+def closed : Text -> Int -> Row := fun name value => row name [] 1 false value
+
+def flips : Text -> List Row := fun name => ([tagged name 0 1, tagged name 1 0])
+
+def baseExamples : List Row := concatRows [[closed "Yes" 0, closed "atZero" 1, closed "atOne" 0, closed "readPkg" 0, closed "triangular" 21], flips "neg"]
+
+def glueExamples : List Row := concatRows [[closed "forward" 0, closed "backward" 1, closed "coePi" 0, closed "coeSigma" 1], flips "neg", flips "move"]
+
+def widePicks : Int -> List Row := fun b => concatRows (map (fun (x : Int) => map (fun (y : Int) => row "pick" [b, x, y] 2 true (boolIf (intEq b 1) (sq x) (intMul y 2))) grid) grid)
+
+def fullWord : Int := 18446744073709551615
+
+def overflow : List Row := [row "bad" [] 2 false (intAdd fullWord 1)]
+
+def wideExamples : List Row := concatRows [overflow, binary "times" 2 (fun x y => intMul x y), unary "twice" 2 (fun x => intMul x 2), unary "cube" 3 (fun x => intMul x (sq x)), unary "fourth" 4 (fun x => sq (sq x)), binary "minus" 2 (fun x y => diff (sq x) (sq y)), binary "less" 1 (fun x y => boolIf (intLt (sq x) (sq y)) 1 0), widePicks 0, widePicks 1, unary "viaPair" 2 (fun x => intAdd x 1), unary "square" 2 sq, [closed "max" fullWord, row "big" [] 4 false (sq (sq fullWord))], unary "bounded" 2 (fun x => intAdd x 36), [tagged "guarded" 0 1, tagged "guarded" 1 2]]
+
+def radix : Int := intAdd fullWord 1
+
+def appendWord : Int -> Int -> Int := fun x y => intAdd (intMul radix x) y
+
+def packWords : Int -> Int -> Int -> Int -> Int := fun a b c d => intAdd (intMul (sq radix) (appendWord a b)) (appendWord c d)
+
+def cap : Int := intSub (sq (sq radix)) 1
+
+def quadruple : Int -> Int -> Int -> Int -> Row := fun a b c d => row "four" [a, b, c, d] 4 false (packWords a b c d)
+
+def sixteen : Int -> Row := fun n => row "maximumArgs" [n, n, n, n, n, n, n, n, n, n, n, n, n, n, n, n] 2 false (intMul 16 n)
+
+def limitExamples : List Row := concatRows [[row "radix" [] 2 false radix, closed "max" fullWord, row "cap" [] 4 false cap, closed "iterations" 1024], binary "append" 2 appendWord, map (fun (n : Int) => quadruple n n n n) grid, map (fun (n : Int) => quadruple fullWord n 1 0) grid, [quadruple 1 2 3 4, quadruple 0 0 fullWord fullWord], unary "complement" 4 (fun n => intSub cap (packWords n n n n)), binary "equality" 1 (fun a b => boolIf (intEq a b) 1 0), binary "ordering" 1 (fun a b => boolIf (intLt a b) 1 0), unary "values" 1 (fun n => diff n 32640), [row "values" [32639] 1 false 0, row "values" [32640] 1 false 0, row "values" [32641] 1 false 1], map sixteen grid, [row "maximumArgs" [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] 2 false 136], map (fun (n : Int) => row "tagged" [0, 0, n, 0] 4 true cap) grid, map (fun (n : Int) => row "tagged" [0, 1, n, 0] 4 true (packWords n n n n)) grid]
+
+def oldFunctions : List Row := concatRows [unary "id" 1 (fun n => n), unary "next" 2 (fun n => intAdd n 1), [closed "four" 4, closed "three" 3, closed "applied" 36]]
+
+def oldProofs : List Row := concatRows (map (fun (name : Text) => unary name 1 (fun _ => 7)) ["proofMove", "proofSymm", "proofTrans", "proofCong"])
+
+def oldCases : Bytes -> List Row := fun group => boolIf (bytesEq group b"functions") oldFunctions (boolIf (bytesEq group b"equality") [closed "price" 1200, closed "cost" 1200] (boolIf (bytesEq group b"sigma") [closed "price" 1200, closed "offered" 1200] (boolIf (bytesEq group b"lazy") (unary "lazy" 1 (fun n => n)) (boolIf (bytesEq group b"proof-trap") oldProofs nil))))
+
+def extra : Bytes -> List Row := fun group => boolIf (bytesEq group b"limits") limitExamples (boolIf (bytesEq group b"trunc") [tagged "identity" 0 0, tagged "identity" 1 1] (boolIf (bytesEq group b"partial") (unary "throughLine" 1 (fun x => x)) (oldCases group)))
+
+def examplesFor : Bytes -> List Row := fun group => boolIf (bytesEq group b"entries") entries (boolIf (bytesEq group b"base") baseExamples (boolIf (bytesEq group b"glue") glueExamples (boolIf (bytesEq group b"wide") wideExamples (boolIf (bytesEq group b"overflow") overflow (extra group)))))
+
+def packingLaw : Path (Prod Int (Prod Text Int)) (pair (packWords 0 0 1 0) (pair (wordsOf 4 (packWords fullWord fullWord fullWord fullWord)) (packWords 1 0 0 0))) (pair 18446744073709551616 (pair "i64:18446744073709551615, i64:18446744073709551615, i64:18446744073709551615, i64:18446744073709551615" 6277101735386680763835789423207666416102355444464034512896)) := refl
+
+def extendedLaw : Path (Prod Nat (Prod Nat Nat)) (pair (listLen (examplesFor b"limits")) (pair (listLen (examplesFor b"partial")) (listLen (examplesFor b"trunc")))) (pair 380 (pair 10 2)) := refl
+
+def legacyLaw : Path (Prod Nat (Prod Nat (Prod Nat (Prod Nat Nat)))) (pair (listLen (examplesFor b"functions")) (pair (listLen (examplesFor b"equality")) (pair (listLen (examplesFor b"sigma")) (pair (listLen (examplesFor b"lazy")) (listLen (examplesFor b"proof-trap")))))) (pair 23 (pair 2 (pair 2 (pair 10 40)))) := refl
+
+def argument : List Bytes -> Nat -> Bytes := fun args i => option b"" (fun (b : Bytes) => b) (listGet args i)
+
+def hostArgs : List Bytes -> Row -> List Bytes := fun args r => listAppend [argument args 0, b"eval", argument args 2, textToBytes (first (first r))] (map (fun (n : Int) => textToBytes (intToText n)) (second (first r)))
+
+def wasmArgs : List Bytes -> Row -> List Bytes := fun args r => listAppend [argument args 1, argument args 3, b"-r", textToBytes (first (first r))] (fold (fun (n : Int) (tail : List Bytes) => cons b"-a" (cons (textToBytes (word n)) tail)) nil (second (first r)))
+
+def showBytes : Bytes -> Text := fun b => option "non-utf8" (fun (s : Text) => s) (bytesToText b)
+
+def render : Nat -> Bytes -> Bytes -> Text -> Text := fun status out err expected => boolIf (matches status out err expected) "" "exit {intToText (natToInt status)}, stdout [{showBytes out}], stderr [{showBytes err}], wanted [{expected}]"
+
+def checkOutput : Text -> ProcResult -> Text := fun expected result => fold (fun (status : Nat) (out err : Bytes) => render status out err expected) (fun (signal : Nat) (_ _ : Bytes) => "signal {intToText (natToInt signal)}") (fun (_ : FsErr) => "spawn failed") (fun (_ _ : Bytes) => "timeout") "over output cap" result
+
+def runOne : List Bytes -> Text -> Script Text := fun args expected => option (scriptPure Text "bad command") (fun (sp : CmdSpec) => scriptMap ProcResult Text (checkOutput expected) (procRun sp b"")) (cmdSpec args (durationOf 10000000000) 512 1024)
+
+def stop : Interrupt -> Script ExitCode := fun (_ : Interrupt) => exit ExitCode (exitCodeOf 130)
+
+def say : Text -> Script Unit := fun line => scriptBind (Result StdioErr Unit) Unit (writeStdout (textToBytes line)) (fun result => resultCase StdioErr Unit (Script Unit) (fun _ => exit Unit (exitCodeOf 2)) (fun _ => scriptPure Unit unit) result)
+
+def record : Row -> Text -> Text -> Script Int := fun r host wasm => (fun (ok : Bool) => scriptMap Unit Int (fun _ => boolIf ok 0 1) (say (boolIf ok "ok {textTrim (first (second r))} {second (second r)}" "FAIL {textTrim (second (second r))} host [{host}] target [{wasm}]\n"))) (boolAnd (textEq host "") (textEq wasm ""))
+
+def compareRow : List Bytes -> Row -> Script Int := fun args r => scriptBind Text Int (runOne (hostArgs args r) (first (second r))) (fun host => scriptBind Text Int (runOne (wasmArgs args r) (second (second r))) (record r host))
+
+def series : List Bytes -> List Row -> Script Int := fun args rows => fold (fun (r : Row) (rest : Script Int) => scriptBind Int Int (compareRow args r) (fun failed => scriptMap Int Int (fun n => intAdd failed n) rest)) (scriptPure Int 0) rows
+
+def runGrid : List Bytes -> List Row -> Script ExitCode := fun args rows => scriptBind Int ExitCode (series args rows) (fun failed => scriptMap Unit ExitCode (fun _ => boolIf (boolAnd (intEq failed 0) (intLt 0 (natToInt (listLen rows)))) (exitCodeOf 0) (exitCodeOf 1)) (say "{showBytes (argument args 4)} {intToText (natToInt (listLen rows))} comparisons, {intToText failed} failures\n"))
+
+def main : Entry := entryOf 4194304 0 (scriptBind (List Bytes) ExitCode argv (fun args => runGrid args (examplesFor (argument args 4)))) stop

@@ -1,0 +1,2 @@
+def use : Nat := later
+def later : Nat := 0

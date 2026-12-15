@@ -1,0 +1,28 @@
+-- A constant wall in the universe still gives a Glue lid.
+def lid : Type 0 -> (i : I) -> Type 0 :=
+  fun A i => hcom (Type 0) i0 i1 A (side (is0 i) (fun j => A) end)
+def projected : (A : Type 0) -> (i : I) ->
+  Path (Prod (Type 0) (Type 0))
+    (pair (hcom (Unit -> Type 0) i0 i1 (fun u => A)
+             (side (is0 i) (fun j u => A) end) unit)
+          (first (hcom (Prod (Type 0) Unit) i0 i1 (pair A unit)
+             (side (is0 i) (fun j => pair A unit) end))))
+    (pair (lid A i) (lid A i)) := fun A i => refl
+def pathLid : (A B : Type 0) -> (p : Path (Type 0) A B) -> (s : I) ->
+  Path (Type 0)
+    (at (coe (fun i => Path (Type 0) A B) i0 i1 p) s)
+    (hcom (Type 0) i0 i1 (at p s)
+      (side (is0 s) (fun j => A) (side (is1 s) (fun j => B) end))) :=
+  fun A B p s => refl
+def smallBox : (A : Type 0) -> (x : A) -> (i : I) ->
+  Path A (hcom A i0 i1 x (side (is0 i) (fun j => x) end)) x :=
+  fun A x i => refl
+def projectedSmall : Bool -> Type 0 :=
+  fun c => first (boolIf c (pair Bool unit) (pair Nat unit))
+def smallProjectedBox : (c : Bool) -> (x : projectedSmall c) -> (i : I) ->
+  Path (projectedSmall c)
+    (hcom (projectedSmall c) i0 i1 x (side (is0 i) (fun j => x) end)) x :=
+  fun c x i => refl
+def smallProjectedInst : (c : Bool) -> (x : projectedSmall c) -> (i k : I) ->
+  Path (projectedSmall c) (at (smallBox (projectedSmall c) x i) k) x :=
+  fun c x i k => refl

@@ -1,0 +1,20 @@
+-- A closed example from S1. Inputs remain unsigned 64-bit values.
+def bad : Nat := natAdd 18446744073709551615 1
+def exact : Path Nat bad (natMul 4294967296 4294967296) := refl
+def times : Nat -> Nat -> Nat := fun a b => natMul a b
+def twice : Nat -> Nat := fun a => natAdd a a
+def cube : Nat -> Nat := fun n => times n (times n n)
+def fourth : Nat -> Nat := fun n => times (cube n) n
+def minus : Nat -> Nat -> Nat := fun x y => natSub (times x x) (times y y)
+def less : Nat -> Nat -> Bool := fun x y => natLt (times x x) (times y y)
+def pick : Bool -> Nat -> Nat -> Nat := fun b x y => boolIf b (times x x) (twice y)
+def viaPair : Nat -> Nat := fun n => first (pair (natAdd n 1) (natMul n n))
+def square : Nat -> Nat := fun n => fold (fun (acc : Nat) => natAdd acc n) 0 n
+def max : Nat := 18446744073709551615
+def big : Nat := fourth max
+def boundary : Path (Prod Nat (Prod Nat Bool))
+  (pair (natSub bad 1) (pair (square max) (natLt (cube max) big)))
+  (pair max (pair (times max max) true)) := refl
+def bounded : Nat -> Nat := fun n => natRec (fun (m : Nat) => Nat)
+   n (fun i acc => natAdd acc (suc i)) 8
+def guarded : Bool -> Nat := fun b => boolElim (fun (u : Bool) => Nat) 1 2 b

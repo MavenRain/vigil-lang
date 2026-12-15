@@ -1,0 +1,8 @@
+-- The equivalence and Glue rules must work on variables.
+def line : (A B : Type 0) -> Equiv A B -> (i : I) -> Type 0 :=
+  fun A B e i => Glue B (is0 i) A e
+def inspect : (A B : Type 0) -> (e : Equiv A B) -> (i : I) ->
+  Path (Type 0) (at (ua A B e) i) (line A B e i) := fun A B e i => refl
+def inOut : (A B : Type 0) -> (e : Equiv A B) -> (i : I) -> (x : A) ->
+  Path B (unglue B (is0 i) A e (glue B (is0 i) A e x (forwardOf e x))) (forwardOf e x) :=
+  fun A B e i x => refl

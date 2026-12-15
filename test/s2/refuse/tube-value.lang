@@ -1,0 +1,1 @@
+def bad : Nat := hcom Nat i0 i1 0 (side (is1 i0) (fun j => unit) end)

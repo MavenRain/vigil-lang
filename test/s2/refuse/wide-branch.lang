@@ -1,0 +1,3 @@
+def m : Nat := 18446744073709551615
+def high : Nat := natMul m m
+def bad : Bool -> Nat := fun b => boolIf b 1 (natMul (natMul high high) m)

@@ -1,0 +1,2 @@
+def bad : (A : Type 0) -> (w x y z : A) -> Eq A w x -> Eq A y z -> Eq A w z :=
+  fun A w x y z p q => trans p q

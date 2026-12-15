@@ -1,0 +1,2 @@
+def bad : (m n : Nat) -> Path Bool (natLe (suc m) n) (natLe m n) :=
+  fun m n => refl

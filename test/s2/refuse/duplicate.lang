@@ -1,0 +1,2 @@
+def alpha : Nat := 1
+def alpha : Bool := false

@@ -1,0 +1,1 @@
+def rec spin : Nat := 1

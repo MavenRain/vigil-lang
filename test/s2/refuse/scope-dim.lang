@@ -1,0 +1,2 @@
+def closed : Path Nat 1 1 := fun i => 1
+def bad : Nat := at closed i

@@ -1,0 +1,13 @@
+-- One side at an arbitrary endpoint. Collapse that endpoint by
+-- substitution. An equivalence with equal fibers need not act trivially.
+def lid : (F : (i : I) -> Type 0) -> (r s i : I) -> Type 0 :=
+  fun F r s i => hcom (Type 0) r s (F r) (side (is1 i) (fun j => F j) end)
+def narrow : (F : (i : I) -> Type 0) -> (r i : I) ->
+  Path (Type 0) (lid F r (meet r (join r i)) i) (F r) := fun F r i => refl
+def noEvidence : (A B : Type 0) -> (e : Equiv A B) -> (i : I) ->
+  Path (Type 0) (Glue B (inter (is0 i) (is1 i)) A e) B :=
+  fun A B e i => refl
+def strictGlue : (A B : Type 0) -> (e : Equiv A B) -> (r i : I) ->
+  (x : Glue B (is0 r) A e) ->
+  Path (Glue B (is0 r) A e) (coe (fun j => Glue B (is0 j) A e) r (join r (meet i r)) x) x :=
+  fun A B e r i x => refl

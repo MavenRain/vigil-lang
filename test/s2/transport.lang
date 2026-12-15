@@ -1,0 +1,12 @@
+def along : (F : (i : I) -> Type 0) -> (r s : I) -> F r -> F s :=
+  fun F r s x => coe F r s x
+def point : (A : Type 0) -> (a : A) -> Path A a a := fun A a i => a
+def act : (F : (i : I) -> Type 0) -> (x : F i0) -> (y : F i1) ->
+  (p : PathP F x y) -> (i : I) -> F i := fun F x y p i => at p i
+def betaEta : (F : (i : I) -> Type 0) -> (x : F i0) -> (y : F i1) ->
+  (p : PathP F x y) -> Path (PathP F x y) (fun i => at p i) p :=
+  fun F x y p => refl
+def endpoints : (F : (i : I) -> Type 0) -> (x : F i0) -> (y : F i1) ->
+  (p : PathP F x y) ->
+  Path (Prod (F i0) (F i1)) (pair (act F x y p i0) (act F x y p i1)) (pair x y) :=
+  fun F x y p => refl

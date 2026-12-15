@@ -1,0 +1,33 @@
+-- Parameter shapes only. No vote checker or recovery algorithm.
+def Holds : Bool -> Type 0 :=
+  fun b => boolElim (fun v => Type 0) Empty Unit b
+def Threshold : Nat -> Nat -> Type 0 :=
+  fun n k => Prod (Holds (natLt 0 k)) (Holds (natLe k n))
+def Validator : Nat -> Type 0 :=
+  fun n => Sigma (i : Nat) (Holds (natLt i n))
+def slotExample : Prod (Threshold 4 3) (Validator 4) :=
+  pair (pair unit unit) (pack 3 unit)
+def indexVote : (n k : Nat) -> Threshold n k ->
+  (f : Validator n -> Type 0) -> (i : Validator n) -> f i -> Sigma (j : Validator n) (f j) :=
+  fun n k bounds f i proof => pack i proof
+def keepSeparate : (n k : Nat) -> Threshold n k ->
+  (SLHVote : Validator n -> Type 0) -> (HashAuthorization : Nat -> Nat -> Type 0) ->
+  (i : Validator n) -> SLHVote i -> HashAuthorization n k ->
+  Prod (Sigma (j : Validator n) (SLHVote j)) (HashAuthorization n k) :=
+  fun n k bounds vote recovery i v h =>
+    pair (indexVote n k bounds vote i v) h
+def evidencePath : (n k : Nat) -> (bounds : Threshold n k) ->
+  (vote : Validator n -> Type 0) -> (recovery : Nat -> Nat -> Type 0) ->
+  (i : Validator n) -> (v : vote i) -> (h : recovery n k) ->
+  Path (Prod (Sigma (j : Validator n) (vote j)) (recovery n k))
+    (keepSeparate n k bounds vote recovery i v h)
+    (pair (pack i v) h) := fun n k bounds vote recovery i v h => refl
+def publicParameters : (World : Type 0) -> Nat -> Nat ->
+  (World -> Nat -> Nat) -> (World -> Nat -> Nat) -> Type 0 :=
+  fun World p q V baseline =>
+    Prod (Holds (natLt p q))
+      ((w : World) -> (t : Nat) -> Holds (natLt 0 (baseline w t)))
+def low : (World : Type 0) -> (p q : Nat) -> (V baseline : World -> Nat -> Nat) ->
+  publicParameters World p q V baseline -> World -> Nat -> Type 0 :=
+  fun World p q V baseline proof w t =>
+    Holds (natLe (natMul q (V w t)) (natMul p (baseline w t)))

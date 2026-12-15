@@ -1,4 +1,131 @@
-# S1 validation
+# Validation
+
+## S2 on AArch64 Darwin
+
+Use the versions in [PIN](../PIN) from the repository root.
+
+```text
+make check
+make check-compare ERRANDC=/path/to/errand-langc INTERP=/path/to/wasm-interp
+```
+
+Supply the two local executables for the second command. It checks
+and runs the [comparison](../tools/compare.lang) and
+[refusal](../tools/refuse.lang) drivers in errand-lang. The guest
+sources always go to this checkout's `build/langc`.
+
+The standard gate builds with TinyCC, checks C with Clang and runs a
+repository-wide ASCII and dash check outside the frozen design. It
+checks 25 positive [guest files](../test/s2/) and the embedded
+[fiber proof](../src/kernel/fiber.lang). It builds and validates
+32 public modules, including seven kit files accepted by S2.
+It compares the original overflow result and a malformed tagged
+call byte for byte. The separate kit gate still uses all the S1
+inputs and assertions below. Its 813 agreements include traps.
+Every trap fails the S2 comparison.
+
+### Design obligations
+
+| Source | Checked guest witness |
+|---|---|
+| P152-156 | [via and reverseSquare](../test/s2/design.lang) fill the common-checkpoint square and the inverse. |
+| P203-214 | [extend, keepIndex and transLe](../test/s2/carry.lang) grow the bound at the same index and transport payment evidence. |
+| N163-175 | [through, extendSame and current](../test/s2/design.lang) fill in both directions with a fixed tail, then use the empty tail. |
+| N399-407 | [reportPath and exchangeReport](../test/s2/design.lang) follow the moving index in the full report family. |
+| N628-631 | [different](../test/s2/design.lang) transports Unit to Empty along a hypothetical path from true to false. |
+| Q4, Q7, Q8, Q9 | [parameters](../test/s2/parameters.lang) checks 0 < k <= n, bounded indices, distinct vote and recovery premises and the public value inequality. Four and three give one instance. |
+
+These are polymorphic witnesses with visible premises. The external
+design modules remain read-only references. No signature checker,
+ledger, forecast or recovery implementation is claimed here.
+
+### Independent kernel checks
+
+- [Base](../test/s2/base.lang) and [conversion](../test/s2/conversion.lang)
+  cover the levels, elimination, beta, eta, scope and open systems.
+  [Translation](../test/s2/translation.lang) proves the induction
+  behind projected folds with ordinary Nat recursion.
+- [Boxes](../test/s2/box.lang), [directed dimensions](../test/s2/directed.lang)
+  and [restricted types](../test/s2/restricted.lang) check meet, join,
+  double reversal, the two mixed substitution orders and composition.
+  `composeOpen` expands a mixed box without fixing either dimension.
+  [A false split](../test/s2/refuse/directed-split.lang) tests that
+  a directed join can reach d1 even if neither input does so alone.
+  The original five finite observations and their counterexamples
+  remain controls for the kit.
+- [Open transport](../test/s2/transport-open.lang), [Glue](../test/s2/glue.lang),
+  [extension](../test/s2/extension.lang) and [partial data](../test/s2/partial.lang)
+  exercise dependent functions, pairs, paths, face agreement and
+  equivalences. [Universe boxes](../test/s2/universe.lang),
+  [large boxes](../test/s2/large-box.lang), [cancellation](../test/s2/cancellation.lang)
+  and [degeneracy](../test/s2/degenerate.lang) check specialization
+  in the universe, including an initially unknown diagonal.
+- [Univalence](../test/s2/univalence.lang) and [its inverse laws](../test/s2/univalence-inverse.lang)
+  check computation and both composites. [Truncation](../test/s2/trunc.lang)
+  and [formal boxes](../test/s2/trunc-box.lang) check points, paths,
+  transport and elimination into a supplied proposition.
+
+### Scalar comparisons
+
+Each row needs exit 0, empty standard error, exact decimal output and
+the expected unsigned words in order, including any validity word.
+The independent oracle uses arbitrary precision integers.
+
+| Inputs | Scalar exports | Comparisons |
+|---|---:|---:|
+| entries, equality, functions, sigma | 19 | 650 + 2 + 23 + 2 |
+| lazy, proof-trap | 5 | 10 + 40 |
+| base, glue, wide, partial, trunc, limits | 40 | 7 + 8 + 565 + 10 + 2 + 380 |
+| Total | 64 | 1699 |
+
+The first two rows cover the 719 original cases on supported inputs
+and four more high words each for square and lazy. The universes
+example has no scalar export. Of the other kit programs, algebra,
+laws and spine need List. Monad uses Option. Inventory uses Item.
+Formers binds the reserved name `both`. Their 94 comparison inputs
+remain in the kit only.
+
+The closed S1 example `bad` originally checked, built and validated.
+The evaluator and Wasm runner both printed `trap` and exited 0.
+The same input now gives 18446744073709551616 and words 0, 1.
+The result bound is exactly 2^64. Its 24-byte body uses 13 instructions,
+11 locals and at most 4 operands. [Limits](../test/s2/limits.lang)
+also exercises 2^256 - 1, 16 inputs, 1024 iterations and a 511-value
+graph using 4092 locals. See [the proof and ABI](SAFETY.md).
+
+### Refusals
+
+The [manifest](../test/s2/refuse/expect.txt) pairs every negative
+file with one expected diagnostic. The gate fails on an omitted,
+duplicate or unexpected fixture. These counts cover 100 files.
+
+| Diagnostic | Count |
+|---|---:|
+| REFUSE_AXIOM, REFUSE_DATA, REFUSE_REC, REFUSE_NAME | 1, 1, 2, 3 |
+| NAME_UNKNOWN, LEX_NAT_RANGE | 7, 1 |
+| TYPE_LEVEL, TYPE_MISMATCH, TYPE_APPLY, ELIM_ARITY | 5, 24, 1, 1 |
+| PATH_REFL, PATH_BOUNDARY, PATH_FAMILY | 22, 2, 1 |
+| DIM_KIND, FACE_CAP, FACE_OVERLAP, GLUE_FACE | 5, 2, 2, 1 |
+| CHECK_DEPTH, SAFETY_ARITY, SAFETY_MEMORY, SAFETY_REP | 1, 1, 2, 1 |
+| SAFETY_WIDTH, SAFETY_STEPS | 7, 7 |
+
+The CLI driver requires the code, empty standard output and exit 1
+from both `check` and `build` on every fixture. It compares an existing
+output file before and after the refused builds. Nine malformed words
+and two arity errors give `EVAL_ARGS` with exit 2. Naming a proof
+gives `EVAL_ENTRY` with exit 1. Five invalid Bool or Unit combinations
+give `EVAL_ARGS` on the host and a zero tag with four zero words in
+Wasm. These are 222 process checks in addition to the valid rows.
+
+In a separate copy, the full guest proof was retained under another
+name and a well-typed `contractFiber : Unit` was added. The file
+checked by itself. A compiler built with that copy rejected the Glue
+example with `CORE_PROOF` for the wrong contraction signature.
+
+The tests establish these observations on the pinned tools. The
+[kernel guide](KERNEL.md) lists open proof obligations.
+
+## S1 baseline
 
 On 2026-12-14, `make check` passed at the unmodified seed
 `13276dc198c512ce8c969256a3c3f9ffab616d9a`. Its tree was
@@ -20,22 +147,24 @@ checked C syntax with Clang and passed the extended gate. See
 | S1 interval examples | Five laws in one guest file passed |
 | S1 word probe | Widths and unsigned 64-bit checks passed |
 
-## What the gate establishes
+### What the S1 baseline gate established
 
-The guest file checks endpoints, double reversal, sort-separated
-coordinate expansion and De Morgan duality, the four sides of a
-particular square and two-prefix composition.
-Separate temporary changes to each of these five behaviors gave
-`TYPE_REFL` at the corresponding law. A proposed complement law failed
-at (0,0), as required. The guest checker reports `NAME_UNKNOWN` for
-`Path` and `hcomp`. These finite examples do not establish cubical
-composition or transport.
+In the S1 seed kit (`build/kit/build/langc`), the interval guest file
+checked endpoints, double reversal, sort-separated coordinate expansion
+and De Morgan duality, the four sides of a particular square and
+two-prefix composition. Separate temporary changes to each of these
+five behaviors gave `TYPE_REFL` at the corresponding law. A proposed
+complement law failed at (0,0), as required. The S1 seed checker
+reported `NAME_UNKNOWN` for `Path` and `hcomp`. Those finite examples
+did not establish cubical composition or transport.
 
-In a separate probe, evaluating and running `addPrice 19 23` gave 42.
-Both tools also printed `trap` on the largest Nat plus one. Even a
-closed overflowing definition passed checking, emission and Wasm
-validation. The evaluator reported `EVAL_OVERFLOW`. Matching traps
-count as agreement. R1 is still open. See the [host report](../probe/CAPABILITY.md)
+In a separate S1 probe, evaluating and running `addPrice 19 23` gave
+42. Both S1 tools also printed `trap` on the largest Nat plus one. Even
+a closed overflowing definition passed S1 checking, emission and Wasm
+validation. The S1 evaluator reported `EVAL_OVERFLOW`. In the S1 kit
+gate, matching traps counted as agreement and R1 remained open at S1
+(S2 enforces zero-trap scalar execution; see the S2 section above and
+[SAFETY.md](SAFETY.md)). See the [host report](../probe/CAPABILITY.md)
 for the source, resource limits and measured costs.
 
 ## Portable database experiment

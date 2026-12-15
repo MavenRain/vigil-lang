@@ -1,0 +1,32 @@
+-- The declaration name is 63 bytes. The literal fills one input word.
+def theLargestSingleWordLiteralHasExactlySixtyFourSignificantBitsOk :
+  Path Nat (suc 18446744073709551615) (natMul 4294967296 4294967296) := refl
+
+-- Fill four output words, carrying from low to high.
+def radix : Nat := suc 18446744073709551615
+def append : Nat -> Nat -> Nat := fun x y => natAdd (natMul x radix) y
+def four : Nat -> Nat -> Nat -> Nat -> Nat :=
+  fun a b c d => natAdd (natMul (append a b) (natMul radix radix)) (append c d)
+def max : Nat := 18446744073709551615
+def cap : Nat := four max max max max
+def complement : Nat -> Nat := fun n => natSub cap (four n n n n)
+def equality : Nat -> Nat -> Bool :=
+  fun a b => natEq (four a 1 b 2) (four b 1 a 2)
+def ordering : Nat -> Nat -> Bool :=
+  fun a b => natLe (four a max 0 1) (four b 0 max 2)
+def lastDigit : Path (Prod Nat (Prod Nat Bool))
+  (pair (complement max) (pair (complement 0) (equality max max)))
+  (pair 0 (pair cap true)) := refl
+
+-- Exercise the iteration bound, the local limit and all input positions.
+def iterations : Nat := natRec (fun (i : Nat) => Nat) 0 (fun i acc => suc acc) 1024
+def values : Nat -> Nat :=
+  fun n => natRec (fun (i : Nat) => Nat) n (fun i acc => natSub acc (suc i)) 255
+def maximumArgs : (a b c d e f g h i j k l m n o p : Nat) -> Nat :=
+  fun a b c d e f g h i j k l m n o p =>
+    natAdd (natAdd (natAdd (natAdd a b) (natAdd c d)) (natAdd (natAdd e f) (natAdd g h)))
+           (natAdd (natAdd (natAdd i j) (natAdd k l)) (natAdd (natAdd m n) (natAdd o p)))
+def tagged : Unit -> Bool -> Nat -> Unit -> Nat :=
+  fun u b n v => boolIf b (four n n n n) cap
+def firstMismatch : Path (Prod Nat (Prod Nat Nat))
+  (pair iterations (pair (values 32640) (values 32641))) (pair 1024 (pair 0 1)) := refl

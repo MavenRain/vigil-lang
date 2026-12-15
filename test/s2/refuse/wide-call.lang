@@ -1,0 +1,2 @@
+def use : (Nat -> Nat) -> Nat -> Nat := fun f n => f (f (f n))
+def bad : Nat -> Nat := fun n => use (fun m => natMul m m) n

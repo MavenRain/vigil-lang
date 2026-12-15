@@ -1,7 +1,8 @@
 # Vigil language specification
 
-S1 records the decisions of 2026-12-14. This is a specification for
-implementation. [Status](docs/STATUS.md) lists what runs. The
+S1 records the decisions of 2026-12-14. S2 implements the
+[proof kernel](docs/KERNEL.md) and [scalar admission](docs/SAFETY.md).
+[Status](docs/STATUS.md) lists what runs. The
 [decision record](docs/PLAN.md#12-questions-for-s1) numbers the rulings
 Q1 to Q14. R1 to R9 are the fixed requirements in the same plan.
 
@@ -57,6 +58,25 @@ An absent message before a deadline does not by itself remove a
 continuation (N72-85). A host must meet its advertised resource and
 import contract. Failure to supply that environment cannot be used as
 evidence about the ledger.
+
+### S2 entry contract
+
+Check every declaration in source order. A scalar entry has zero to
+16 arguments and a result, each of type Nat, Bool or Unit. The compiler
+checks all such entries, including unused ones. Other definitions may
+appear in proofs or in code that reduces to the scalar language.
+They have no independent runtime entry. A reachable residual operation
+outside that language prevents admission. No command skips the check.
+
+Each input is an unsigned 64-bit word. Bool accepts 0 or 1 and Unit
+accepts 0. Bad command arguments give a diagnostic. A Wasm export
+with restricted inputs returns a validity word followed by its data.
+On bad input all these words are zero. A natural result uses one to
+four words, least significant first. Prove each intermediate fits
+256 bits over the full input domain. A larger or unknown bound is a
+compilation refusal. This is a restriction on admission. The meaning
+of Nat remains exact. The [certificate rules](docs/SAFETY.md) specify
+the instruction, stack, temporary storage and decoding limits.
 
 ### Protocol parameters from the outset
 
@@ -114,6 +134,13 @@ A closed presentation above does not license arbitrary new families.
 In particular, a proof-level function space does not give a first-class
 surface constructor for unbounded data. Require the quotient derivation
 below for any exposed former. Leave an unproved derivation unavailable.
+
+S2 implements the two levels, functions, pairs, paths, Empty, Unit,
+Bool and Nat. The small universe supports Glue, equivalences with
+contractible fibers, univalence and local propositional truncation.
+Use [the kernel rules](docs/KERNEL.md) for the concrete syntax and
+conversion rules. The remaining closed data in the table enter in
+their [assigned slices](docs/PLAN.md#3-minimum-base-types-and-operations-r4).
 
 ### Two kinds of dimension
 
@@ -459,7 +486,7 @@ remain open.
 
 | Item | Evidence still required |
 |---|---|
-| O1. Kernel | Check mixed dimension substitution, filling, bidirectional transport, Glue, univalence and local truncation. Reject unsafe entries before emission. The seed lacks cubical primitives. |
+| O1. Kernel | S2 checks the rules above and bounds each scalar entry. A formal metatheory and a machine-checked proof of the C implementation remain open. Extend the same checks before admitting each later former or entry shape. |
 | O2. Finite formers | Supply each cell or dual derivation, prove factorization and bounds, and check twisted monoid laws. |
 | O3. Protocol | Fix the voting and fault model, prove uniqueness, service and coverage, select the SLH-DSA parameters and check recovery authorization, old-authority retirement and handoff together. |
 | O4. Store | Check conversion under reuse, atomic updates and snapshot freshness on real definitions. Select concrete hashes only with Q10 measurements. |

@@ -1,0 +1,64 @@
+-- Directed dimensions are binders, never values of an equality path.
+def ends : (A : Type 0) -> (o : (d : D) -> A) ->
+  Path (Prod (Prod A A) (Prod A A))
+    (pair (pair (o (reverse d0)) (o (reverse d1)))
+          (pair (o (dMeet neither both)) (o (dJoin neither both))))
+    (pair (pair (o d1) (o d0)) (pair (o d0) (o d1))) :=
+  fun A o => refl
+def twice : (A : Type 0) -> (o : (d : D) -> A) -> (d e : D) ->
+  Path (Prod A (Prod A A))
+    (pair (o (reverse (reverse d)))
+      (pair (o (reverse (dJoin d e))) (o (reverse (dMeet e d)))))
+    (pair (o d) (pair (o (dMeet (reverse d) (reverse e)))
+                      (o (dJoin (reverse d) (reverse e))))) :=
+  fun A o d e => refl
+def firstI : (A : Type 0) -> (o : (i : I) -> (d : D) -> A) ->
+  (i : I) -> (d : D) -> A := fun A o i d => o i (reverse d)
+def firstD : (A : Type 0) -> (o : (i : I) -> (d : D) -> A) ->
+  (d : D) -> (i : I) -> A := fun A o d i => o i (reverse d)
+def mixed : (A : Type 0) -> (o : (i : I) -> (d : D) -> A) ->
+  (j k : I) -> (u v : D) -> Path (Prod A A)
+    (pair (firstI A o (join j k) (dMeet u v)) (firstD A o (dMeet u v) (join k j)))
+    (pair (o (join j k) (dJoin (reverse u) (reverse v)))
+          (o (join j k) (reverse (dMeet u v)))) :=
+  fun A o j k u v => refl
+def scope : (A : Type 0) -> (o : (d : D) -> (e : D) -> A) -> (d e : D) ->
+  Path A ((fun (e : D) (d : D) => o e (reverse d)) d e) (o d (reverse e)) :=
+  fun A o d e => refl
+def compose : (A : Type 0) -> (x y : A) -> (p : Path A x y) ->
+  (d : D) -> (i : I) -> A :=
+  fun A x y p d i => hcom A i0 i x
+    (side (dir1 d) (fun j => at p j) (side (dir0 d) (fun j => x) end))
+def mixedBox : (A : Type 0) -> (x y : A) -> (p : Path A x y) -> (i j : I) -> (d : D) ->
+  Path (Prod A A)
+    (pair (compose A x y p (reverse (dMeet d d0)) (meet i j))
+      ((fun (t : I) (e : D) => compose A x y p e t) (join i j) (dMeet d d0)))
+    (pair (at p (meet j i)) x) :=
+  fun A x y p i j d => refl
+-- Two actions always consume two labels. There is no cancellation.
+def prefix : (A : Type 0) -> (act : (d : D) -> A -> A) -> (u v : D) -> (tail : A) ->
+  Path (Prod A A)
+    (pair ((fun (d e : D) => act d (act e tail)) u v)
+          ((fun (d : D) => act d (act (reverse d) tail)) u))
+    (pair (act u (act v tail)) (act u (act (reverse u) tail))) :=
+  fun A act u v tail => refl
+
+-- Precompose a box with two substitutions, in both binder orders.
+-- The expanded system must still agree away from all forced endpoints.
+def openLid : (A : Type 0) -> (x y : A) -> Path A x y ->
+  (d e : D) -> (i j : I) -> A :=
+  fun A x y p d e i j => hcom A i0 (join i j) x
+    (side (inter (dir1 (reverse (dJoin d e))) (is0 i)) (fun t => at p t) end)
+def expandedLid : (A : Type 0) -> (x y : A) -> Path A x y ->
+  (u v w : D) -> (a b j : I) -> A :=
+  fun A x y p u v w a b j => hcom A i0 (meet (join a j) (join b j)) x
+    (side (inter (inter (dir1 u) (dir1 v)) (inter (dir0 w) (is0 a))) (fun t => at p t)
+    (side (inter (inter (dir1 u) (dir1 v)) (inter (dir0 w) (is0 b))) (fun t => at p t) end))
+def composeOpen : (A : Type 0) -> (x y : A) -> (p : Path A x y) ->
+  (u v w : D) -> (a b j : I) ->
+  Path (Prod A A)
+    (pair
+      ((fun (d : D) (i : I) => openLid A x y p (reverse d) w i j) (dMeet u v) (meet a b))
+      ((fun (i : I) (d : D) => openLid A x y p (reverse d) w i j) (meet a b) (dMeet u v)))
+    (pair (expandedLid A x y p u v w a b j) (expandedLid A x y p u v w a b j)) :=
+  fun A x y p u v w a b j => refl

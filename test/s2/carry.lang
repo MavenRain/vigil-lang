@@ -1,0 +1,67 @@
+-- P205-214 at an arbitrary valid index. The maps are premises.
+def Holds : Bool -> Type 0 :=
+  fun b => boolElim (fun (v : Bool) => Type 0) Empty Unit b
+def bound : Nat -> Nat -> Type 0 := fun i n => Holds (natLt i n)
+def here : (B : Type 0) -> (n : Nat) ->
+  ((i : Nat) -> bound i n -> B) -> (B -> Bool) -> Type 0 :=
+  fun B n block pay => Sigma (i : Nat) (Sigma (p : bound i n) (Holds (pay (block i p))))
+def receiptOf : (B : Type 0) -> (n : Nat) ->
+  (block : (i : Nat) -> bound i n -> B) -> (pay : B -> Bool) ->
+  (i : Nat) -> (p : bound i n) -> Holds (pay (block i p)) -> here B n block pay :=
+  fun B n block pay i p yes => pack i (pack p yes)
+def indexOf : (B : Type 0) -> (n : Nat) ->
+  (block : (i : Nat) -> bound i n -> B) -> (pay : B -> Bool) ->
+  here B n block pay -> Sigma (i : Nat) (bound i n) :=
+  fun B n block pay out => pack (witness out) (witness (payload out))
+def extend : (B : Type 0) -> (m n : Nat) ->
+  (old : (i : Nat) -> bound i m -> B) -> (new : (i : Nat) -> bound i n -> B) ->
+  (pay : B -> Bool) -> (grow : (i : Nat) -> bound i m -> bound i n) ->
+  (same : (i : Nat) -> (p : bound i m) -> (q : bound i n) ->
+     Path B (old i p) (new i q)) ->
+  here B m old pay -> here B n new pay :=
+  fun B m n old new pay grow same receipt =>
+    (fun (i : Nat) (p : bound i m) (yes : Holds (pay (old i p))) =>
+      (fun (q : bound i n) =>
+        receiptOf B n new pay i q (coe (fun j => Holds (pay (at (same i p q) j))) i0 i1 yes))
+        (grow i p))
+    (witness receipt) (witness (payload receipt)) (payload (payload receipt))
+def keepIndex : (B : Type 0) -> (m n : Nat) ->
+  (old : (i : Nat) -> bound i m -> B) -> (new : (i : Nat) -> bound i n -> B) ->
+  (pay : B -> Bool) -> (grow : (i : Nat) -> bound i m -> bound i n) ->
+  (same : (i : Nat) -> (p : bound i m) -> (q : bound i n) ->
+     Path B (old i p) (new i q)) ->
+  (r : here B m old pay) ->
+  Path (Sigma (i : Nat) (bound i n))
+    (indexOf B n new pay
+      (extend B m n old new pay grow same r))
+    (pack (witness r) (grow (witness r) (witness (payload r)))) :=
+  fun B m n old new pay grow same r => refl
+
+-- P117-129. Derive growth at each index from a single height bound.
+def le : Nat -> Nat -> Type 0 := fun m n => Holds (natLe m n)
+def compareOpen : (a b : Nat) -> Path (Prod Bool (Prod Bool (Prod Bool Bool)))
+  (pair (natLt a b) (pair (natLe 1 (suc b))
+    (pair (natLt a (suc b)) (natLe (suc a) (suc b)))))
+  (pair (natLe (suc a) b) (pair true (pair (natLe a b) (natLe a b)))) :=
+  fun a b => refl
+def transLe : (a b c : Nat) -> le a b -> le b c -> le a c :=
+  fun a => natRec
+    (fun i => (b c : Nat) -> le i b -> le b c -> le i c)
+    (fun b c p q => unit)
+    (fun i smaller b => natRec
+      (fun j => (c : Nat) -> le (suc i) j -> le j c -> le (suc i) c)
+      (fun c p q => absurd (le (suc i) c) p)
+      (fun j prev c => natRec
+        (fun k => le (suc i) (suc j) -> le (suc j) k -> le (suc i) k)
+        (fun p q => absurd (le (suc i) 0) q)
+        (fun k rest p q => smaller j k p q) c) b)
+    a
+def growAt : (m n : Nat) -> le m n -> (i : Nat) -> bound i m -> bound i n :=
+  fun m n grows i p => transLe (suc i) m n p grows
+def carry : (B : Type 0) -> (m n : Nat) ->
+  (old : (i : Nat) -> bound i m -> B) -> (new : (i : Nat) -> bound i n -> B) ->
+  (pay : B -> Bool) -> le m n ->
+  ((i : Nat) -> (p : bound i m) -> (q : bound i n) -> Path B (old i p) (new i q)) ->
+  here B m old pay -> here B n new pay :=
+  fun B m n old new pay grows same =>
+    extend B m n old new pay (growAt m n grows) same

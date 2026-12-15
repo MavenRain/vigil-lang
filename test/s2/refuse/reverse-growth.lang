@@ -1,0 +1,2 @@
+def le : Nat -> Nat -> Type 0 := fun a b => boolIf (natLe a b) Unit Empty
+def bad : (a b : Nat) -> le a b -> le b a := fun a b h => h

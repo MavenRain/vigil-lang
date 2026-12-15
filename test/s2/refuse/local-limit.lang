@@ -1,0 +1,3 @@
+def tooMany : Nat -> Nat :=
+  fun n => natAdd (natRec (fun (i : Nat) => Nat) n (fun i acc => natSub acc (suc i)) 255) n
+def unrelated : Bool := true

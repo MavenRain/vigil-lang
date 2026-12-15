@@ -1,5 +1,11 @@
 # TinyCC, Wasm and SQLite probes
 
+These are S1 measurements. For the historical compiler commands below,
+run `make check-kit` and use `build/kit/build/langc` in place of
+`build/langc` from the repository root. The public command now uses
+the [S2 kernel](../docs/KERNEL.md) and [wide ABI](../docs/SAFETY.md).
+See [validation](../docs/VALIDATION.md) for the two sets of checks.
+
 On 2026-12-14, TinyCC from [PIN](../PIN) built a fresh copy of the
 seed compiler on AArch64 Darwin at `13276dc`. The host can manipulate
 64-bit words and emit validated Wasm. The seed accepts overflowing

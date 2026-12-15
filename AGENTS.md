@@ -1,12 +1,13 @@
-# Working on vigil-lang at S1
+# Working on vigil-lang at S2
 
-The arithmetic sample in [domain](domain/) and the
-[S1 probes](probe/CAPABILITY.md) run. Start with
+Use the [kernel](docs/KERNEL.md) and [entry rules](docs/SAFETY.md)
+for Vigil. The [S1 probes](probe/CAPABILITY.md) describe the seed.
+Start with
 [when to use vigil-lang](README.md#when-to-use-vigil-lang).
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
 
-## Commands at S1
+## Commands at S2
 
 Work from the repository root. Use this checkout's `build/langc`.
 A bare `langc` may run a different language. See [PIN](PIN) for
@@ -18,20 +19,22 @@ versions and the [kit guide](docs/host/README.md) for background.
 | `build/langc check examples/entries.lang` | The checker prints `ok`. |
 | `build/langc eval examples/entries.lang addPrice 19 23` | The evaluator prints `42`. |
 | `build/langc build examples/entries.lang -o build/entries.wasm` | The compiler writes a Wasm module. |
-| `node test/run-wasm.mjs build/entries.wasm addPrice 19 23` | The Wasm export prints `42`. |
-| `make check` | The kit gate, interval laws and word checks pass. Run it before handoff. |
+| `build/langc abi examples/entries.lang` | Show argument types, result widths and resource bounds. |
+| `wasm-interp build/entries.wasm -r addPrice -a i64:19 -a i64:23` | The result is `i64:42, i64:0`. |
+| `make check` | Run guest laws, refusals, Wasm validation, smoke tests and the original kit gate before handoff. |
+| `make check-compare ERRANDC=... INTERP=...` | Supply absolute paths to the errand-lang compiler and wasm-interp. Compare exact outputs and refusals. |
 | `make check-snapshot` | Optional. Supply the pinned SQLite sources as described in the probe. Expect `PASS`. |
 
-Keep the trap cases in the comparison. Report any mismatch with the
-input, expected result and actual result. A matching overflow trap
-shows why the safety work is still needed. The examples under
-`examples/` belong to the kit. The ledger examples in the design
-describe future checks.
+Keep all kit inputs, including its trap cases. Only `make check-kit`
+uses the old compiler under `build/kit/`. For Vigil, any trap fails.
+Report the input, expected result and actual result for a mismatch.
+Add guest laws in `test/s2/` and refusals with their expected diagnostic
+in `test/s2/refuse/` before changing a rule.
 
 ## Slices
 
 These are milestones in [the plan](docs/PLAN.md). S1 records the
-[specification](SPEC.md). Later commands remain planned.
+[specification](SPEC.md). S2 covers the kernel and scalar programs.
 
 | Slice | Planned work |
 |---|---|

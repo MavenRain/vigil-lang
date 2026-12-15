@@ -1,0 +1,3 @@
+def full : Nat := natMul 4294967296 4294967296
+def high : Nat := natMul full full
+def bad : Nat := natMul high high

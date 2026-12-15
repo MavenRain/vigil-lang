@@ -1,0 +1,1 @@
+def bad : (p : Path Nat 0 0) -> (i : I) -> Nat := fun p i => at p (iNeg i)

@@ -1,0 +1,57 @@
+def show : Bytes -> Text := fun b => option "non-utf8" (fun (s : Text) => s) (bytesToText b)
+
+def refused : Nat -> Bytes -> Bytes -> Int -> Text -> Bool := fun status out err code label => boolAnd (intEq (natToInt status) code) (boolAnd (bytesEq out b"") (textStartsWith "langc: {label}: " (show err)))
+
+def field : List Text -> Nat -> Text := fun xs i => option "" (fun (s : Text) => s) (listGet xs i)
+
+def parseLine : Text -> Prod Text Text := fun line => (fun (xs : List Text) => boolIf (intEq (natToInt (listLen xs)) 2) (pair (field xs 0) (field xs 1)) (pair "" "")) (textSplit " " line)
+
+def rejectedTag : Nat -> Bytes -> Bytes -> Text -> Text -> Text -> Text -> Bool := fun status out err a b c d => boolAnd (intEq (natToInt status) 0) (boolAnd (bytesEq err b"") (textEq (show out) "tagged(i64:{a}, i64:{b}, i64:{c}, i64:{d}) => i64:0, i64:0, i64:0, i64:0, i64:0\n"))
+
+def exitLaw : Path (Prod Bool (Prod Bool (Prod Bool Bool))) (pair (refused 1 b"" b"langc: FACE_CAP: bad: invalid cap\n" 1 "FACE_CAP") (pair (refused 0 b"" b"langc: FACE_CAP: bad: invalid cap\n" 1 "FACE_CAP") (pair (refused 1 b"trap\n" b"langc: FACE_CAP: bad: invalid cap\n" 1 "FACE_CAP") (refused 1 b"" b"langc: FACE_CAP_EXTRA: bad: invalid cap\n" 1 "FACE_CAP")))) (pair true (pair false (pair false false))) := refl
+
+def parseLaw : Path (Prod Text Text) (parseLine "example.lang PATH_REFL") (pair "example.lang" "PATH_REFL") := refl
+
+def decodedLaw : Path (Prod Bool Bool) (pair (rejectedTag 0 b"tagged(i64:0, i64:2, i64:1, i64:0) => i64:0, i64:0, i64:0, i64:0, i64:0\n" b"" "0" "2" "1" "0") (rejectedTag 0 b"trap\n" b"" "0" "2" "1" "0")) (pair true false) := refl
+
+def stop : Interrupt -> Script ExitCode := fun (_ : Interrupt) => exit ExitCode (exitCodeOf 130)
+
+def say : Text -> Int -> Script Int := fun line n => scriptBind (Result StdioErr Unit) Int (writeStdout (textToBytes line)) (fun result => resultCase StdioErr Unit (Script Int) (fun _ => exit Int (exitCodeOf 2)) (fun _ => scriptPure Int n) result)
+
+def Check : Type 0 := Nat -> Bytes -> Bytes -> Bool
+
+def mark : Bool -> Text := fun ok => boolIf ok "ok" "FAIL"
+
+def report : Text -> Check -> Nat -> Bytes -> Bytes -> Script Int := fun name check code out err => (fun (ok : Bool) => say "{mark ok} {name} exit {intToText (natToInt code)} [{textTrim (show out)}] [{textTrim (show err)}]\n" (boolIf ok 0 1)) (check code out err)
+
+def result : Text -> Check -> ProcResult -> Script Int := fun name check r => fold (report name check) (fun (_ : Nat) (_ _ : Bytes) => say "FAIL {name} signal\n" 1) (fun (_ : FsErr) => say "FAIL {name} spawn\n" 1) (fun (_ _ : Bytes) => say "FAIL {name} timeout\n" 1) (say "FAIL {name} over output cap\n" 1) r
+
+def run : Text -> List Bytes -> Check -> Script Int := fun name args check => option (say "FAIL {name} command\n" 1) (fun (sp : CmdSpec) => scriptBind ProcResult Int (procRun sp b"") (result name check)) (cmdSpec args (durationOf 10000000000) 256 768)
+
+def both : Script Int -> Script Int -> Script Int := fun firstRun secondRun => scriptBind Int Int firstRun (fun n => scriptMap Int Int (fun m => intAdd n m) secondRun)
+
+def reject : Int -> Text -> Check := fun code label status out err => refused status out err code label
+
+def one : Bytes -> Text -> Prod Text Text -> Script Int := fun cc root spec => (fun (name code : Text) => (fun (file : Bytes) => boolIf (boolAnd (textEndsWith ".lang" name) (intEq (natToInt (listLen (textSplit "/" name))) 1)) (both (run "check {name}" [cc, b"check", file] (reject 1 code)) (run "build {name}" [cc, b"build", file, b"-o", textToBytes "{root}/build/s2/refusal-output.wasm"] (reject 1 code))) (say "FAIL malformed manifest row\n" 1)) (textToBytes "{root}/test/s2/refuse/{name}")) (first spec) (second spec)
+
+def invalid : Bytes -> Bytes -> Text -> Text -> Text -> Text -> Text -> Script Int := fun cc wasm root a b c d => both (run "host tagged" [cc, b"eval", textToBytes "{root}/test/s2/limits.lang", b"tagged", textToBytes a, textToBytes b, textToBytes c, textToBytes d] (reject 2 "EVAL_ARGS")) (run "wasm tagged" [wasm, textToBytes "{root}/build/s2/limits.wasm", b"-r", b"tagged", b"-a", textToBytes "i64:{a}", b"-a", textToBytes "i64:{b}", b"-a", textToBytes "i64:{c}", b"-a", textToBytes "i64:{d}"] (fun n out err => rejectedTag n out err a b c d))
+
+def huge : Text := "18446744073709551615"
+
+def tags : Bytes -> Bytes -> Text -> Script Int := fun cc wasm root => (fun (test : Text -> Text -> Text -> Text -> Script Int) => fold both (scriptPure Int 0) [test "1" "1" "0" "0", test "0" "2" huge "0", test "0" "0" "1" "1", test "0" huge "1" "0", test huge huge huge huge]) (invalid cc wasm root)
+
+def malformed : List Bytes := [b"", b"-1", b"+1", b"1.0", b"a", b"18446744073709551616", b"000000000000000000000", b" 0", b"0 "]
+
+def host : Bytes -> Text -> Script Int := fun cc root => (fun (file : Bytes) => fold (fun (x : Bytes) (rest : Script Int) => both (run "decode [{show x}]" [cc, b"eval", file, b"values", x] (reject 2 "EVAL_ARGS")) rest) (fold both (scriptPure Int 0) [run "no argument" [cc, b"eval", file, b"values"] (reject 2 "EVAL_ARGS"), run "extra argument" [cc, b"eval", file, b"values", b"0", b"1"] (reject 2 "EVAL_ARGS"), run "proof" [cc, b"eval", file, b"lastDigit"] (reject 1 "EVAL_ENTRY")]) malformed) (textToBytes "{root}/test/s2/limits.lang")
+
+def checkLines : Bytes -> Bytes -> Text -> List Text -> Script Int := fun cc wasm root lines => boolIf (intLt 0 (natToInt (listLen lines))) (fold (fun (line : Text) (rest : Script Int) => both (one cc root (parseLine line)) rest) (both (host cc root) (tags cc wasm root)) lines) (say "FAIL empty manifest\n" 1)
+
+def readLines : Bytes -> Bytes -> Text -> FsPath -> Script Int := fun cc wasm root path => scriptBind (Capped FsErr Bytes) Int (fsRead path 4096) (fun r => fold (fun (b : Bytes) => checkLines cc wasm root (textLines (textTrim (show b)))) (say "FAIL manifest over cap\n" 1) (fun (_ : FsErr) => say "FAIL manifest read\n" 1) r)
+
+def arg : List Bytes -> Nat -> Bytes := fun args i => option b"" (fun (b : Bytes) => b) (listGet args i)
+
+def start : List Bytes -> Script Int := fun args => (fun (root : Text) => option (say "FAIL manifest path\n" 1) (readLines (arg args 0) (arg args 1) root) (fsPath (textToBytes "{root}/test/s2/refuse/expect.txt"))) (show (arg args 2))
+
+def finish : Int -> Script ExitCode := fun n => scriptMap Int ExitCode (fun m => boolIf (intEq m 0) (exitCodeOf 0) (exitCodeOf 1)) (say "refusal checks, {intToText n} failures\n" n)
+
+def main : Entry := entryOf 16777216 0 (scriptBind Int ExitCode (scriptBind (List Bytes) Int argv start) finish) stop

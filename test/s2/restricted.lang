@@ -1,0 +1,28 @@
+-- An abstract path becomes a function type on the left face.
+def tube : (A B : Type 0) -> (p : Path (Type 0) (A -> A) B) ->
+  (loop : (x : A) -> Path A x x) -> (i j : I) -> at p i -> at p i :=
+  fun A B p loop i j f => hcom (at p i) i0 j f
+    (side (is0 i) (fun k x => at (loop (f x)) k) end)
+def bothEnds : (A B : Type 0) -> (p : Path (Type 0) (A -> A) B) ->
+  (loop : (x : A) -> Path A x x) -> (f : A -> A) -> (b : B) -> (j : I) ->
+  Path (Prod (A -> A) B)
+    (pair (tube A B p loop i0 j f) (tube A B p loop i1 j b))
+    (pair (fun x => at (loop (f x)) j) b) := fun A B p loop f b j => refl
+
+-- A single restricted equivalence works on every piece of this union.
+def idMap : (A : Type 0) -> Equiv A A :=
+  fun A => equiv A A (fun x => x) (fun x => x) (fun x => refl) (fun x => refl)
+def restricted : (A B : Type 0) -> Path (Type 0) A B -> (i j : I) -> Type 0 :=
+  fun A B p i j => Glue A (union (is0 i) (is0 j)) (at p (meet i j)) (idMap A)
+def element : (A B : Type 0) -> (p : Path (Type 0) A B) -> (i j : I) ->
+  A -> restricted A B p i j :=
+  fun A B p i j a => glue A (is0 (meet i j)) (at p (meet i j)) (idMap A) a a
+def image : (A B : Type 0) -> (p : Path (Type 0) A B) -> (i j : I) -> (a : A) ->
+  Path A (unglue A (is0 (meet i j)) (at p (meet i j)) (idMap A) (element A B p i j a)) a :=
+  fun A B p i j a => refl
+
+-- On the whole union the function space is visible. No one name is fixed.
+def onUnion : (A B : Type 0) -> (e : Equiv (A -> A) B) -> (i j : I) ->
+  (f : Glue B (is0 (meet i j)) (A -> A) e) -> Glue B (is0 (meet i j)) (A -> A) e :=
+  fun A B e i j f => hcom (Glue B (is0 (meet i j)) (A -> A) e) i0 i1 f
+    (side (union (is0 i) (is0 j)) (fun k x => f x) end)

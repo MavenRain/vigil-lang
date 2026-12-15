@@ -1,0 +1,21 @@
+-- Systems are partial functions. Order and duplicate faces have no effect.
+def permute : (A : Type 0) -> (x y z : A) -> (p : Path A x y) ->
+  (q : Path A x z) -> (i j : I) -> Path A
+    (hcom A i0 j x (side (is0 i) (fun t => at p t)
+                     (side (is1 i) (fun t => at q t) end)))
+    (hcom A i0 j x (side (is1 i) (fun t => at q t)
+                     (side (is0 i) (fun t => at p t)
+                     (side (is0 i) (fun t => at p t) end)))) :=
+  fun A x y z p q i j => refl
+def split : (A : Type 0) -> (x y : A) -> (p : Path A x y) -> (i j : I) ->
+  Path A (hcom A i0 i1 x (side (is0 (meet i j)) (fun t => at p t) end))
+    (hcom A i0 i1 x (side (is0 j) (fun t => at p t)
+                     (side (is0 i) (fun t => at p t) end))) :=
+  fun A x y p i j => refl
+def openGlue : (A B : Type 0) -> (e : Equiv A B) -> (i j : I) -> Path (Type 0)
+  (Glue B (union (is0 i) (is0 j)) A e)
+  (Glue B (is0 (meet j i)) A e) := fun A B e i j => refl
+def constantByReduction : (A : Type 0) -> (x y : A) ->
+  (B : A -> Type 0) -> (p : Path A x y) -> (v : B x) ->
+  Path (B x) (coe (fun i => B (at p (meet i i0))) i0 i1 v) v :=
+  fun A x y B p v => refl

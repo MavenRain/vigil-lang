@@ -1,0 +1,5 @@
+-- At b = true this is a universe box, with a Glue lid.
+def collapse : (b : Bool) -> (X : boolIf b (Type 0) (Type 0)) -> (i : I) ->
+  Path (boolIf b (Type 0) (Type 0))
+    (hcom (boolIf b (Type 0) (Type 0)) i0 i1 X (side (is0 i) (fun j => X) end)) X :=
+  fun b X i => refl

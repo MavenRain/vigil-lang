@@ -1,0 +1,2 @@
+def use : (Nat -> Nat) -> Nat -> Nat := fun f n => fold f 3 n
+def bad : Nat -> Nat := fun n => use (fun x => natSub x 2) n

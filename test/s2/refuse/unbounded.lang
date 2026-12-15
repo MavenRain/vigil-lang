@@ -1,0 +1,1 @@
+def steps : Nat -> Nat := fun n => fold (fun (acc : Nat) => natMul acc 2) 1 n

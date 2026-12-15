@@ -1,0 +1,2 @@
+def bad : (n k : Nat) -> (vote recovery : Nat -> Nat -> Type 0) ->
+  vote n k -> recovery n k := fun n k vote recovery v => v

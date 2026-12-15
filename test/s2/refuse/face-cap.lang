@@ -1,0 +1,1 @@
+def bad : (i : I) -> Nat := fun i => hcom Nat i0 i1 0 (side (is0 i) (fun j => 1) end)

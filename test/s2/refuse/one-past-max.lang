@@ -1,0 +1,9 @@
+-- Fill four output words, carrying from low to high.
+def radix : Nat := suc 18446744073709551615
+def append : Nat -> Nat -> Nat := fun x y => natAdd (natMul x radix) y
+def four : Nat -> Nat -> Nat -> Nat -> Nat :=
+  fun a b c d => natAdd (natMul (append a b) (natMul radix radix)) (append c d)
+def max : Nat := 18446744073709551615
+def cap : Nat := four max max max max
+def next : Nat := suc cap
+def unrelated : Unit := unit

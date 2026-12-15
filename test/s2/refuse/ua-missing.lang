@@ -1,0 +1,1 @@
+def bad : Path (Type 0) Nat Nat := ua Nat Nat (fun (n : Nat) => n)

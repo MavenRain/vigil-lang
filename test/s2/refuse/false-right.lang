@@ -1,0 +1,2 @@
+def bad : Equiv Unit Nat := equiv Unit Nat (fun u => 0) (fun n => unit)
+  (fun u => unitElim (fun (v : Unit) => Path Unit unit v) refl u) (fun n => refl)

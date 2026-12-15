@@ -1,0 +1,3 @@
+def bad : (A B : Type 0) -> (x y : A) -> (p : Eq A x y) ->
+  (F : B -> Type 0) -> (b : B) -> F b -> F b :=
+  fun A B x y p F b v => transport F p v

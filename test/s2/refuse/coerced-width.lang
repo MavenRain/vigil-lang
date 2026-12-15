@@ -1,0 +1,6 @@
+def id : Equiv Nat Nat :=
+  equiv Nat Nat (fun x => x) (fun x => x) (fun x => refl) (fun x => refl)
+def nested : (Nat -> Nat) -> Nat -> Nat := fun f n => f (f (f n))
+def oversize : Nat -> Nat :=
+  fun n => coe (fun i => at (ua Nat Nat id) i) i1 i0 (nested (fun x => natMul x x) n)
+def untouched : Unit := unit

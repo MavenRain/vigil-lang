@@ -1,0 +1,18 @@
+-- Local propositional truncation, with evidence for the target.
+def inhabit : Trunc Bool := inc Bool true
+def other : Trunc Bool := inc Bool false
+def contract : (A : Type 0) -> (x y : Trunc A) -> Path (Trunc A) x y :=
+  fun A x y => squash A x y
+def boundary : Path (Prod (Trunc Bool) (Trunc Bool))
+  (pair (at (contract Bool inhabit other) i0) (at (contract Bool inhabit other) i1))
+  (pair inhabit other) := refl
+def eliminate : (A B : Type 0) -> ((x y : B) -> Path B x y) ->
+  (A -> B) -> Trunc A -> B :=
+  fun A B prop f z => truncRec A B prop f z
+def map : (A B : Type 0) -> (A -> B) -> Trunc A -> Trunc B :=
+  fun A B f z => eliminate A (Trunc B) (contract B) (fun a => inc B (f a)) z
+def identity : Bool -> Bool := fun x => x
+def mapPoint : Path (Trunc Bool) (map Bool Bool identity inhabit) inhabit := refl
+def mapPath : (i : I) -> Path (Trunc Bool)
+  (map Bool Bool identity (at (squash Bool inhabit other) i))
+  (at (squash Bool inhabit other) i) := fun i => refl

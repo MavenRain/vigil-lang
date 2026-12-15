@@ -1,0 +1,63 @@
+-- A checked equivalence. Neither homotopy is definitional by assumption.
+def neg : Bool -> Bool := fun b => boolIf b false true
+def invol : (b : Bool) -> Path Bool (neg (neg b)) b :=
+  fun b => boolElim (fun (u : Bool) => Path Bool (neg (neg u)) u) refl refl b
+def swap : Equiv Bool Bool := equiv Bool Bool neg neg invol invol
+def turn : Path (Type 0) Bool Bool := ua Bool Bool swap
+def left : (i : I) -> Type 0 := fun i => Glue Bool (is0 i) Bool swap
+def reflected : (i : I) -> left i :=
+  fun i => glue Bool (is0 i) Bool swap true false
+def peel : (i : I) -> Bool :=
+  fun i => unglue Bool (is0 i) Bool swap (reflected i)
+def glueLaw : (i : I) -> Path (Prod Bool (Prod Bool Bool))
+    (pair (reflected i0) (pair (reflected i1) (peel i)))
+    (pair true (pair false false)) := fun i => refl
+def forward : Bool := coe (fun i => at turn i) i0 i1 true
+def backward : Bool := coe left i1 i0 false
+def move : Bool -> Bool := fun b => coe left i0 i1 b
+def beta : (b : Bool) -> Path (Prod Bool Bool)
+   (pair (move b) (coe left i1 i0 b)) (pair (neg b) (neg b)) :=
+  fun b => refl
+def nonconstant : Path (Prod Bool Bool) (pair forward backward) (pair false true) := refl
+def openUa : (A B : Type 0) -> (e : Equiv A B) -> (a : A) -> (b : B) ->
+    Path (Prod B A)
+      (pair (coe (fun i => at (ua A B e) i) i0 i1 a)
+            (coe (fun i => at (ua A B e) i) i1 i0 b))
+      (pair (forwardOf e a) (backwardOf e b)) :=
+  fun A B e a b => refl
+def uaFaces : (A B : Type 0) -> (e : Equiv A B) -> (i : I) ->
+  Path (Prod (Type 0) (Type 0))
+    (pair (at (ua A B e) (meet i i0)) (at (ua A B e) (join i i1)))
+    (pair A B) :=
+  fun A B e i => refl
+def coePi : Bool := coe (fun i => left i -> Bool) i0 i1 (fun u => u) true
+def coeSigma : Bool :=
+  witness (coe (fun i => Sigma (b : left i) Unit) i1 i0 (pack false unit))
+def coePath : PathP (fun j => left i1) false false :=
+  coe (fun i => Path (left i) (reflected i) (reflected i)) i0 i1 refl
+def strict : (j : I) -> Path (Prod Bool (Prod Bool Bool))
+    (pair coePi (pair coeSigma (at coePath j))) (pair false (pair true false)) :=
+  fun j => refl
+def glueFill : (i j : I) -> left i :=
+  fun i j => hcom (left i) i0 j (reflected i)
+    (side (is0 i) (fun t => reflected i) end)
+def glueOpen : (i j : I) -> Path Bool
+    (unglue Bool (is0 i) Bool swap (glueFill i j)) false :=
+  fun i j => refl
+def ConstNat : Nat -> Type 0 := fun n => Nat
+def reducibleEquiv : Sigma (f : (n : Nat) -> ConstNat n)
+  ((y : Nat) -> Sigma (c : Sigma (x : Nat) (Path Nat (f x) y))
+    ((w : Sigma (x : Nat) (Path Nat (f x) y)) ->
+      Path (Sigma (x : Nat) (Path Nat (f x) y)) c w)) :=
+  equiv Nat Nat (fun x => x) (fun x => x) (fun x => refl) (fun x => refl)
+def reducibleForward : (n : Nat) -> Path Nat (forwardOf reducibleEquiv n) n :=
+  fun n => refl
+def projectedFiber : Bool -> Type 0 :=
+  fun c => first (boolIf c (pair Bool unit) (pair Nat unit))
+def openUaProjected : (c : Bool) ->
+    (e : Equiv (projectedFiber c) (projectedFiber c)) ->
+    (x : projectedFiber c) ->
+    Path (projectedFiber c)
+      (coe (fun i => at (ua (projectedFiber c) (projectedFiber c) e) i) i0 i1 x)
+      (forwardOf e x) :=
+  fun c e x => refl

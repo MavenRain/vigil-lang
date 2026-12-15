@@ -1,0 +1,2 @@
+def tooLong : Nat := natRec (fun (i : Nat) => Nat) 0 (fun i acc => suc acc) 1025
+def unrelated : Nat := 0
