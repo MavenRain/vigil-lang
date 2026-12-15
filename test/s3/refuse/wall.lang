@@ -1,0 +1,3 @@
+def wallValue : Nat := 2
+def tube : (i : I) -> Nat :=
+  fun i => hcom Nat i0 i1 1 (side (is0 i) (fun j => wallValue) end)

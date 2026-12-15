@@ -1,0 +1,12 @@
+def base__index : Nat := 1
+def proof__index : Path Nat base__index 1 := refl
+def accept : Path Nat base__index 1 -> Nat := fun p => 9
+def use : Nat := accept refl
+def choose : Bool -> Type 0 := fun b => boolElim (fun x => Type 0) Bool Nat b
+def flag : Bool := true
+def payloadAt : choose flag := 7
+def expectNat : Nat := payloadAt
+def transportIndex : (P : Nat -> Type 0) -> P base__index -> P 1 :=
+  fun P p => p
+def qa__proof_pair : Path (Prod Nat Nat)
+  (pair use expectNat) (pair 9 7) := refl

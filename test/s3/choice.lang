@@ -1,0 +1,9 @@
+def leftType : Type 0 := Nat
+def rightType : Type 0 := Nat
+def pick : Bool := true
+def selectType : Bool -> Type 0 :=
+  fun b => boolElim (fun x => Type 0) (leftType -> Nat) (rightType -> Nat) b
+def selected : Nat :=
+  (fun (f : selectType pick) => 1) (fun x => 0)
+def selectedCopy : Nat := selected
+def selectionProof : Path Nat selectedCopy 1 := refl

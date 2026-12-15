@@ -119,20 +119,34 @@ V within(K *k, V phi) {
   return k->restriction ? N2(AND,k->restriction,phi) : phi;
 }
 
+int compare_on(K *k, V phi, V a, V b) {
+  int ok = phi ? under(k,phi,a,b) : equal(k,a,b);
+  return ok && remember(k,CONVERTS,phi,a,b);
+}
+
+int branch_on(K *k, V phi, V a, V b) {
+  int ok = phi ? under(k,phi,a,b) : equal(k,a,b);
+  return remember(k,ok ? GUARD : DISTINCT,phi,a,b) && ok;
+}
+
 int same(K *k, V a, V b) {
-  return k->restriction ? under(k,k->restriction,a,b) : equal(k,a,b);
+  return compare_on(k,k->restriction,a,b);
+}
+
+int branch_same(K *k, V a, V b) {
+  return branch_on(k,k->restriction,a,b);
 }
 
 int system_ok(K *k, V r, V cap, V walls) {
   V j = fresh(k,"tube");
   for (V s = walls; s->op == SIDE; s = X(s,2)) {
-    if (!under(k,within(k,X(s,0)),apply(k,X(s,1),r),cap)) {
+    if (!compare_on(k,within(k,X(s,0)),apply(k,X(s,1),r),cap)) {
       fail(k,"FACE_CAP","tube at the starting dimension disagrees with the cap");
       return 0;
     }
     for (V t = X(s,2); t->op == SIDE; t = X(t,2)) {
       V meet = N2(AND,X(s,0),X(t,0));
-      if (!under(k,within(k,meet),apply(k,X(s,1),j),apply(k,X(t,1),j))) {
+      if (!compare_on(k,within(k,meet),apply(k,X(s,1),j),apply(k,X(t,1),j))) {
         fail(k,"FACE_OVERLAP","tube values disagree on a shared face");
         return 0;
       }

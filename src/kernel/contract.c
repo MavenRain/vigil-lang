@@ -39,6 +39,7 @@ static V proof(K *k) {
   K *sealed = arena_alloc(&k->arena,sizeof *sealed);
   if (!sealed) return fail(k,"CHECK_MEMORY","no room to check the fiber proof");
   *sealed = *k;
+  sealed->journal = NULL;
   sealed->env = NULL;
   sealed->count = 0;
   sealed->depth = 0;

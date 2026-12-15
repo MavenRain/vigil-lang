@@ -1,0 +1,3 @@
+def observe : Prod Nat Nat := pair 3 4
+def consume : (x : Nat) -> Path Nat x 1 -> Nat := fun x p => x
+def projection : Nat := consume (first observe) refl

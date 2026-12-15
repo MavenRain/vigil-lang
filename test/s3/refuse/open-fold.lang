@@ -1,0 +1,2 @@
+def generic : (Nat -> Nat) -> Nat -> Nat := fun step n => fold step 0 n
+def specialized : Nat -> Nat := fun n => generic (fun x => natAdd x 1) n

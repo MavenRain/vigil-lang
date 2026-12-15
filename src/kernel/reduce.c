@@ -179,6 +179,8 @@ static V truncate_elim(K *k, V t) {
 V reduce(K *k, V t) {
   V a;
   switch (t->op) {
+    case GLOBAL: return X(t,0);
+    case FOLD_APP: return X(t,4);
     case APP:
       a = wh(k,X(t,0));
       return a->op == LAM ? inst(k,a,X(t,1)) : t;

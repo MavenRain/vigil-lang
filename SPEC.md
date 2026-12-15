@@ -2,6 +2,7 @@
 
 S1 records the decisions of 2026-12-14. S2 implements the
 [proof kernel](docs/KERNEL.md) and [scalar admission](docs/SAFETY.md).
+S3 uses both in the [checked codebase](docs/STORE.md).
 [Status](docs/STATUS.md) lists what runs. The
 [decision record](docs/PLAN.md#12-questions-for-s1) numbers the rulings
 Q1 to Q14. R1 to R9 are the fixed requirements in the same plan.
@@ -427,6 +428,29 @@ the output, then verify it independently. A successful integrity
 check alone cannot detect stale content. See the
 [copy experiment](probe/CAPABILITY.md#12-sqlite-and-portable-snapshots).
 
+### S3 checked store
+
+In S3 a namespace path is one identifier with `__` between parts.
+Local binders take precedence. Each name has a stable slot. Different
+slots can point to the same content. Each reference records its slot
+for future updates and its target identity for the resolved tree.
+The [identity input](docs/STORE.md#identity) includes the checked
+term, all inferred types and the conversion record. The `t3-` prefix
+marks a local test identity. Q10 leaves all three hash choices open.
+
+The unit of change is one file of Vigil definitions. References can
+use the current codebase and earlier declarations in the file. The
+proposed graph must be acyclic. A test must compute to true. Contracts
+and proofs must check as paths, possibly under binders. Those roles
+survive renaming. A type query uses current names. A signature query
+checks conversion in the kernel.
+
+For reuse, replay comparisons in the proposed environment, including
+their faces, branch outcomes and exposed heads. A different type or
+inferred head requires a fresh check through the affected graph. Check
+every scalar bound again. A fresh snapshot audit checks current terms
+from source and compares all stored content to the pinned read.
+
 ## 8. Host, targets and execution proofs
 
 The [pinned host](PIN) builds `langc`. The [probe](probe/CAPABILITY.md)
@@ -489,7 +513,7 @@ remain open.
 | O1. Kernel | S2 checks the rules above and bounds each scalar entry. A formal metatheory and a machine-checked proof of the C implementation remain open. Extend the same checks before admitting each later former or entry shape. |
 | O2. Finite formers | Supply each cell or dual derivation, prove factorization and bounds, and check twisted monoid laws. |
 | O3. Protocol | Fix the voting and fault model, prove uniqueness, service and coverage, select the SLH-DSA parameters and check recovery authorization, old-authority retirement and handoff together. |
-| O4. Store | Check conversion under reuse, atomic updates and snapshot freshness on real definitions. Select concrete hashes only with Q10 measurements. |
+| O4. Store | S3 checks reuse, atomic updates and snapshot freshness on real definitions. Extend the conversion record for each new former. Select concrete hashes only with Q10 measurements. |
 | O5. Targets | Pin encodings and import contracts. Prove erasure and target resource bounds, including gas. Demonstrate both proof systems with the same relation. |
 | O6. Agent adoption | Supply S13 canonical formatting, structured JSON diagnostics with counts and fix hints, `SKILL.md` with graded examples, TinyCC MCP server and Python/Rust token comparison. Deliver S14 discovery, funding files, x402 pricing (provisional per Q14) and traffic measurements. |
 

@@ -1,5 +1,59 @@
 # Validation
 
+## S3 on AArch64 Darwin
+
+Run both S2 commands below. Then supply the [pinned SQLite
+sources](../probe/CAPABILITY.md#12-sqlite-and-portable-snapshots) and
+run the store checks from the same directory.
+
+```text
+make check-s3
+make check-store-sanitize
+```
+
+The first command uses TinyCC and SQLite 3.54.1. Clang checks the
+store and tests with warnings as errors. The second command uses
+Clang with AddressSanitizer, UndefinedBehaviorSanitizer and the system
+SQLite. It repeats the three C test programs, including the CLI driver.
+All guest terms are Vigil.
+
+| Gate | Coverage |
+|---|---|
+| `make check` | The S2 gate below plus 15 positive [store files](../test/s3/) checked with `build/langc`. |
+| `make check-compare` | The same 1,699 exact comparisons and refusal driver as S2. |
+| [Store corpus](../test/s3/corpus.c) | 25 S2 files, the fiber proof and 15 S3 files. Each enters a new database. Reopen, query by signature and check a snapshot. All 100 S2 refusals give the expected code and leave an empty store. |
+| [Transactions](../test/s3/store.c) | 461 checks covering host API, incremental replay, depth and height bounds, schema and history audit, query validation, progress-handler interrupts, WAL autocheckpoint bounds, and snapshot isolation. The [14 refusal files](../test/s3/refuse/expect.txt) must each fail at the named definition with the listed code. |
+| [CLI](../test/s3/cli.c) | 127 end-to-end `build/store` checks across all 9 verbs, `USAGE` and `detail` preservation of DELETE-mode snapshots, read-only and `IO_SIZE` exit status 2, and invalid path rejection. |
+
+The tests change a body at the same type, invalidate an old path,
+replay open and face-restricted conversions, flip speculative branch
+guards, preserve open fold accumulator types, drop transitive global
+references across slot orders, enforce slot-independent 384 dependency
+depth and 1024 term height bounds, change an inferred domain and migrate
+a type with its callers. A wider entry and an expensive fold must pass
+the S2 bounds again. Two equal definitions in different namespaces can
+diverge later. Callers follow the new type alias even when its identity
+stays the same. A rename with 128 callers writes two rows. All 128
+proofs run on the next body change.
+
+Two connections check a reader spanning commit, a competing writer,
+and rollback after an error late in the write. A skipped recipe write
+also fails. A child exits during an uncommitted write. Reopening shows
+the previous content. The tests also tamper with recipes, sqlite_schema,
+column affinities, retired objects, and query rows in private copies.
+Audit, open, and query reject every tampered copy.
+
+Connections default to `wal_autocheckpoint=1000` to bound WAL growth.
+The [snapshot](STORE.md#a-portable-file) test temporarily disables
+autocheckpoint to keep a fresh commit in the WAL. The exported file
+holds `wall = 6` in DELETE journal mode with no sidecars while a stale
+control holds `wall = 5`. Verification rejects the stale control even
+when its revision matches. A fresh audit of the export rechecks every
+active definition and scalar entry.
+
+These tests cover specific schedules and bounded inputs. They do not
+establish a general crash theorem or select any protocol hash.
+
 ## S2 on AArch64 Darwin
 
 Use the versions in [PIN](../PIN) from the repository root.

@@ -1,0 +1,262 @@
+/* Walk the proposed graph in dependency order under one writer lock.
+   The kernel sees only earlier checked definitions. Nothing is installed
+   until the entire graph has also passed scalar admission. */
+#include "store/internal.h"
+
+static int witness(Plan *p, Item *s, Typed t) {
+  K *k = &p->k;
+  V result = wh(k,t.ty);
+  while (result->op == PI && spend(k)) result = wh(k,X(result,2));
+  if (k->diag.set) return diagnostic(p,s);
+  if (!strcmp(s->role,"test")) {
+    if (wh(k,t.ty) != A(BOOL))
+      return problem(p,s,"TEST_TYPE","a test must have type Bool");
+    V answer = wh(k,t.val);
+    if (k->diag.set) return diagnostic(p,s);
+    if (answer != A(YES)) return problem(p,s,"TEST_FALSE","test did not compute to true");
+    p->r->tests++;
+  } else if (result->op == PATH) {
+    if (!strcmp(s->role,"contract")) p->r->contracts++;
+    else {
+      if (p->verify && strcmp(s->role,"proof"))
+        return problem(p,s,"STORE_CONTENT","unregistered path proof");
+      strcpy(s->role,"proof");
+      p->r->proofs++;
+    }
+  } else if (strcmp(s->role,"value"))
+    return problem(p,s,"PROOF_TYPE","a proof or contract must conclude in a Path");
+  return 1;
+}
+
+static Binding *cached(Plan *p, Item *s, Typed t) {
+  K *k = &p->k;
+  if (k->count >= MAX_DEFS) return NULL;
+  Binding *b = space(p,sizeof *b);
+  if (!b) return NULL;
+  b->outer = k->env;
+  b->name = s->symbol;
+  b->line = s->decl.line;
+  b->col = s->decl.col;
+  b->item = t;
+  k->env = b;
+  k->defs[k->count++] = b;
+  return b;
+}
+
+static int derive(Plan *p, Item *s, int affected) {
+  K *k = &p->k;
+  k->name = s->symbol;
+  if (!render_item(p,s,0)) return 0;
+  if (s->was && strcmp(s->old_signature,s->signature)) s->recheck = 1;
+  int fresh = p->verify || s->edited || s->recheck ||
+              (affected && strcmp(s->role,"value"));
+  Typed t = {0};
+  if (!fresh) {
+    if (!restore_terms(p,s,&t,affected)) return 0;
+    /* A changed inferred head invalidates this entire derivation and
+       propagates through callers, even past an unchanged result type. */
+    if (s->recheck) fresh = 1;
+  }
+  Binding *binding;
+  if (fresh) {
+    p->r->checked++;
+    k->journal = &s->journal;
+    int ok = check_definition(k,&s->decl);
+    k->journal = NULL;
+    if (!ok || k->diag.set) return diagnostic(p,s);
+    binding = k->defs[k->count-1];
+    if (!witness(p,s,binding->item) || !encode_terms(p,s,binding->item)) return 0;
+  } else {
+    if (affected) p->r->reused++;
+    binding = cached(p,s,t);
+    if (!binding) return problem(p,s,"CHECK_LIMIT","no room for cached binding");
+  }
+  if ((fresh || affected) && !identify(p,s,0)) return 0;
+  s->changed = strcmp(s->hash,s->old) != 0;
+  /* A change of slot in the body can also leave the identity unchanged.
+     Refresh any inferred references copied into callers in that case. */
+  if (s->source_changed && !s->changed) s->recheck = 1;
+  if (p->verify && s->changed)
+    return problem(p,s,"STORE_CONTENT","fresh elaboration disagrees with stored derivation");
+  s->type = binding->item.ty;
+  /* Only a closed, checked definition can be a link. The reducer sees
+     its body. Substitution never descends into a closed global. */
+  s->ref = N1(GLOBAL,binding->item.val);
+  if (k->diag.set) return diagnostic(p,s);
+  s->ref->num.w[0] = (uint32_t)s->slot;
+  s->ref->vars = 0;
+  binding->item.val = s->ref;
+  return 1;
+}
+
+static int visit(Plan *p, Item *s, int depth) {
+  if (s->state == 2) return 1;
+  if (s->state) return problem(p,s,"REFUSE_REC","cycle in proposed definitions");
+  if (depth >= MAX_DEPTH)
+    return problem(p,s,"CHECK_DEPTH","dependency path exceeds checker depth");
+  s->state = 1;
+  int affected = 0;
+  for (int j=1;j<=p->count;j++) {
+    if (!s->deps[j]) continue;
+    Item *d = p->items+j;
+    if (!visit(p,d,depth+1)) return 0;
+    if (d->height+1 > s->height) s->height = d->height+1;
+    if (s->height >= MAX_DEPTH)
+      return problem(p,s,"CHECK_DEPTH","dependency path exceeds checker depth");
+    if (d->changed) affected = 1;
+    if (d->recheck) s->recheck = 1;
+  }
+  if (!derive(p,s,affected)) return 0;
+  s->state = 2;
+  return 1;
+}
+
+int check_plan(Plan *p) {
+  for (int i=1;i<=p->count;i++) if (!visit(p,p->items+i,0)) return 0;
+  Program program;
+  if (!admit(&p->k,&program)) return diagnostic(p,NULL);
+  p->r->entries = program.count;
+  return 1;
+}
+
+/* Reopen the pending rows through the normal loader before commit. This
+   also checks that reparsing the stored form recovers the same bindings.
+   No kernel derivations are repeated here. */
+static int read_back(Plan *p) {
+  Plan copy = {0};
+  kernel_init(&copy.k);
+  copy.db = p->db;
+  copy.r = p->r;
+  int ok = load_plan(&copy);
+  if (ok && p->count != copy.count)
+    ok = problem(p,NULL,"STORE_CONTENT","wrong number of stored definitions");
+  for (int i=1;ok && i<=p->count;i++) {
+    Item *a = p->items+i, *b = copy.items+i;
+    if (strcmp(a->name,b->name) || strcmp(a->hash,b->old) || strcmp(a->role,b->role) ||
+        strcmp(a->source,b->source) || a->recipe.n != b->recipe.n ||
+        memcmp(a->recipe.data,b->recipe.data,a->recipe.n))
+      ok = problem(p,a,"STORE_CONTENT","saved definition differs from checked input");
+  }
+  arena_release(&copy.k.arena);
+  return ok;
+}
+
+static int install(Plan *p) {
+  for (int i=1;i<=p->count;i++) {
+    Item *s = p->items+i;
+    if ((s->edited || s->changed || s->recheck) && !save_item(p,s)) return 0;
+  }
+  return save_edges(p) && advance(p->db,p->r) && read_back(p);
+}
+
+static int change(sqlite3 *db, const char *src, size_t size, int publish, Report *r) {
+  memset(r,0,sizeof *r);
+  if (!src || size > STORE_SOURCE) return fault(r,"IO_SIZE",NULL,"source limit is 1 MiB");
+  if (!execute(db,"BEGIN IMMEDIATE",r)) return 0;
+  Plan p = {0};
+  kernel_init(&p.k);
+  p.db = db;
+  p.r = r;
+  int ok = load_plan(&p) && parse_changes(&p,src,size) && check_plan(&p) && install(&p);
+  ok = end_tx(db,ok,publish,r);
+  arena_release(&p.k.arena);
+  return ok;
+}
+
+int store_put(sqlite3 *db, const char *src, size_t size, Report *r) {
+  return change(db,src,size,1,r);
+}
+
+static int from_file(sqlite3 *db, const char *path, int publish, Report *r) {
+  memset(r,0,sizeof *r);
+  if (!path || !*path) return fault(r,"IO",NULL,"cannot open source file");
+  char *source = malloc(STORE_SOURCE+1);
+  if (!source) return fault(r,"CHECK_MEMORY",NULL,"no room for source file");
+  FILE *f = fopen(path,"rb");
+  if (!f) {
+    free(source);
+    return fault(r,"IO",NULL,"cannot open source file");
+  }
+  size_t n = fread(source,1,STORE_SOURCE+1,f);
+  int error = ferror(f);
+  if (fclose(f)) error = 1;
+  int ok = error ? fault(r,"IO",NULL,"cannot read source file") :
+                   change(db,source,n,publish,r);
+  free(source);
+  return ok;
+}
+
+int store_file(sqlite3 *db, const char *path, Report *r) {
+  return from_file(db,path,1,r);
+}
+
+int store_preview(sqlite3 *db, const char *path, Report *r) {
+  return from_file(db,path,0,r);
+}
+
+int audit(sqlite3 *db, Report *r) {
+  Plan p = {0};
+  kernel_init(&p.k);
+  p.db = db;
+  p.r = r;
+  p.verify = 1;
+  int ok = integrity(db,r) && check_history(db,r) && load_plan(&p) && check_plan(&p);
+  arena_release(&p.k.arena);
+  return ok;
+}
+
+int store_audit(sqlite3 *db, Report *r) {
+  memset(r,0,sizeof *r);
+  if (!execute(db,"BEGIN",r)) return 0;
+  return end_tx(db,audit(db,r),0,r);
+}
+
+static int matching(Plan *p, const char *arg, FILE *out) {
+  if (!check_plan(p)) return 0;
+  V requested = signature(p,arg);
+  if (!requested) return 0;
+  sqlite3_stmt *q = NULL;
+  if (!prepare(p->db,&q,"SELECT slot FROM names ORDER BY name",p->r)) return 0;
+  int rc;
+  while ((rc=sqlite3_step(q)) == SQLITE_ROW) {
+    if (sqlite3_column_type(q,0) != SQLITE_INTEGER) {
+      problem(p,NULL,"STORE_FORMAT","bad query slot");
+      break;
+    }
+    sqlite3_int64 raw = sqlite3_column_int64(q,0);
+    if (raw < 1 || raw > p->count) {
+      problem(p,NULL,"STORE_FORMAT","bad query slot");
+      break;
+    }
+    int i = (int)raw;
+    Item *s = p->items+i;
+    int yes = equal(&p->k,s->type,requested);
+    if (p->k.diag.set) {
+      diagnostic(p,s);
+      break;
+    }
+    if (yes && fprintf(out,"%s\n",s->name)<0) {
+      problem(p,s,"IO","cannot print match");
+      break;
+    }
+  }
+  return finish(p->db,q,rc == SQLITE_DONE,p->r);
+}
+
+int query_terms(sqlite3 *db, const char *form, const char *arg, FILE *out, Report *r) {
+  Plan p = {0};
+  kernel_init(&p.k);
+  p.db = db;
+  p.r = r;
+  int ok = load_plan(&p);
+  if (ok && !strcmp(form,"type")) {
+    Item *s = arg ? by_name(&p,arg) : NULL;
+    if (!s) ok = fault(r,"NAME_UNKNOWN",arg,"no such definition");
+    else {
+      const char *ty = display_type(&p,s);
+      if (!ty || fprintf(out,"%s\n",ty)<0) ok = problem(&p,s,"IO","cannot print type");
+    }
+  } else if (ok) ok = matching(&p,arg,out);
+  arena_release(&p.k.arena);
+  return ok;
+}

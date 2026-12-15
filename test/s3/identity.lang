@@ -1,0 +1,7 @@
+def a__one : Nat := 1
+def b__one : Nat := 1
+def a__echo : Nat -> Nat := fun x => x
+def b__echo : Nat -> Nat := fun u => u
+def a__two : Nat := natAdd (a__echo a__one) (a__echo a__one)
+def b__two : Nat := natAdd (a__echo a__one) (b__echo b__one)
+def law : Path (Prod Nat Nat) (pair a__two b__two) (pair 2 2) := refl

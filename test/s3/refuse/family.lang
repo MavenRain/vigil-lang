@@ -1,0 +1,3 @@
+def choose : Bool -> Type 0 := fun b => boolElim (fun x => Type 0) Bool Nat b
+def flag : Bool := false
+def payloadAt : choose flag := 7

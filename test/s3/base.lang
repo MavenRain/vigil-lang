@@ -1,0 +1,13 @@
+def core__rate : Nat := 1
+def other__rate : Nat := 1
+def calc__charge : Nat -> Nat := fun n => natAdd n core__rate
+def other__charge : Nat -> Nat := fun m => natAdd m other__rate
+def api__bill : Nat -> Nat := fun n => calc__charge (suc n)
+def qa__test_example : Bool := natEq (api__bill 2) 4
+def qa__contract_cap : Path Bool (natLe (api__bill 2) 4) true := refl
+def qa__proof_prices : Path (Prod Nat Nat)
+  (pair (calc__charge 3) (api__bill 2)) (pair 4 4) := refl
+def qa__open : (x : Nat) -> Path Nat (calc__charge x) (natAdd x 1) :=
+  fun x => refl
+def local__shadow : (core__rate : Nat) -> Nat := fun core__rate => core__rate
+def local__zero : Nat := 0

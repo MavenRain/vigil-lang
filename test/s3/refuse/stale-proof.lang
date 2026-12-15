@@ -1,0 +1,2 @@
+def base__index : Nat := 2
+def proof__index : Path Nat base__index 1 := refl

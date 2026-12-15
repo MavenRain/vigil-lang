@@ -1,0 +1,152 @@
+# The checked codebase
+
+The local store holds Vigil definitions. It has no chain state.
+`build/store` links the same kernel and scalar checks as `build/langc`.
+The comparison kit has no role in admission.
+
+## Try an edit
+
+Supply the unmodified SQLite 3.54.1 files under `build/sqlite/` as in
+[the probe](../probe/CAPABILITY.md#12-sqlite-and-portable-snapshots).
+The build checks [both pins](../probe/sqlite.sha256). It fetches
+nothing. Run these commands at the repository root with fresh paths.
+
+```text
+make check-s3
+build/store init build/example.db
+build/store put build/example.db test/s3/base.lang
+build/store query build/example.db type calc__charge
+build/store query build/example.db callers core__rate
+build/store query build/example.db dependents core__rate
+build/store query build/example.db signature 'Nat -> Nat'
+build/store rename build/example.db core__rate prices__unit
+build/store query build/example.db id prices__unit
+build/store query build/example.db role qa__contract_cap
+build/store snapshot build/example.db build/example-copy.db
+build/store verify build/example.db build/example-copy.db
+build/store audit build/example-copy.db
+```
+
+The [example](../test/s3/base.lang) has eleven definitions. Only
+`calc__charge` directly uses `core__rate`. Six definitions depend on
+it, including a test, a contract and two proofs. References in types
+also count. The signature query checks the supplied type, then uses
+kernel conversion. It finds four functions here. Results use current
+names in name order. The printer avoids capture by local binders.
+
+After the rename, put a file containing `def prices__unit : Nat := suc 0`.
+The result still computes to one. The new syntax changes the identity.
+The store checks five definitions, reuses two derivations and replays
+25 obligations. All eight scalar entries pass admission.
+
+Try `def prices__unit : Nat := 2` instead. The test
+`qa__test_example` now computes to false. The command fails with
+`TEST_FALSE`, the name and a detail ID. For a failed put, run
+`build/store detail DB FILE ID` with the same input and database.
+It repeats the edit under rollback and reports the work up to the
+failure. It refuses a different diagnostic. The ID covers the code,
+name and message. The store keeps no failed edits. Use
+`build/store stamp DB` before and after to compare committed content.
+
+## Names and roles
+
+Use one Vigil identifier per name. Separate namespace components with
+`__`. Resolve the whole name exactly. A binder can shadow a global.
+Each name has a stable slot. Two slots can name the same content
+without sharing future updates. A rename changes one indexed name
+and the revision. It never walks callers or rewrites proofs.
+
+The last component assigns a role on first insertion. A `test_`
+definition must have type Bool and compute to true. A `contract_`
+or `proof_` definition must end in a Path, possibly under functions.
+Other definitions concluding in a Path also register as proofs.
+Changing a name cannot turn off these checks.
+
+## Identity
+
+The [resolver](../src/store/resolve.c) gives local variables names
+by binding depth and replaces each global reference with its target
+identity. The resolved signature and body preserve applications,
+binders and grouping. Source positions and namespace names do not
+enter the identity.
+
+The [term encoding](../src/store/terms.c) records the checked type and
+value, the inferred types in the derivation, and the conversion record.
+Children precede parents. The encoding uses indices, never addresses.
+It canonicalizes sharing and replaces slot references with identities.
+Both uses of an alias therefore give the same content. A saved recipe
+keeps the actual slots so a later edit follows the right name.
+
+For local tests, prefix the hexadecimal SHA-256 digest with `t3-`.
+Each field starts with its byte length as eight big-endian bytes.
+The definition fields in order are `vigil.s3.definition`, the resolved
+signature, the resolved body, the term encoding and one field with
+two 32-bit counts for inferred types and obligations. On a repeated
+key, compare the complete immutable record. Recipes, bindings,
+diagnostics and snapshot stamps each have separate domains.
+
+These are local format checks. They do not authenticate a database.
+Q10 leaves the definition, trace and verifier hashes open until proof
+and verification costs have been measured.
+
+## One writer, two views
+
+`put` starts a SQLite immediate transaction. It checks saved content,
+resolves the edit and walks the resulting graph in dependency order.
+Only existing names and earlier new declarations are in scope.
+Cycles, forward references to new names and duplicate edits fail.
+
+1. Check each edited declaration in the kernel. Record inferred types,
+   comparisons, their outcomes and face restrictions. Record the head
+   shapes used to select typing rules. Closed global references retain
+   their slots. Reduction looks through them.
+2. For an affected value with the same resolved signature, substitute
+   the proposed references in its saved derivation. Replay the checks
+   against the new bodies. A failed conversion names the definition
+   and obligation. If an exposed head changes, discard that derivation
+   and check again. Propagate a changed signature or head through all
+   callers, even past an unchanged result type. Refresh saved bindings
+   when a change of slot keeps the same identity.
+3. Rehash with the new target identities. Recheck affected tests,
+   contracts and proofs from their terms. For example, changing a Nat
+   from one to two invalidates a proof that it equals one. A matching
+   Nat signature alone says nothing about that proof.
+4. Run [scalar admission](SAFETY.md) on every entry again. Rebuild
+   closed fold optimizations from their operands. A change that makes
+   a bound too large fails the transaction.
+5. Save immutable objects and edges, repoint names, update recipes and
+   links, and advance the revision. Read back the pending rows before
+   commit. Any failure rolls back. A reader holding an old view can
+   finish it. Its next transaction sees the new state after commit.
+
+This implementation loads the active graph for an edit. It saves
+kernel work on reuse. Only rename promises work independent of the
+number of callers. The checker limits still apply. The store accepts
+at most 2,048 definitions, a 1 MiB input, 63-byte names, dependency
+depth up to 384 and at most 500,000 nodes per saved graph. Buffers
+for a stored image are limited to 16 MiB.
+
+## A portable file
+
+The working database uses a write-ahead log (WAL). Keep its sidecars
+with it. A read of the live database may need directory write access
+for SQLite shared memory. Export with `snapshot DB FILE` to a fresh
+path on a filesystem that supports hard links.
+
+The first read pins a transaction. Its stamp covers the ordered
+schema, revision, immutable history, names, recipes and both edge
+tables. The SQLite backup API copies this view, including committed
+WAL pages. The store finishes the backup, switches the private output
+to DELETE journal mode and closes it. It requires one regular file
+without a journal, WAL or shared memory file.
+
+An independent read-only connection checks SQLite integrity and
+foreign keys. It checks historical identities and edges, then derives
+every live definition again, including the choice between aliases.
+The stamp must equal the pinned stamp. Only then does the store
+install the file without replacing an existing destination.
+
+`audit FILE` checks internal consistency. `verify DB FILE` also checks
+freshness against a read of DB. An earlier valid snapshot can pass
+audit and fail verification. Even equal revision numbers can hide a
+different body. See the [validation results](VALIDATION.md).

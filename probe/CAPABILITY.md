@@ -240,5 +240,5 @@ A [live WAL](https://sqlite.org/wal.html#the_wal_file) can contain
 committed state. Export a consistent snapshot and check its expected
 revision before handing it off. Never discard a live journal to
 obtain one file. This experiment covers a specific interleaving.
-Crash recovery, multi-writer conflicts and checked definition updates
-still need their own tests in S3.
+The [S3 tests](../docs/VALIDATION.md) also cover an interrupted writer,
+writer conflicts and checked definition updates.

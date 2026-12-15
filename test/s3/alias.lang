@@ -1,0 +1,7 @@
+def a__units : Type 0 := Nat
+def b__units : Type 0 := Nat
+def quote : a__units := 7
+def quoted : Nat := quote
+def quoteCopy : Nat := quoted
+def quoteLaw : Path (Prod Nat Nat)
+  (pair quoted quoteCopy) (pair 7 7) := refl

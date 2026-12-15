@@ -7,7 +7,7 @@ sufficient to restore it? Start with the
 A fresh checker must return the same blockers and the same two minimal
 repairs. It must refuse a forecast that claims to finalize a block.
 
-**S1 sets the scope. S2 implements the kernel and scalar entry checks.**
+**S1 sets the scope. S2 checks proofs and scalar entries. S3 checks edits.**
 [Status](STATUS.md) and [validation](VALIDATION.md) describe them.
 Sections 2 and 12 record decisions. The remaining implementation
 plans are proposals unless marked USER. The S numbers track
@@ -207,11 +207,11 @@ dependency edges, tests, contracts and proofs.
 - A hash covers the syntax tree with every reference replaced by the
   hash of its target and every inferred type resolved.
 - A definition at a hash never changes. A rename updates one name row.
-- An update adds a definition and repoints its name in one
-  transaction. With the same type, dependents get new hashes without a
-  new type check. Affected tests, contracts and proofs run before the
-  commit. With a changed type, every affected dependent must be updated
-  and checked in the same transaction.
+- An update adds a definition and repoints its name in one transaction.
+  Reuse typing only after replaying conversion with the new bodies.
+  Rehash dependents. A changed type or inferred head requires a fresh
+  check of every affected dependent. Rerun affected tests, contracts
+  and proofs. Check scalar bounds before commit.
 - A reader sees the state before the transaction or the state after
   it.
 - A failure names the exact definition, contract or type constraint.
@@ -219,8 +219,9 @@ dependency edges, tests, contracts and proofs.
 - Queries return callers, types, dependents and definitions with a
   matching signature.
 
-Choose separate hashes after measurements (Q10). Export a consistent
-snapshot including committed WAL pages (Q11).
+The [S3 store](STORE.md) implements this plan. Its test identities
+keep the three Q10 choices open for measurement. It exports committed
+WAL pages in a single file and checks that file independently (Q11).
 
 ## 7. Targets (R2, R5)
 
@@ -274,7 +275,7 @@ choosing separate functions (Q10).
 |---|---|
 | S1 | All 14 rulings, SPEC, TinyCC, SQLite and interval probes. |
 | S2 | Implemented for the [kernel](KERNEL.md) and [bounded scalar entries](SAFETY.md). |
-| S3 | Codebase database, transactions and queries. |
+| S3 | Implemented for the [checked codebase](STORE.md), transactions, queries and portable snapshots. |
 | S4 | Cell monads, duals, finite observational quotients, twisted finite monoids. |
 | S5 | Observers, histories, logs, chains, the safety law and receipt transport (P79-226). |
 | S6 | Questions, outlooks, May and Must, four-way verdicts, blockers, repairs, information requests (P368-542). The slot 42 model (N). |

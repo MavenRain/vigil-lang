@@ -39,6 +39,31 @@ static const Form *form(const char *name) {
   return NULL;
 }
 
+int kernel_reserved(const char *name) { return form(name) != NULL; }
+
+int remember(K *k, int kind, V face, V a, V b) {
+  if (!k->journal) return 1;
+  if (k->diag.set) return 0;
+  Note *n = arena_alloc(&k->arena,sizeof *n);
+  if (!n) {
+    fail(k,"CHECK_MEMORY","no room for the conversion journal");
+    return 0;
+  }
+  n->kind = kind;
+  n->face = face;
+  n->left = a;
+  n->right = b;
+  *k->journal = n;
+  k->journal = &n->next;
+  return 1;
+}
+
+V observed_head(K *k, V v) {
+  V head = wh(k,v);
+  if (!remember(k,EXPOSED,NULL,v,head)) return A(BAD);
+  return head;
+}
+
 Typed typed(V term, V type) {
   Typed result = {term,type};
   return result;
@@ -60,31 +85,31 @@ static int dim(V v) { return v->op == I || v->op == D; }
 static V on_face(K *k, V t) {
   switch (t->op) {
     case AT:
-      if (same(k,X(t,1),A(ZERO_I))) return X(X(t,2),1);
-      if (same(k,X(t,1),A(ONE_I))) return X(X(t,2),2);
+      if (branch_same(k,X(t,1),A(ZERO_I))) return X(X(t,2),1);
+      if (branch_same(k,X(t,1),A(ONE_I))) return X(X(t,2),2);
       break;
     case GLUE:
-      if (same(k,X(t,1),A(TRUTH))) return X(t,2);
-      if (same(k,X(t,1),A(FALSITY))) return X(t,0);
+      if (branch_same(k,X(t,1),A(TRUTH))) return X(t,2);
+      if (branch_same(k,X(t,1),A(FALSITY))) return X(t,0);
       break;
     case BOOL_ELIM:
-      if (same(k,X(t,3),A(NO))) return X(t,1);
-      if (same(k,X(t,3),A(YES))) return X(t,2);
+      if (branch_same(k,X(t,3),A(NO))) return X(t,1);
+      if (branch_same(k,X(t,3),A(YES))) return X(t,2);
       break;
     case UNIT_ELIM:
-      if (same(k,X(t,2),A(ONE))) return X(t,1);
+      if (branch_same(k,X(t,2),A(ONE))) return X(t,1);
       break;
     case COE:
-      if (same(k,X(t,1),X(t,2))) return X(t,3);
+      if (branch_same(k,X(t,1),X(t,2))) return X(t,3);
       break;
     case HCOM:
-      if (same(k,X(t,1),X(t,2))) return X(t,3);
+      if (branch_same(k,X(t,1),X(t,2))) return X(t,3);
       for (V w = X(t,4); w->op == SIDE; w = X(w,2))
-        if (same(k,X(w,0),A(TRUTH))) return apply(k,X(w,1),X(t,2));
+        if (branch_same(k,X(w,0),A(TRUTH))) return apply(k,X(w,1),X(t,2));
       break;
     case PARTIAL:
       for (V w = X(t,0); w->op == SIDE; w = X(w,2))
-        if (same(k,X(w,0),A(TRUTH))) return X(w,1);
+        if (branch_same(k,X(w,0),A(TRUTH))) return X(w,1);
       break;
     default: break;
   }
@@ -92,12 +117,12 @@ static V on_face(K *k, V t) {
 }
 
 V expose(K *k, V type) {
-  V t = wh(k,type);
+  V t = observed_head(k,type);
   if (!k->restriction) return t;
   while (spend(k)) {
     V next = on_face(k,t);
-    if (next == t || !same(k,t,next)) return t;
-    t = wh(k,next);
+    if (next == t || !branch_same(k,t,next)) return t;
+    t = observed_head(k,next);
   }
   return A(BAD);
 }
@@ -153,6 +178,7 @@ static Typed former_group(K *k, const Term *t, Typed dom) {
       return typed(A(BAD),A(BAD));
     }
     body = former_group(k,t->right,dom);
+    remember(k,INFERRED,k->restriction,body.ty,NULL);
     k->depth--;
   } else {
     body = type_of(k,t->right);
@@ -195,6 +221,7 @@ static Typed abstract_one(K *k, const Term *t, V want, V suggested, V ann, int a
     }
     V next_want = target ? expose(k,target) : NULL;
     body = abstract_one(k,t->right,next_want,NULL,ann,0);
+    remember(k,INFERRED,k->restriction,body.ty,NULL);
     k->depth--;
   } else {
     body = elab(k,t->right,target);
@@ -223,6 +250,7 @@ static Typed abstract(K *k, const Term *t, V want, V suggested, int allow_u1) {
 
 Typed motive(K *k, const Term *t, V dom) {
   Typed f = t->kind == TERM_LAM ? abstract(k,t,NULL,dom,1) : elab(k,t,NULL);
+  if (t->kind == TERM_LAM) remember(k,INFERRED,k->restriction,f.ty,NULL);
   V pi = expose(k,f.ty);
   if (pi->op != PI || !same(k,X(pi,1),dom))
     return reject(k,dim(dom) ? "DIM_KIND" : "TYPE_MISMATCH","wrong family domain");
@@ -293,10 +321,12 @@ static V increment(K *k, V x, V field, V body) {
   if (body->op != ADD) return NULL;
   for (int side = 0; side < 2; ++side) {
     V c = X(body,1-side);
-    if (!occurs(k,c,x) && equal(k,X(body,side),field)) return c;
+    if (!occurs(k,c,x) && branch_on(k,NULL,X(body,side),field)) return c;
   }
   return NULL;
 }
+
+static V fold_term(K *k, V ty, V init, V step, V count);
 
 static Typed fold_nat(K *k, const Term **a) {
   Typed init = elab(k,a[1],NULL);
@@ -306,26 +336,50 @@ static Typed fold_nat(K *k, const Term **a) {
     return reject(k,"TYPE_MISMATCH","fold accumulator must be Nat or Prod Nat Nat");
   V step = check_at(k,a[0],constant(k,PI,ty,ty));
   V count = check_at(k,a[2],A(NAT));
+  /* Specialization belongs here, before any application of an enclosing
+     lambda. Never use a later argument to license an open step. */
+  if (k->journal && !k->diag.set) {
+    int closed = 1;
+    for (Binding *b=k->env;b && closed;b=b->outer) {
+      V x = b->item.val;
+      if (x->op == VAR && (occurs(k,step,x) || occurs(k,ty,x))) closed = 0;
+    }
+    if (closed) return typed(stored_fold(k,ty,init.val,step,count),ty);
+  }
+  return typed(fold_term(k,ty,init.val,step,count),ty);
+}
+
+/* For a closed step the recipe keeps the four checked inputs. Recreate
+   the fifth child, including the entire translation proof, on every load.
+   Open steps record the individual decisions through the ordinary journal. */
+V stored_fold(K *k, V ty, V init, V step, V count) {
+  Note **saved = k->journal;
+  k->journal = NULL;
+  V code = fold_term(k,ty,init,step,count);
+  k->journal = saved;
+  return N5(FOLD_APP,ty,init,step,count,code);
+}
+
+static V fold_term(K *k, V ty, V init, V step, V count) {
   V x = fresh(k,"acc");
-  V body = wh(k,apply(k,step,x));
+  V body = observed_head(k,apply(k,step,x));
   V f = constant(k,LAM,A(NAT),ty);
   V next = constant(k,LAM,A(NAT),step);
-  V fold = N4(NAT_REC,f,init.val,next,count);
-  if (!pair) {
+  V fold = N4(NAT_REC,f,init,next,count);
+  if (ty->op != SIG) {
     V c = increment(k,x,x,body);
-    if (c) return typed(N2(ADD,init.val,N2(MUL,count,c)),ty);
-    return typed(fold,ty);
+    return c ? N2(ADD,init,N2(MUL,count,c)) : fold;
   }
   /* A projected translation is independent of the other component.
      Keep the full structural fold for every unproved projection. */
-  if (body->op != PAIR) return typed(fold,ty);
+  if (body->op != PAIR) return fold;
   V parts[2];
   for (int i = 0; i < 2; ++i) {
     int op = i == 0 ? FST : SND;
-    V c = increment(k,x,N1(op,x),wh(k,X(body,i)));
-    parts[i] = c ? N2(ADD,N1(op,init.val),N2(MUL,count,c)) : N1(op,fold);
+    V c = increment(k,x,N1(op,x),observed_head(k,X(body,i)));
+    parts[i] = c ? N2(ADD,N1(op,init),N2(MUL,count,c)) : N1(op,fold);
   }
-  return typed(N2(PAIR,parts[0],parts[1]),ty);
+  return N2(PAIR,parts[0],parts[1]);
 }
 
 static Typed primitive(K *k, const Form *f, const Term **a, V want) {
@@ -426,6 +480,7 @@ Typed elab(K *k, const Term *t, V expected) {
   k->col = t->col;
   V want = expected ? expose(k,expected) : NULL;
   Typed r = infer(k,t,want);
+  remember(k,INFERRED,k->restriction,r.ty,NULL);
   k->line = t->line;
   k->col = t->col;
   if (want && !same(k,r.ty,want)) {
@@ -437,7 +492,7 @@ Typed elab(K *k, const Term *t, V expected) {
   return k->diag.set ? typed(A(BAD),A(BAD)) : r;
 }
 
-static int definition(K *k, const Decl *d) {
+int check_definition(K *k, const Decl *d) {
   k->name = d->name;
   k->line = d->line;
   k->col = d->col;
@@ -477,20 +532,24 @@ static int definition(K *k, const Decl *d) {
   return 1;
 }
 
-int check_source(K *k, const char *file, const char *src, size_t size) {
+int parse_declarations(K *k, const char *file, const char *src, size_t size, DeclList *out) {
   enum { SOURCE_MAX = 1048576 };
   TokenList ts;
-  DeclList list = {0};
   if (k->diag.set) return 0;
   if (size > SOURCE_MAX)
     return diag_fail(&k->diag,"IO_SIZE",NULL,"source exceeds 1 MiB");
   if (size > 0 && memchr(src,0,size))
     return diag_fail(&k->diag,"LEX_NUL",NULL,"NUL in source");
-  if (!lex_source(&k->arena,file,src,size,&ts,&k->diag) ||
-      !parse_source(&k->arena,file,ORIGIN_PROGRAM,&ts,&list,&k->diag)) return 0;
+  return lex_source(&k->arena,file,src,size,&ts,&k->diag) &&
+         parse_source(&k->arena,file,ORIGIN_PROGRAM,&ts,out,&k->diag);
+}
+
+int check_source(K *k, const char *file, const char *src, size_t size) {
+  DeclList list = {0};
+  if (!parse_declarations(k,file,src,size,&list)) return 0;
   if (k->count > MAX_DEFS || list.count > MAX_DEFS - k->count)
     return diag_fail(&k->diag,"CHECK_LIMIT",NULL,"more than %d definitions",MAX_DEFS);
   for (size_t i = 0; i < list.count; ++i)
-    if (!definition(k,&list.items[i])) return 0;
+    if (!check_definition(k,&list.items[i])) return 0;
   return !k->diag.set;
 }

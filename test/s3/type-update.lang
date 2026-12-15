@@ -1,0 +1,5 @@
+def base__value : Bool := true
+def mid__copy : Bool := base__value
+def api__read : Bool := mid__copy
+def qa__test_read : Bool := api__read
+def qa__contract_read : Path Bool api__read true := refl

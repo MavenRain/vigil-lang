@@ -1,0 +1,3 @@
+def base__index : Nat := 2
+def transportIndex : (P : Nat -> Type 0) -> P base__index -> P 1 :=
+  fun P p => p

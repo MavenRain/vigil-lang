@@ -1,0 +1,3 @@
+def step : Nat -> Nat := fun n => natAdd n 1
+def accumulate : Nat -> Nat := fun n => fold step 0 n
+def stepProof : Path Nat (accumulate 2) 2 := refl

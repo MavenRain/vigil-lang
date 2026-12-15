@@ -1,0 +1,3 @@
+def index : Nat := 2
+def consume : (x : Nat) -> Path Nat x 1 -> Nat := fun x p => x
+def hidden : Nat := consume index refl

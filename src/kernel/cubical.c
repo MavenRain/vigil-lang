@@ -37,7 +37,7 @@ static V read_face(K *k, const Term *t) {
 
 static V compat(K *k, V outer, V inner) {
   if (!outer || !enter(k)) return inner;
-  V joined = wh(k,N2(AND,outer,inner));
+  V joined = observed_head(k,N2(AND,outer,inner));
   if (joined != A(FALSITY)) return leave(k,joined);
   V result = outer->op == AND
     ? compat(k,X(outer,1),compat(k,X(outer,0),inner))
@@ -47,12 +47,12 @@ static V compat(K *k, V outer, V inner) {
 
 static V partial(K *k, V phi, const Term *term, V type) {
   V saved = k->restriction;
-  V region = wh(k,within(k,phi));
+  V region = observed_head(k,within(k,phi));
   /* Still check unreachable syntax. It cannot license a bad term. */
   if (region != A(FALSITY)) {
     k->restriction = region;
   } else {
-    V local = wh(k,phi);
+    V local = observed_head(k,phi);
     if (local != A(FALSITY)) k->restriction = compat(k,saved,local);
   }
   V result = check_at(k,term,type);
@@ -231,7 +231,7 @@ static Typed glue_rule(K *k, const char *s, const Term **a) {
   if (named(s,"unglue")) return typed(N2(UNGLUE,g,check_at(k,a[4],g)),base);
   V t = partial(k,phi,a[4],part);
   V b = check_at(k,a[5],base);
-  if (!under(k,within(k,phi),apply(k,N1(FST,e),t),b))
+  if (!compare_on(k,within(k,phi),apply(k,N1(FST,e),t),b))
     return reject(k,"GLUE_FACE","forward image and base disagree on the gluing face");
   return typed(N3(GLUED,g,t,b),g);
 }

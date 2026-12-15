@@ -1,0 +1,3 @@
+def base__index : Nat := 2
+def accept : Path Nat base__index 1 -> Nat := fun p => 9
+def use : Nat := accept refl

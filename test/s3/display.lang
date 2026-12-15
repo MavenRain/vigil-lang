@@ -1,0 +1,3 @@
+def display__unit : Nat := 17
+def display__path : (n : Nat) -> Path Nat
+  (natAdd n display__unit) (natAdd n 17) := fun n => refl

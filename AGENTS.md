@@ -1,4 +1,4 @@
-# Working on vigil-lang at S2
+# Working on vigil-lang at S3
 
 Use the [kernel](docs/KERNEL.md) and [entry rules](docs/SAFETY.md)
 for Vigil. The [S1 probes](probe/CAPABILITY.md) describe the seed.
@@ -7,7 +7,7 @@ Start with
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
 
-## Commands at S2
+## Commands at S3
 
 Work from the repository root. Use this checkout's `build/langc`.
 A bare `langc` may run a different language. See [PIN](PIN) for
@@ -24,17 +24,21 @@ versions and the [kit guide](docs/host/README.md) for background.
 | `make check` | Run guest laws, refusals, Wasm validation, smoke tests and the original kit gate before handoff. |
 | `make check-compare ERRANDC=... INTERP=...` | Supply absolute paths to the errand-lang compiler and wasm-interp. Compare exact outputs and refusals. |
 | `make check-snapshot` | Optional. Supply the pinned SQLite sources as described in the probe. Expect `PASS`. |
+| `make check-s3` | Use the same SQLite pin. Build the [store](docs/STORE.md) and check reuse, rollback, queries and snapshots. |
+| `make check-store-sanitize` | Optional. Instrument the store tests with Clang and use the system SQLite. |
 
 Keep all kit inputs, including its trap cases. Only `make check-kit`
 uses the old compiler under `build/kit/`. For Vigil, any trap fails.
 Report the input, expected result and actual result for a mismatch.
 Add guest laws in `test/s2/` and refusals with their expected diagnostic
-in `test/s2/refuse/` before changing a rule.
+in `test/s2/refuse/` before changing a rule. Use `test/s3/` and
+`test/s3/refuse/` for store laws and failures. Keep both gates.
 
 ## Slices
 
 These are milestones in [the plan](docs/PLAN.md). S1 records the
 [specification](SPEC.md). S2 covers the kernel and scalar programs.
+S3 adds checked transactions. Store identities are local test values.
 
 | Slice | Planned work |
 |---|---|

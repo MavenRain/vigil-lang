@@ -1,0 +1,8 @@
+def index : Nat := 1
+def consume : (x : Nat) -> Path Nat x 1 -> Nat := fun x p => x
+def hidden : Nat := consume index refl
+def openUse : (P : Nat -> Type 0) -> P 1 -> P 1 :=
+  fun P p => (fun (z : P index) => z) p
+def observe : Prod Nat Nat := pair 1 2
+def projection : Nat := consume (first observe) refl
+def unchanged : Nat -> Nat := fun n => natAdd n (second observe)

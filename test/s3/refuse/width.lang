@@ -1,0 +1,4 @@
+def cfg__factor : Nat := 2
+def math__square : Nat -> Nat := fun n => natMul n n
+def math__fourth : Nat -> Nat := fun n => math__square (math__square n)
+def math__entry : Nat -> Nat := fun n => natMul cfg__factor (math__fourth n)

@@ -1,0 +1,4 @@
+def core__rate : Nat := 2
+def calc__charge : Nat -> Nat := fun n => natAdd n core__rate
+def api__bill : Nat -> Nat := fun n => calc__charge (suc n)
+def qa__test_example : Bool := natEq (api__bill 2) 4

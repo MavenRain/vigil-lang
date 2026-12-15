@@ -46,7 +46,8 @@ int binder(V v) {
 V make(K *k, int op, int count, V a, V b, V c, V d, V e, V f) {
   V args[6] = {a,b,c,d,e,f};
   if (!spend(k)) return &invalid;
-  if (count < 0 || count > 6) return fail(k, "CORE_NODE", "invalid arity");
+  if (count < 0 || count > 6 || (op == GLOBAL && count != 1))
+    return fail(k, "CORE_NODE", "invalid arity");
   V v = arena_alloc(&k->arena, sizeof *v);
   if (!v) return fail(k, "CHECK_MEMORY", "kernel arena exhausted");
   v->op = op;
@@ -58,6 +59,11 @@ V make(K *k, int op, int count, V a, V b, V c, V d, V e, V f) {
     v->x[i] = child;
     if (i >= count) continue;
     if (!child || child->op == BAD) return fail(k, "CORE_NODE", "missing child");
+    if (op == GLOBAL) {
+      if (child->height > MAX_HEIGHT) return fail(k, "CHECK_DEPTH", "term height exceeded");
+      v->height = child->height;
+      continue;
+    }
     if (child->height >= MAX_HEIGHT) return fail(k, "CHECK_DEPTH", "term height exceeded");
     if (v->height <= child->height) v->height = child->height + 1;
     v->vars |= child->vars;
@@ -102,7 +108,7 @@ static int absent(V expr, V var) {
 }
 
 int occurs(K *k, V expr, V var) {
-  if (absent(expr,var)) return 0;
+  if (expr->op == GLOBAL || absent(expr,var)) return 0;
   if (expr == var) return 1;
   if (!enter(k)) return 1;
   int hit = 0;
@@ -123,7 +129,7 @@ int occurs(K *k, V expr, V var) {
    always visits the actual variables. */
 static V replace(K *k, V t, V var, V value, unsigned pass) {
   if (t == var) return value;
-  if (absent(t,var) || !t->count) return t;
+  if (t->op == GLOBAL || absent(t,var) || !t->count) return t;
   if (t->mark == pass) return t->replacement;
   if (!enter(k)) return A(BAD);
   V x[6];

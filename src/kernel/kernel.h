@@ -28,7 +28,7 @@ enum {
   BOOL_ELIM, NAT_REC, SUC, ADD, MUL, SUB, LE, LT, EQN,
   DP, POS, NEG, MEET, JOIN, IS0, IS1, AND, OR, SIDE,
   PATH, PLAM, AT, HCOM, COE,
-  GLUE, GLUED, UNGLUE, TRUNC, INC, SQUASH, TR_REC, PARTIAL
+  GLUE, GLUED, UNGLUE, TRUNC, INC, SQUASH, TR_REC, PARTIAL, GLOBAL, FOLD_APP
 };
 typedef struct Node *V;
 struct Node {
@@ -41,6 +41,15 @@ struct Node {
 };
 
 typedef struct { V val, ty; } Typed;
+/* The optional store journal records decisions at the elaborator boundary.
+   Conversion itself stays in the kernel. A missing record is a refusal. */
+enum { INFERRED = 1, CONVERTS, DISTINCT, EXPOSED, GUARD };
+typedef struct Note Note;
+struct Note {
+  int kind;
+  V face, left, right;
+  Note *next;
+};
 typedef struct Binding Binding;
 struct Binding {
   const char *name;
@@ -61,6 +70,7 @@ typedef struct {
   Binding *env;
   Binding *defs[MAX_DEFS];
   size_t count;
+  Note **journal;
 } K;
 
 void kernel_init(K *k);
@@ -88,6 +98,7 @@ V inst(K *k, V binder_term, V a);
 V wh(K *k, V v);
 int equal(K *k, V a, V b);
 V reduce(K *k, V t);
+V stored_fold(K *k, V ty, V init, V step, V count);
 V path(K *k, V a, V l, V r);
 V at(K *k, V p, V i, V type);
 V inverse(K *k, V p, V type);
@@ -108,9 +119,17 @@ V face(K *k, V d, int one, int directed);
 int dim_equal(K *k, V a, V b);
 int under(K *k, V phi, V a, V b);
 int same(K *k, V a, V b);
+int branch_same(K *k, V a, V b);
 V within(K *k, V phi);
 int system_ok(K *k, V r, V cap, V walls);
 V dim_step(K *k, V t);
+int remember(K *k, int kind, V face, V a, V b);
+int compare_on(K *k, V face, V a, V b);
+int branch_on(K *k, V phi, V a, V b);
+V observed_head(K *k, V v);
+int kernel_reserved(const char *name);
+int parse_declarations(K *k, const char *file, const char *src, size_t size, DeclList *out);
+int check_definition(K *k, const Decl *d);
 int check_source(K *k, const char *file, const char *src, size_t size);
 
 #endif

@@ -7,3 +7,5 @@ wasm-interp --version: 1.0.39
 Use the tools on PATH. See docs/VALIDATION.md for the checks.
 S1 gate date: 2026-12-14
 S2 gate date: 2026-12-14
+S3 gate date: 2026-12-14
+S3 SQLite: 3.54.1, checksums in probe/sqlite.sha256

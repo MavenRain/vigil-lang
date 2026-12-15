@@ -1,0 +1,2 @@
+def base__value : Bool := true
+def mid__copy : Nat := base__value

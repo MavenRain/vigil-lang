@@ -9,7 +9,10 @@ available guarantees a block. For the payment, timely delivery of x is
 also needed. Securing D instead of C is the other minimal repair. The
 forecast never gets the authority to finalize anything.
 
-**S2 kernel and bounded execution.** TinyCC builds the cubical checker.
+**S3 checked codebase.** The [SQLite store](docs/STORE.md) checks
+edits, tests, contracts and proofs in one transaction. It can export
+a single file and check it against the live database.
+TinyCC builds the cubical checker.
 For scalar entries it also checks a resource bound, evaluates the
 program and emits Wasm. The ledger, validator and execution proof
 systems are future work.
@@ -59,6 +62,7 @@ Try `build/langc eval test/s2/wide.lang bad` to see the exact result
 - [The plan](docs/PLAN.md) records requirements and the 14 S1 decisions.
 - [The kernel](docs/KERNEL.md) explains how to write and check paths.
 - [Entry safety](docs/SAFETY.md) gives bounds, the ABI and refusal rules.
+- [The store](docs/STORE.md) shows how to update and query definitions.
 - [The design](design/DESIGN.md) gives the meaning, the interface and
   the three laws. The three Cubical Agda modules stay external, so
   the design's relative links to them do not resolve here.

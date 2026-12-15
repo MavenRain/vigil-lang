@@ -1,0 +1,5 @@
+def base__value : Nat := 1
+def mid__copy : Nat := base__value
+def api__read : Nat := mid__copy
+def qa__test_read : Bool := natEq api__read 1
+def qa__contract_read : Path Nat api__read 1 := refl

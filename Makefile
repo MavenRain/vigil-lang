@@ -17,6 +17,11 @@ SAMPLES = $(addprefix build/s2/,entries.wasm equality.wasm functions.wasm sigma.
 IR_SAMPLES = build/s2/lazy.wasm build/s2/proof-trap.wasm
 MODULES = $(patsubst test/s2/%.lang,build/s2/%.wasm,$(LAWS)) $(SAMPLES) $(IR_SAMPLES)
 REFUSALS = test/refusals.c $(SYNTAX) $(KERNEL)
+STORE_SRC = $(wildcard src/store/*.c)
+STORE = $(STORE_SRC) $(SYNTAX) $(KERNEL)
+STORE_HEADERS = $(wildcard src/store/*.h) $(VHEAD)
+STORE_LAWS = $(wildcard test/s3/*.lang)
+STORE_REFUSALS = $(wildcard test/s3/refuse/*.lang)
 
 .PHONY: build check check-clang check-snapshot check-kit kit-regressions check-laws clean
 .PHONY: check-refusals check-modules check-compare check-cli check-smoke check-ascii
@@ -108,8 +113,58 @@ check-smoke: check-modules
 check-ascii: test/ascii.c
 	$(TCC) -std=c99 -Wall -Werror -run test/ascii.c
 
-check: build/langc check-clang check-ascii check-kit check-laws check-refusals check-smoke
+check: build/langc check-clang check-ascii check-kit check-laws check-refusals check-smoke check-store-laws
 	$(TCC) -std=c99 -Wall -Werror -run probe/words.c
+
+# The guest laws need no SQLite installation. Supply the pinned external
+# amalgamation for the host API, transaction and backup checks.
+.PHONY: check-store-laws check-s3 check-s3-pins $(STORE_LAWS:.lang=.law)
+check-store-laws: $(STORE_LAWS:.lang=.law)
+$(STORE_LAWS:.lang=.law): %.law: %.lang build/langc
+	build/langc check $<
+
+CHECK_SQLITE_SHA256 = if command -v sha256sum >/dev/null 2>&1; then sha256sum -c probe/sqlite.sha256; else shasum -a 256 -c probe/sqlite.sha256; fi
+
+check-s3-pins: build/sqlite/sqlite3.c build/sqlite/sqlite3.h probe/sqlite.sha256
+	$(CHECK_SQLITE_SHA256)
+
+build/s3-sqlite.o: build/sqlite/sqlite3.c build/sqlite/sqlite3.h probe/sqlite.sha256 | check-s3-pins
+	$(TCC) -DSQLITE_THREADSAFE=0 -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_DQS=0 -DSQLITE_DEFAULT_MEMSTATUS=0 -DSQLITE_DISABLE_INTRINSIC -c -o $@ $<
+
+build/store: src/store.c $(STORE) $(STORE_HEADERS) build/s3-sqlite.o
+	$(TCC) $(CFLAGS) -Ibuild/sqlite build/s3-sqlite.o src/store.c $(STORE) -o $@
+
+build/store-test: test/s3/store.c $(STORE) $(STORE_HEADERS) build/s3-sqlite.o
+	$(TCC) $(CFLAGS) -Ibuild/sqlite build/s3-sqlite.o test/s3/store.c $(STORE) -o $@
+
+build/store-corpus: test/s3/corpus.c $(STORE) $(STORE_HEADERS) build/s3-sqlite.o
+	$(TCC) $(CFLAGS) -Ibuild/sqlite build/s3-sqlite.o test/s3/corpus.c $(STORE) -o $@
+
+build/store-cli: test/s3/cli.c
+	mkdir -p build
+	$(TCC) $(CFLAGS) test/s3/cli.c -o $@
+
+.PHONY: check-store-corpus
+check-store-corpus: build/store-corpus
+	build/store-corpus $(LAWS) src/kernel/fiber.lang $(STORE_LAWS)
+
+check-s3: check-store-laws build/fiber.c build/store build/store-test build/store-cli check-store-corpus
+	$(CC) $(CLANG_FLAGS) $(SYNTAX) $(KERNEL)
+	$(CC) $(CLANG_FLAGS) -pedantic -Wshadow -Wconversion -isystem build/sqlite src/store.c test/s3/store.c test/s3/corpus.c test/s3/cli.c $(STORE_SRC)
+	build/store-test $(STORE_REFUSALS)
+	build/store-cli build/store
+
+# Optional second build. Instrument our C and use the system SQLite.
+SANITIZE = -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+.PHONY: check-store-sanitize
+check-store-sanitize: build/fiber.c src/store.c $(STORE) $(STORE_HEADERS) test/s3/store.c test/s3/corpus.c test/s3/cli.c
+	$(CC) $(CFLAGS) $(SANITIZE) test/s3/store.c $(STORE) -lsqlite3 -o build/store-san
+	build/store-san $(STORE_REFUSALS)
+	$(CC) $(CFLAGS) $(SANITIZE) test/s3/corpus.c $(STORE) -lsqlite3 -o build/corpus-san
+	build/corpus-san $(LAWS) src/kernel/fiber.lang $(STORE_LAWS)
+	$(CC) $(CFLAGS) $(SANITIZE) src/store.c $(STORE) -lsqlite3 -o build/store-san-bin
+	$(CC) $(CFLAGS) $(SANITIZE) test/s3/cli.c -o build/store-cli-san
+	build/store-cli-san build/store-san-bin
 
 # Optional independent oracle. Supply the external errand-lang compiler
 # and wasm-interp as ERRANDC and INTERP.
@@ -138,14 +193,16 @@ check-compare: check-cli
 	$(COMPARE) $(CURDIR)/test/s2/limits.lang $(CURDIR)/build/s2/limits.wasm limits
 
 # Optional S1 probe. Supply the pinned amalgamation in build/sqlite (kept by clean).
-check-snapshot: build/sqlite/sqlite3.c build/sqlite/sqlite3.h
-	if command -v sha256sum >/dev/null 2>&1; then sha256sum -c probe/sqlite.sha256; else shasum -a 256 -c probe/sqlite.sha256; fi
+check-snapshot: build/sqlite/sqlite3.c build/sqlite/sqlite3.h probe/sqlite.sha256
+	$(CHECK_SQLITE_SHA256)
 	$(CC) $(CLANG_FLAGS) -isystem build/sqlite probe/snapshot.c
 	$(TCC) -DSQLITE_THREADSAFE=0 -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_DQS=0 -DSQLITE_DEFAULT_MEMSTATUS=0 -DSQLITE_DISABLE_INTRINSIC -c -o build/s1-sqlite.o build/sqlite/sqlite3.c
 	$(TCC) -std=c99 -Wall -Werror -Ibuild/sqlite build/s1-sqlite.o probe/snapshot.c -o build/s1-snapshot
 	build/s1-snapshot build
 
 clean:
+	rm -f build/s3-sqlite.o build/store build/store-test build/store-corpus build/store-cli
+	rm -rf build/store-san build/corpus-san build/store-san-bin build/store-cli-san build/*.dSYM build/s3.* build/corpus.* build/cli.*
 	rm -rf build/kit build/s2 build/refusals build/fiber.c
 	rm -rf build/langc build/fronttool build/domain.c build/*.wasm build/s1-sqlite.o build/s1-snapshot build/vigil-wal.*
 	if [ -d build ]; then rmdir build 2>/dev/null || true; fi

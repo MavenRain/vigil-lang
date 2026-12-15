@@ -1,0 +1,6 @@
+def amount : Type 0 := Nat
+def amountType : Type 0 := amount
+def combine : (amount y : amount) -> amountType := fun x y => x
+def keepAmount : amount -> amount := fun x => combine x x
+def proofAmount : (x : amount) -> Path amount (keepAmount x) x :=
+  fun x => refl
