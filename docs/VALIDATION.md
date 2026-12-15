@@ -1,5 +1,73 @@
 # Validation
 
+## S6 on AArch64 Darwin
+
+Use the tools in [PIN](../PIN) and the S3 SQLite files. Run the
+earlier gates below. For S6 use both absolute paths.
+
+```text
+make check-s6 ERRANDC=/path/to/errand-langc INTERP=/path/to/wasm-interp
+make check-s6-sanitize ERRANDC=/path/to/errand-langc INTERP=/path/to/wasm-interp
+```
+
+`make check` includes `check-s6-laws`. The gate checks the
+[library](../lib/s6/), [suite](../test/s6/) and an additional
+[client](../test/s6/client.lang) in dependency order. It also checks
+the scalar bounds, validates the emitted Wasm for all three modules
+and verifies that the client module matches the suite module. An
+unlisted input or a mismatch between a manifest and the files
+fails its gate.
+
+| Program in the store | Definitions | Proofs | Tests | Contracts | Entries |
+|---|---:|---:|---:|---:|---:|
+| S6 library including S4 and S5 | 565 | 111 | 0 | 0 | 6 |
+| With the S6 suite | 679 | 186 | 4 | 6 | 15 |
+| With the client after replay | 705 | 195 | 4 | 6 | 15 |
+
+| Guest check | What the checker requires |
+|---|---|
+| [Sums](../test/s6/sums.lang) and [search](../test/s6/search.lang) | Indexed payloads survive elimination. The four computed verdicts carry the required reasons. An inconsistent domain cannot give a guarantee. |
+| [Questions](../test/s6/questions.lang) and [client](../test/s6/client.lang) | Joint success has one witness. Refinement keeps the plan and deadline. Missing either decision leaves the search incomplete. |
+| [Slot](../test/s6/slot.lang) and [forecasts](../test/s6/forecasts.lang) | Check both directions of growth and payment, delivery to two clients, the eight plans, six histories, conflicting reports and a refused request. |
+| [Remedies](../test/s6/remedies.lang) | Both cuts are feasible. Each relaxation permits success. Keep the same weather in a counterfactual. Concrete strict subplans inhabit Smaller and refute minimality of securing all three levers. Both repairs are minimal and every repair includes one of them. Check which observations settle payment. |
+| [Evidence](../test/s6/evidence.lang) and [boundaries](../test/s6/bounds.lang) | Check exchange, retry and both dependent reports. Test open dimensions, constant transport and box composition. The client also checks a varying motive. |
+| [Windows](../test/s6/windows.lang) and [domains](../test/s6/domains.lang) | Check all eleven bounds, the two outlooks, log factorization, prefix actions and the external coverage premise. |
+| [Runtime](../test/s6/runtime.lang) | Connect the scalar forecast headline to the Boolean report and to the ledger-level growth and payment verdicts. |
+
+The [driver](../tools/s6.lang) checks exact outputs, errors and
+exits. It checks the standalone six-entry library ABI and 55
+[refusals](../test/s6/refuse/expect.txt) in `check`, `build` and `put`
+at the named definition and code. A sentinel must survive every
+refused build. The [15 bad edits](../test/s6/edits/expect.txt)
+include a failed test, a wrong proof, invalidated conversions, a
+missing path law and an excessive scalar bound. Failed transactions
+leave the saved snapshot current.
+
+| Equivalent edit | Checked | Reused | Replayed | Tests | Contracts | Proofs |
+|---|---:|---:|---:|---:|---:|---:|
+| [Deadline](../test/s6/edits/same-due.lang) | 2 | 0 | 0 | 0 | 1 | 0 |
+| [Payment](../test/s6/edits/same-payment.lang) | 71 | 14 | 522 | 3 | 3 | 27 |
+| [Meaning](../test/s6/edits/same-meaning.lang) | 25 | 2 | 53 | 1 | 1 | 18 |
+
+The driver checks signatures, callers, types and roles. It expects
+`STALE` on the old snapshot after the edits and again on the edited
+snapshot after adding the client. Each current snapshot must pass
+audit and verification after a single-file copy to a fresh directory.
+Store commands have a 180-second limit. Any timeout fails the gate.
+
+The 338 valid host and Wasm comparisons include 256 forecast calls,
+64 calls for growth and payment at a single world, four calls to
+the other Boolean entries, eight closed answers and six wide results.
+Ten malformed Boolean inputs require host exit 2 and zero tag and
+payload in Wasm. The host also rejects an oversized word and two
+nonentries. A trap fails the comparison. The sanitizer gate checks
+the same cases with Clang, AddressSanitizer, UndefinedBehaviorSanitizer
+and system SQLite. It compares the module bytes with the TinyCC build.
+
+These checks apply to the [finite forecast](FORECAST.md). They
+grant no protocol authority or Q10 hash choice. The S3 portable
+snapshot rule remains in force.
+
 ## S5 on AArch64 Darwin
 
 Use the versions in [PIN](../PIN) and the S3 SQLite sources. From
@@ -52,8 +120,8 @@ rollback-journal format with no sidecars, integrity `ok` and zero
 foreign key violations.
 
 These checks use local test identities. They select no Q10 hash.
-The guest proofs take the safety assumptions as inputs. Protocol
-validation, the slot 42 forecast and the recovery example remain open.
+The guest proofs take the safety assumptions as inputs. S6 uses
+them for slot 42. Recovery and protocol checks remain separate.
 
 ## S4 on AArch64 Darwin
 

@@ -1,0 +1,37 @@
+-- The same public facts are in every client's history through slot 41.
+def untilNow : (h : List Fact) -> (a b : Plan) -> (u : Possible (know h)) ->
+  (c : Client) -> (s : Nat) -> le s 0 ->
+  Path (List Event) (view (execute h a u) c s) (view (execute h b u) c s) :=
+  fun h a b u c s =>
+    natRec (fun n => le n 0 ->
+      Path (List Event) (view (execute h a u) c n) (view (execute h b u) c n))
+      (fun p => refl)
+      (fun n ih p => absurd (Path (List Event)
+        (view (execute h a u) c (suc n)) (view (execute h b u) c (suc n))) p) s
+def clientBranch : (h : List Fact) -> (c : Client) ->
+  Outlook Event Bool SlotRun Client slotChain Plan (Possible (know h)) c 0 (initial h) :=
+  fun h c => pair idle (pack (execute h) (pair (fun a u => refl) (untilNow h)))
+def branch : (h : List Fact) ->
+  Outlook Event Bool SlotRun Client slotChain Plan (Possible (know h)) early 0 (initial h) :=
+  fun h => clientBranch h early
+
+-- A request has an extra external bit. Refusal preserves the idle run.
+def Responses : List Fact -> Type 0 := fun h => Prod (Possible (know h)) Bool
+def outcome : Plan -> Bool -> Plan :=
+  fun a b => boolElim (fun x => Plan) idle a b
+def requested : (h : List Fact) -> Plan -> Responses h -> SlotRun :=
+  fun h a u => execute h (outcome a (second u)) (first u)
+def requestBranch : (h : List Fact) ->
+  Outlook Event Bool SlotRun Client slotChain Plan (Responses h) early 0 (initial h) :=
+  fun h => pair idle (pack (requested h) (pair (fun a u => refl)
+    (fun a b u => untilNow h (outcome a (second u)) (outcome b (second u)) (first u))))
+def paidTest : Bool -> Bool := fun b => b
+def Paid : (h : List Fact) -> Plan -> Possible (know h) -> Type 0 :=
+  fun h => by Event Bool SlotRun Client slotChain Plan (Possible (know h))
+    early 0 (initial h) (branch h) paidTest 1
+def Grown : (h : List Fact) -> Plan -> Possible (know h) -> Type 0 :=
+  fun h => growsBy Event Bool SlotRun Client slotChain Plan (Possible (know h))
+    early 0 (initial h) (branch h) 1
+def RequestPaid : (h : List Fact) -> Plan -> Responses h -> Type 0 :=
+  fun h => by Event Bool SlotRun Client slotChain Plan (Responses h)
+    early 0 (initial h) (requestBranch h) paidTest 1

@@ -1,0 +1,1 @@
+def commandIsEnough : Path Answer (requestAnswer (nil Fact) secureCX) certain := refl

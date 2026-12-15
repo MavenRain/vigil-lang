@@ -1,0 +1,1 @@
+def tooWide : Nat -> Nat := fun n => natMul n (natMul n (natMul n (natMul n n)))

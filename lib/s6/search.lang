@@ -1,0 +1,83 @@
+-- P467-547. Choose the payload by the headline. Keep both examples for mixed.
+def Reason : (U : Type 0) -> (U -> Type 0) -> Answer -> Type 0 :=
+  fun U g a => boolElim (fun x => Type 0)
+    (Side (Not U) (Must U g) (second (first a)))
+    (Side (Must U (Fails U g)) (Prod (May U g) (May U (Fails U g))) (second (first a)))
+    (first (first a))
+def Verdict : (U : Type 0) -> (U -> Type 0) -> Type 0 :=
+  fun U g => Sigma (a : Answer) (Reason U g a)
+def inconsistent : (U : Type 0) -> (g : U -> Type 0) -> Not U -> Verdict U g :=
+  fun U g f => pack conflict f
+def guaranteed : (U : Type 0) -> (g : U -> Type 0) -> Must U g -> Verdict U g :=
+  fun U g m => pack certain m
+def ruledOut : (U : Type 0) -> (g : U -> Type 0) -> Must U (Fails U g) -> Verdict U g :=
+  fun U g m => pack impossible m
+def contingent : (U : Type 0) -> (g : U -> Type 0) ->
+  May U g -> May U (Fails U g) -> Verdict U g :=
+  fun U g hit miss => pack mixed (pair hit miss)
+def answer : (U : Type 0) -> (g : U -> Type 0) -> Verdict U g -> Answer :=
+  fun U g v => first v
+def verdictCase : (U : Type 0) -> (g : U -> Type 0) -> (P : Verdict U g -> Type 0) ->
+  ((n : Not U) -> P (inconsistent U g n)) ->
+  ((m : Must U g) -> P (guaranteed U g m)) ->
+  ((m : Must U (Fails U g)) -> P (ruledOut U g m)) ->
+  ((h : May U g) -> (m : May U (Fails U g)) -> P (contingent U g h m)) ->
+  (r : Verdict U g) -> P r :=
+  fun U g P c y n b r => answerCase
+    (fun a => (e : Reason U g a) -> P (pack a e)) c y n
+    (fun e => b (first e) (second e)) (first r) (second r)
+
+def Decisions : (U : Type 0) -> (U -> Type 0) -> Type 0 :=
+  fun U g => (u : U) -> Dec (g u)
+-- Search U has level one. Pack its domain with it for a first-class
+-- search. Spell out the second field when the domain is already fixed.
+def Search : Type 1 :=
+  Sigma (U : Type 0) ((g : U -> Type 0) -> Decisions U g -> Dec (May U g))
+def noMisses : (U : Type 0) -> (g : U -> Type 0) -> Decisions U g ->
+  Not (May U (Fails U g)) -> (u : U) -> g u :=
+  fun U g decide f u => choose (g u) (decide u) (fun n => f (pack u n))
+def classifyBoth : (U : Type 0) -> (g : U -> Type 0) -> Decisions U g ->
+  Dec (May U g) -> Dec (May U (Fails U g)) -> Verdict U g :=
+  fun U g d h m => decideCase (May U g) (Verdict U g)
+    (fun noHit => decideCase (May U (Fails U g)) (Verdict U g)
+      (fun noMiss => inconsistent U g
+        (fun u => noHit (pack u (noMisses U g d noMiss u))))
+      (fun miss => ruledOut U g (pair (first miss) (fun u x => noHit (pack u x)))) m)
+    (fun hit => decideCase (May U (Fails U g)) (Verdict U g)
+      (fun noMiss => guaranteed U g (pair (first hit) (noMisses U g d noMiss)))
+      (contingent U g hit) m) h
+def classify : (U : Type 0) -> ((p : U -> Type 0) -> Decisions U p -> Dec (May U p)) ->
+  (g : U -> Type 0) -> Decisions U g -> Verdict U g :=
+  fun U search g d => classifyBoth U g d (search g d)
+    (search (Fails U g) (fun u => decNot (g u) (d u)))
+
+-- P515-533. Search both alternatives before giving a negative answer.
+def searchBool : (g : Bool -> Type 0) -> Decisions Bool g -> Dec (May Bool g) :=
+  fun g d => decideCase (g false) (Dec (May Bool g))
+    (fun f => decideCase (g true) (Dec (May Bool g))
+      (fun t => no (May Bool g) (fun x =>
+        boolElim (fun b => Not (g b)) f t (first x) (second x)))
+      (fun v => yes (May Bool g) (pack true v)) (d true))
+    (fun v => yes (May Bool g) (pack false v)) (d false)
+def searchEmpty : (g : Empty -> Type 0) -> Decisions Empty g -> Dec (May Empty g) :=
+  fun g d => no (May Empty g) (fun x => first x)
+def searchUnit : (g : Unit -> Type 0) -> Decisions Unit g -> Dec (May Unit g) :=
+  fun g d => decideCase (g unit) (Dec (May Unit g))
+    (fun f => no (May Unit g)
+      (fun x => unitElim (fun u => Not (g u)) f (first x) (second x)))
+    (fun v => yes (May Unit g) (pack unit v)) (d unit)
+def searchHolds : (b : Bool) -> (g : Holds b -> Type 0) ->
+  Decisions (Holds b) g -> Dec (May (Holds b) g) :=
+  fun b => boolElim (fun x => (p : Holds x -> Type 0) ->
+    Decisions (Holds x) p -> Dec (May (Holds x) p)) searchEmpty searchUnit b
+def searchSigma : (A : Type 0) -> (B : A -> Type 0) ->
+  ((p : A -> Type 0) -> Decisions A p -> Dec (May A p)) ->
+  ((a : A) -> (q : B a -> Type 0) -> Decisions (B a) q -> Dec (May (B a) q)) ->
+  (g : (Sigma (a : A) (B a)) -> Type 0) -> Decisions (Sigma (a : A) (B a)) g ->
+  Dec (May (Sigma (a : A) (B a)) g) :=
+  fun A B sa sb g d => decAlong
+    (May A (fun a => May (B a) (fun b => g (pack a b)))) (May (Sigma (a : A) (B a)) g)
+    (fun x => pack (pack (first x) (first (second x))) (second (second x)))
+    (fun x => pack (first (first x)) (pack (second (first x)) (second x)))
+    (sa (fun a => May (B a) (fun b => g (pack a b)))
+      (fun a => sb a (fun b => g (pack a b)) (fun b => d (pack a b))))

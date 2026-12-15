@@ -1,0 +1,1 @@
+def votePays : Paid (nil Fact) secureC cold := pack 0 (pack unit unit)

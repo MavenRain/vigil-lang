@@ -1,0 +1,1 @@
+def forecastIdle : Nat := 1

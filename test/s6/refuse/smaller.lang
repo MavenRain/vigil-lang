@@ -1,0 +1,2 @@
+def noMissNeeded : Minimal Plan (Possible anyWorld) Smaller (Paid (nil Fact)) secureCDX :=
+  pair (suffices secureCDX unit) (fun b sub => pack cold (fun paid => unit))

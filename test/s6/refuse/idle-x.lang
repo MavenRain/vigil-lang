@@ -1,0 +1,1 @@
+def idleX : Settles Weather Bool (payment idle) xReady := fun u v p => p

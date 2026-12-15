@@ -1,0 +1,4 @@
+def newAction : (a b : Plan) -> (k : Fact) -> (v : Possible k) ->
+  Must (Possible anyWorld) (Goal anyWorld (payment a)) -> Must (Possible k) (Goal k (payment b)) :=
+  fun a b k v m => refine (Possible anyWorld) (Possible k) (Goal anyWorld (payment a))
+    (fun w => pack (first w) unit) v m

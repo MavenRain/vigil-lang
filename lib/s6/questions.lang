@@ -1,0 +1,54 @@
+-- P353-401. The window accessor Question is already in the S4 library.
+def ForecastQ : Type 0 -> Type 0 -> Type 0 := fun U A => U -> A
+def pairQ : (U A B : Type 0) -> ForecastQ U A -> ForecastQ U B -> ForecastQ U (Prod A B) :=
+  fun U A B f g u => pair (f u) (g u)
+
+-- P and U are fixed by the public model, client, time and history.
+-- The first field names inaction. Run is total even when a request fails.
+def Fits : (E B W O : Type 0) -> Chain E B W O -> (P U : Type 0) ->
+  O -> Nat -> List E -> (P -> U -> W) -> Type 0 :=
+  fun E B W O l P U c t h r => (a : P) -> (u : U) ->
+    Path (List E) (seen E B W O l (r a u) c t) h
+def Past : (E B W O : Type 0) -> Chain E B W O -> (P U : Type 0) ->
+  Nat -> (P -> U -> W) -> Type 0 :=
+  fun E B W O l P U t r => (a b : P) -> (u : U) -> (d : O) -> (s : Nat) -> le s t ->
+    Path (List E) (seen E B W O l (r a u) d s) (seen E B W O l (r b u) d s)
+def Outlook : (E B W O : Type 0) -> Chain E B W O -> Type 0 -> Type 0 ->
+  O -> Nat -> List E -> Type 0 :=
+  fun E B W O l P U c t h => Prod P (Sigma (r : P -> U -> W)
+    (Prod (Fits E B W O l P U c t h r) (Past E B W O l P U t r)))
+def waitPlan : (E B W O : Type 0) -> (l : Chain E B W O) -> (P U : Type 0) ->
+  (c : O) -> (t : Nat) -> (h : List E) -> Outlook E B W O l P U c t h -> P :=
+  fun E B W O l P U c t h o => first o
+def runNow : (E B W O : Type 0) -> (l : Chain E B W O) -> (P U : Type 0) ->
+  (c : O) -> (t : Nat) -> (h : List E) -> Outlook E B W O l P U c t h -> P -> U -> W :=
+  fun E B W O l P U c t h o => first (second o)
+def fits : (E B W O : Type 0) -> (l : Chain E B W O) -> (P U : Type 0) ->
+  (c : O) -> (t : Nat) -> (h : List E) -> (o : Outlook E B W O l P U c t h) ->
+  Fits E B W O l P U c t h (runNow E B W O l P U c t h o) :=
+  fun E B W O l P U c t h o => first (second (second o))
+def past : (E B W O : Type 0) -> (l : Chain E B W O) -> (P U : Type 0) ->
+  (c : O) -> (t : Nat) -> (h : List E) -> (o : Outlook E B W O l P U c t h) ->
+  Past E B W O l P U t (runNow E B W O l P U c t h o) :=
+  fun E B W O l P U c t h o => second (second (second o))
+def unchanged : (E B W O : Type 0) -> (l : Chain E B W O) -> (P U : Type 0) ->
+  (c : O) -> (t : Nat) -> (h : List E) -> (o : Outlook E B W O l P U c t h) ->
+  (a : P) -> (u : U) ->
+  Path (Log B) (atLog E B W O l (runNow E B W O l P U c t h o a u) c t)
+    (ledger E B W O l h) :=
+  fun E B W O l P U c t h o a u => cong (ledger E B W O l) (fits E B W O l P U c t h o a u)
+def dueLog : (E B W O : Type 0) -> (l : Chain E B W O) -> (P U : Type 0) ->
+  (c : O) -> (t : Nat) -> (h : List E) -> Outlook E B W O l P U c t h ->
+  Nat -> P -> U -> Log B :=
+  fun E B W O l P U c t h o delay a u =>
+    atLog E B W O l (runNow E B W O l P U c t h o a u) c (natAdd t delay)
+def by : (E B W O : Type 0) -> (l : Chain E B W O) -> (P U : Type 0) ->
+  (c : O) -> (t : Nat) -> (h : List E) -> Outlook E B W O l P U c t h ->
+  (B -> Bool) -> Nat -> P -> U -> Type 0 :=
+  fun E B W O l P U c t h o test delay a u =>
+    Final B test (dueLog E B W O l P U c t h o delay a u)
+def growsBy : (E B W O : Type 0) -> (l : Chain E B W O) -> (P U : Type 0) ->
+  (c : O) -> (t : Nat) -> (h : List E) -> Outlook E B W O l P U c t h ->
+  Nat -> P -> U -> Type 0 :=
+  fun E B W O l P U c t h o delay a u => lt (height B (ledger E B W O l h))
+    (height B (dueLog E B W O l P U c t h o delay a u))

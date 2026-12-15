@@ -1,0 +1,2 @@
+def missed : (A B : Type 0) -> Either A B -> A := fun A B e =>
+  eitherCase A B (fun v => A) (fun x => x) (fun y => y) e

@@ -1,0 +1,56 @@
+-- N216-382. Slot 41 is zero. The certificate reaches the clients at 1 and 2.
+def proof_clocks : (n : Nat) -> Path (Prod Table (Prod Bool Bool))
+  (pair (pair (received early 0) (pair (received late 0)
+    (pair (received early 1) (received late 1))))
+    (pair (received early (suc n)) (received late (suc (suc n)))))
+  (pair (pair false (pair false (pair true false))) (pair true true)) := fun n => refl
+def proof_decode : (h : List Fact) -> (b : Bool) ->
+  Path (Prod (Log Bool) (Prod (Log Bool) (Prod (Log Bool) (Log Bool))))
+    (pair (readLog (cons Event (snapshot h) (cons Event (certified b) (nil Event))))
+    (pair (readLog (cons Event (certified b) (nil Event)))
+    (pair (readLog (cons Event (certified b) (cons Event (snapshot h) (nil Event))))
+      (readLog (cons Event (snapshot h) (cons Event (certified b)
+        (cons Event (certified b) (nil Event))))))))
+    (pair (oneBlock b) (pair (emptyLog Bool) (pair (emptyLog Bool) (emptyLog Bool)))) :=
+  fun h b => refl
+def proof_branch : (h : List Fact) -> (a : Plan) -> (u : Possible (know h)) ->
+  Path (Prod Plan SlotRun)
+    (pair (waitPlan Event Bool SlotRun Client slotChain Plan (Possible (know h))
+       early 0 (initial h) (branch h))
+      (runNow Event Bool SlotRun Client slotChain Plan (Possible (know h))
+       early 0 (initial h) (branch h) a u))
+    (pair idle (execute h a u)) := fun h a u => refl
+def proof_samePast : (h : List Fact) -> (a b : Plan) -> (u : Possible (know h)) ->
+  (c : Client) -> (s : Nat) -> le s 0 ->
+  Path (List Event) (view (execute h a u) c s) (view (execute h b u) c s) :=
+  fun h => past Event Bool SlotRun Client slotChain Plan (Possible (know h))
+    early 0 (initial h) (branch h)
+def proof_fits : (h : List Fact) -> (a : Plan) -> (u : Possible (know h)) ->
+  Path (List Event) (view (execute h a u) early 0) (initial h) :=
+  fun h => fits Event Bool SlotRun Client slotChain Plan (Possible (know h))
+    early 0 (initial h) (branch h)
+def slotCold : SlotRun := execute (nil Fact) secureCX cold
+def proof_clients : Path (Prod (Log Bool) (Prod (Log Bool) (Log Bool)))
+  (pair (slotLog slotCold early 1) (pair (slotLog slotCold late 1) (slotLog slotCold late 2)))
+  (pair (oneBlock true) (pair (emptyLog Bool) (oneBlock true))) := refl
+def proof_absentOrFalse : Path (Prod (Log Bool) (Log Bool))
+  (pair (slotLog (execute (nil Fact) idle cold) early 1)
+    (slotLog (execute (nil Fact) secureC cold) early 1))
+  (pair (emptyLog Bool) (oneBlock false)) := refl
+def proof_paidIndex : Path (Paid (nil Fact) secureCX cold)
+  (first (paymentMeaning (nil Fact) secureCX cold) unit) (pack 0 (pack unit unit)) := refl
+def fromReceipt : (h : List Fact) -> (a : Plan) -> (u : Possible (know h)) ->
+  Paid h a u -> Holds (payment a (first u)) := fun h a u => second (paymentMeaning h a u)
+def toReceipt : (h : List Fact) -> (a : Plan) -> (u : Possible (know h)) ->
+  Holds (payment a (first u)) -> Paid h a u := fun h a u => first (paymentMeaning h a u)
+def fromGrowth : (h : List Fact) -> (a : Plan) -> (u : Possible (know h)) ->
+  Grown h a u -> Holds (votes a (first u)) := fun h a u => second (voteMeaning h a u)
+def toGrowth : (h : List Fact) -> (a : Plan) -> (u : Possible (know h)) ->
+  Holds (votes a (first u)) -> Grown h a u := fun h a u => first (voteMeaning h a u)
+def proof_refusal : (h : List Fact) -> (a : Plan) -> (u : Possible (know h)) ->
+  Path (Prod SlotRun SlotRun)
+    (pair (requested h a (pair u false)) (requested h a (pair u true)))
+    (pair (execute h idle u) (execute h a u)) := fun h a u => refl
+def refusedMiss : May (Responses (nil Fact))
+  (Fails (Responses (nil Fact)) (RequestPaid (nil Fact) secureCX)) :=
+  pack (pair cold false) (fun paid => fromReceipt (nil Fact) idle cold paid)

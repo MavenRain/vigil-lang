@@ -1,0 +1,43 @@
+-- N409-482. Order is idle, C, D, X, CX, DX, CD, CDX.
+def proof_allPlans : Path (List Readout) (summary (nil Fact))
+  (cons Readout (pair mixed mixed)
+  (cons Readout (pair certain mixed)
+  (cons Readout (pair certain mixed)
+  (cons Readout (pair mixed mixed)
+  (cons Readout (pair certain certain)
+  (cons Readout (pair certain certain)
+  (cons Readout (pair certain mixed)
+  (cons Readout (pair certain certain) (nil Readout))))))))) := refl
+def facts2 : Fact -> Fact -> List Fact :=
+  fun a b => cons Fact a (cons Fact b (nil Fact))
+def proof_observations : Path (List Readout)
+  (cons Readout (monitor idle (facts2 dOn xReady))
+  (cons Readout (monitor idle (cons Fact dOff (nil Fact)))
+  (cons Readout (monitor idle (facts2 dOn xLate))
+  (cons Readout (monitor idle (facts2 dOn dOff))
+  (cons Readout (monitor secureX (cons Fact dOn (nil Fact)))
+  (cons Readout (monitor secureC (cons Fact xReady (nil Fact))) (nil Readout)))))))
+  (cons Readout (pair certain certain)
+  (cons Readout (pair impossible impossible)
+  (cons Readout (pair certain impossible)
+  (cons Readout (pair conflict conflict)
+  (cons Readout (pair certain certain)
+  (cons Readout (pair certain certain) (nil Readout))))))) := refl
+def proof_evenWithAll : Path Readout (monitor secureCDX (facts2 dOn dOff))
+  (pair conflict conflict) := refl
+def proof_stepLaw : (a : Plan) -> (h t : List Fact) ->
+  Path Readout (after Fact Readout h (monitor a) t)
+    (headline (conjunction (know h) (know t)) a) := stepLaw
+def proof_knowledgeOrAction : Path (Prod Readout Readout)
+  (pair (monitor idle (cons Fact dOff (nil Fact)))
+        (monitor secureD (cons Fact dOff (nil Fact))))
+  (pair (pair impossible impossible) (pair certain mixed)) := refl
+def growthCertain : Must (Possible anyWorld) (Grown (nil Fact) secureC) :=
+  pair cold (fun u => first (voteMeaning (nil Fact) secureC u) unit)
+def proof_lateDeadline : Path (Prod Readout Readout)
+  (pair (clientReport late 1 anyWorld secureCX) (clientReport late 2 anyWorld secureCX))
+  (pair (pair impossible impossible) (pair certain certain)) := refl
+def proof_requestedOutcomes : Path (Prod Answer Answer)
+  (pair (requestAnswer (nil Fact) secureCX)
+    (answer (Possible anyWorld) (Paid (nil Fact) secureCX) (paymentVerdict (nil Fact) secureCX)))
+  (pair mixed certain) := refl

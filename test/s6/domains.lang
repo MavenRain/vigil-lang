@@ -1,0 +1,26 @@
+-- Each code below has a checked source. An indexed proof is not
+-- itself reconstructed from a headline or a weather bit.
+def proof_domainBounds : Path (Prod Nat (Prod Nat Nat))
+  (pair (bound runObserver) (pair (bound responseObserver) (bound weatherObserver)))
+  (pair 32 (pair 16 4)) := refl
+def proof_runClasses : (r : SlotRun) -> (c : Client) -> (t : Nat) ->
+  Path (Log Bool) (slotLog (represent runObserver (classOf runObserver r)) c t)
+    (slotLog r c t) := runFactors
+def proof_mask : (h : List Fact) -> (w : Weather) -> (r : Bool) ->
+  Path Bool (askCode responseObserver (classOf responseObserver h) (pair w r))
+    (know h w) := responseFactors
+def proof_evStep : (s : Evidence) -> (a : Fact) ->
+  Path Evidence (perform (window evidenceObserver) (cons Fact a (nil Fact)) s) (evAdd a s) :=
+  fun s a => refl
+def proof_evidenceMeans : (s : Evidence) -> (t : List Fact) ->
+  Path Fact (meaning (perform (window evidenceObserver) t s))
+    (conjunction (know t) (meaning s)) := evidenceMeans
+def proof_forecastPath : (h : List Fact) -> (f : Fact) ->
+  PathP (fun i => Report (at (outlookFactor h) i) f)
+    (report (know h) f) (report (decode (classOf outlookObserver h)) f) :=
+  fun h f => reportPath (know h) (decode (classOf outlookObserver h)) (outlookFactor h) f
+def proof_sameReal : (U V : Type 0) -> (g : U -> Type 0) -> (a : V -> Type 0) ->
+  (p : Coverage U V g a) -> (v : V) -> (m : Must U g) ->
+  Path (Must V a) (covered U V g a p v m)
+    (pair v (fun w => second (p w) (second m (first (p w))))) :=
+  fun U V g a p v m => refl

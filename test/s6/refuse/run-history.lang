@@ -1,0 +1,3 @@
+def lostSnapshot : (r : SlotRun) ->
+  Path (List Fact) (facts (represent runObserver (classOf runObserver r))) (facts r) :=
+  fun r => refl

@@ -1,0 +1,2 @@
+def notFeasible : Blocks Bool Holds (fun b => Empty) :=
+  pair (pack false unit) (fun u p h => p)

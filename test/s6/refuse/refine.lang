@@ -1,0 +1,3 @@
+def lostWorld : (U V : Type 0) -> (g : U -> Type 0) -> (keep : V -> U) ->
+  Must U g -> Must V (fun v => g (keep v)) :=
+  fun U V g keep m => refine U V g keep (first m) m

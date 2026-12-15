@@ -1,0 +1,1 @@
+def wrongSlot : (R L : Nat -> Type 0) -> Gap R L 0 -> Gap R L 1 := fun R L g => g

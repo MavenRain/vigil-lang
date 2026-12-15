@@ -1,0 +1,5 @@
+def meaning : Evidence -> Fact :=
+  fun s => evInd (fun e => Fact) anyWorld
+    (fun a t k w => boolAnd (a w) (k w))
+    (fun a b t k i w => at (andSwap (a w) (b w) (k w)) i)
+    (fun a t k i w => at (andRepeat (a w) (k w)) i) s

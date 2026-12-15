@@ -1,0 +1,2 @@
+def vacuousBlock : Path Readout (monitor secureCX (facts2 dOn dOff))
+  (pair certain certain) := refl

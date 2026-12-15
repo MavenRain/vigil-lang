@@ -1,0 +1,2 @@
+def alwaysTogether : Path Readout (monitor idle (facts2 dOn xLate))
+  (pair certain certain) := refl

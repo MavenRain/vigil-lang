@@ -1,0 +1,1 @@
+def votes : Plan -> Fact := fun a w => boolOr (keepC a) (arrangeD a)

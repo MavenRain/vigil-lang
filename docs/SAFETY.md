@@ -128,6 +128,16 @@ result bound, with at least one word.
   word to zero. A valid call returns the data low word first. The
   module signature fixes arity and types before invocation.
 
+The [S6 entries](../lib/s6/entries.lang) use this boundary.
+`forecast42` has eight Bool arguments. A valid call returns tag 1
+and a word at most 3. A conflict has tag 1 and value 0. An invalid
+argument gives tag 0 and value 0. The [guest contract](../test/s6/runtime.lang)
+relates the result to exhaustive search. It uses the two existence
+bits proved by [headlineCorrect](../lib/s6/headline.lang). A verdict,
+a receipt and a value of Evidence have no scalar ABI. A closed
+computation using them may reduce to a scalar. Every remaining
+operation still needs the ordinary bound.
+
 ## Resources
 
 | Resource | Limit or derivation |

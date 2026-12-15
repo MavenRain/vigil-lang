@@ -1,0 +1,34 @@
+-- P403-464. Keep the example, even for a universal conclusion.
+def May : (U : Type 0) -> (U -> Type 0) -> Type 0 :=
+  fun U g => Sigma (u : U) (g u)
+def Must : (U : Type 0) -> (U -> Type 0) -> Type 0 :=
+  fun U g => Prod U ((u : U) -> g u)
+def Fails : (U : Type 0) -> (U -> Type 0) -> U -> Type 0 :=
+  fun U g u => Not (g u)
+def refine : (U V : Type 0) -> (g : U -> Type 0) -> (keep : V -> U) ->
+  V -> Must U g -> Must V (fun v => g (keep v)) :=
+  fun U V g keep v m => pair v (fun w => second m (keep w))
+def forget : (U V : Type 0) -> (g : U -> Type 0) -> (keep : V -> U) ->
+  May V (fun v => g (keep v)) -> May U g :=
+  fun U V g keep hit => pack (keep (first hit)) (second hit)
+-- A real continuation needs a compatible model point and a sound implication.
+-- Using a model hit in the other direction would also need realization.
+def Coverage : (U V : Type 0) -> (U -> Type 0) -> (V -> Type 0) -> Type 0 :=
+  fun U V g actual => (v : V) -> Sigma (u : U) (g u -> actual v)
+def covered : (U V : Type 0) -> (g : U -> Type 0) -> (actual : V -> Type 0) ->
+  Coverage U V g actual -> V -> Must U g -> Must V actual :=
+  fun U V g actual cover v m =>
+    pair v (fun w => second (cover w) (second m (first (cover w))))
+def Repair : (P U : Type 0) -> (P -> U -> Type 0) -> P -> Type 0 :=
+  fun P U goal a => Must U (goal a)
+def Minimal : (P U : Type 0) -> (P -> P -> Type 0) -> (P -> U -> Type 0) -> P -> Type 0 :=
+  fun P U smaller goal a => Prod (Repair P U goal a)
+    ((b : P) -> smaller b a -> May U (Fails U (goal b)))
+def Counterfactual : (P U : Type 0) -> (P -> U -> Type 0) -> P -> P -> Type 0 :=
+  fun P U goal a b => Sigma (u : U) (Prod (Fails U (goal a) u) (goal b u))
+def Blocks : (U : Type 0) -> (U -> Type 0) -> (U -> Type 0) -> Type 0 :=
+  fun U g condition => Prod (May U condition) ((u : U) -> condition u -> Fails U g u)
+def risk : (U : Type 0) -> (g c : U -> Type 0) -> Blocks U g c -> May U (Fails U g) :=
+  fun U g c b => pack (first (first b)) (second b (first (first b)) (second (first b)))
+def Settles : (U A : Type 0) -> ForecastQ U Bool -> ForecastQ U A -> Type 0 :=
+  fun U A g obs => (u v : U) -> Path A (obs u) (obs v) -> Path Bool (g u) (g v)

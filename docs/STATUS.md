@@ -1,8 +1,9 @@
 # Vigil status
 
-S5 checks [ledger laws and receipts](LEDGER.md) using the TinyCC proof
-checker, [finite observations](FINITE.md), bounded scalar execution
-and the [SQLite codebase](STORE.md).
+S6 checks [forecasts for slot 42](FORECAST.md) on the
+[S5 ledger](LEDGER.md). It uses the TinyCC proof checker,
+[finite observations](FINITE.md), bounded scalar execution and the
+[SQLite codebase](STORE.md).
 It follows the [14 decisions](PLAN.md#12-questions-for-s1) and the
 [specification](../SPEC.md). The node, validator, light client and
 execution verifier do not exist yet.
@@ -37,13 +38,22 @@ execution verifier do not exist yet.
   and agreement within each admitted execution. A single checkpoint
   gives common agreement. A successful test at a bounded index moves
   through a handoff to every synchronized client.
+- The [forecast library](../lib/s6/) checks a total plan for each
+  compatible future. It searches for both a hit and a miss. The full
+  verdict carries witnesses. Exchange and retry transport the entire
+  report. The scalar forecast returns just its headline.
+- On the four example futures, securing C guarantees growth. Payment
+  needs timely data too. Securing D and the data also suffices.
+  The proofs cover every strict subplan and every successful repair.
+  The [client](../test/s6/client.lang) checks a joint question,
+  refinement at one deadline and partial search results.
 - [Validation](VALIDATION.md) gives the results and limits. The frozen
   design links to three external Agda modules. Their relative links
   remain unresolved here by decision.
 
 ## What remains
 
-**S6 covers questions and forecasts.** The compiler checks one file
+**S7 covers service, recovery and timed diagnosis.** The compiler checks one file
 at a time. The store also accepts edits against a checked database.
 Large or unresolved computations may be refused. Only Nat, Bool
 and Unit have a runtime ABI. A formal proof
@@ -53,11 +63,10 @@ compiler to Wasm remain open.
 The protocol has n validators and a quorum k from the start. Votes
 require SLH-DSA. Recovery requires checked k-of-n hash authorization.
 The only public value parameters are p, q, V and V*.
-The slot 42 case uses four validators and three votes. Neither its
-forecast nor the recovery trace has run in Vigil. S5 checks an example
-with different first blocks in two worlds. Proving safety for the
-protocol, authenticating a change of authority, and proving service
-and continuation coverage remain open.
+The slot 42 example fixes four validators and three votes. It assumes
+the locking rule and client delivery times. Coverage of real futures
+remains an external premise. The recovery trace has yet to run in
+Vigil. S8 must check the protocol and its changes of authority.
 
 Each new observation still needs its own proof. Execution proofs,
 Wasm for all three roles and EVM verification remain planned. Choose

@@ -1,0 +1,3 @@
+def fromHeadline : (k : Fact) -> Report k (payment idle) ->
+  Path Fact k (first (represent verdictTags (first (report k (payment idle))))) :=
+  fun k r => refl

@@ -1,0 +1,46 @@
+-- N618-641. Observations restrict possible worlds without changing a plan.
+def different : Not (Path Bool true false) :=
+  fun p => coe (fun i => Holds (at p i)) i0 i1 unit
+def missingInformation : Prod (Not (Settles Weather Bool (payment idle) dOn))
+  (Not (Settles Weather Bool (payment idle) xReady)) :=
+  pair (fun s => different (s (pair true true) (pair true false) refl))
+    (fun s => different (s (pair true true) (pair false true) refl))
+def nextObservation : Prod (Settles Weather Bool (payment secureC) xReady)
+  (Settles Weather Bool (payment secureX) dOn) :=
+  pair (fun u v p => p) (fun u v p i => boolAnd (at p i) true)
+def isTruePath : (b : Bool) -> Holds b -> Path Bool b true :=
+  fun b => boolElim (fun x => Holds x -> Path Bool x true)
+    (fun e => absurd (Path Bool false true) e) (fun u => refl) b
+def dataKnown : Settles (Possible xReady) Bool
+  (fun u => payment idle (first u)) (fun u => dOn (first u)) :=
+  fun u v p => trans
+    (cong (fun (x : Bool) => boolAnd (dOn (first u)) x) (isTruePath (xReady (first u)) (second u)))
+    (trans (cong (fun (d : Bool) => boolAnd d true) p)
+      (inv (cong (fun (x : Bool) => boolAnd (dOn (first v)) x)
+        (isTruePath (xReady (first v)) (second v)))))
+def voteKnown : Settles (Possible dOn) Bool
+  (fun u => payment idle (first u)) (fun u => xReady (first u)) :=
+  fun u v p => trans
+    (cong (fun (d : Bool) => boolAnd d (xReady (first u))) (isTruePath (dOn (first u)) (second u)))
+    (trans p (inv (cong (fun (d : Bool) => boolAnd d (xReady (first v)))
+      (isTruePath (dOn (first v)) (second v)))))
+
+-- N644-676. Encode effective resources in a cold continuation.
+def succeeds : Plan -> Type 0 := fun a => Holds (covers a)
+def lateData : Plan -> Type 0 := fun a => Not (Holds (relayX a))
+def bothAbsent : Plan -> Type 0 :=
+  fun a => Prod (Not (Holds (keepC a))) (Not (Holds (arrangeD a)))
+def noData : Blocks Plan succeeds lateData :=
+  pair (pack idle (fun e => e))
+    (fun a lateX ok => eitherFold (Included secureCX a) (Included secureDX a) Empty
+      (fun c => lateX (second (second c) unit)) (fun d => lateX (second (second d) unit))
+      (basis a ok))
+def noVote : Blocks Plan succeeds bothAbsent :=
+  pair (pack idle (pair (fun e => e) (fun e => e)))
+    (fun a absent ok => eitherFold (Included secureCX a) (Included secureDX a) Empty
+      (fun c => first absent (first c unit)) (fun d => second absent (first (second d) unit))
+      (basis a ok))
+def relax : Prod (succeeds secureCX)
+  (Prod (Sigma (a : Plan) (Prod (Not (Holds (keepC a))) (succeeds a)))
+    (Sigma (a : Plan) (Prod (Not (Holds (arrangeD a))) (succeeds a)))) :=
+  pair unit (pair (pack secureDX (pair (fun e => e) unit)) (pack secureCX (pair (fun e => e) unit)))

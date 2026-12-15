@@ -1,0 +1,3 @@
+def countEvidence : Evidence -> Nat :=
+  fun e => evInd (fun t => Nat) 0 (fun a s n => suc n)
+    (fun a b s n => refl) (fun a s n => refl) e

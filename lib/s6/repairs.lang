@@ -1,0 +1,83 @@
+-- N484-567. Work with final resources. Either cut, or both, can hold.
+def Cut : Bool -> Bool -> Bool -> Type 0 :=
+  fun c d x => Path Bool (neg (boolAnd (boolOr c d) x))
+    (boolOr (neg x) (boolAnd (neg c) (neg d)))
+def cutLaw : (c d x : Bool) -> Cut c d x :=
+  fun c d x => boolElim (fun b => Cut b d x)
+    (fourCases (fun w => Cut false (first w) (second w)) refl refl refl refl (pair d x))
+    (boolElim (fun z => Cut true d z) refl refl x) c
+def obstructions : (a : Plan) -> (w : Weather) ->
+  Path Bool (neg (payment a w))
+    (boolOr (neg (dataReady a w)) (boolAnd (neg (keepC a)) (neg (boolOr (arrangeD a) (first w))))) :=
+  fun a w => cutLaw (keepC a) (boolOr (arrangeD a) (first w)) (dataReady a w)
+
+def pivotal : Prod (Counterfactual Plan (Possible anyWorld) (Paid (nil Fact)) idle secureC)
+  (Prod (Counterfactual Plan (Possible anyWorld) (Paid (nil Fact)) idle secureX)
+    (May (Possible anyWorld) (Fails (Possible anyWorld) (Paid (nil Fact) secureC)))) :=
+  pair (pack (pack (pair false true) unit)
+    (pair (fun p => first (second p)) (pack 0 (pack unit unit))))
+    (pair (pack (pack (pair true false) unit)
+      (pair (fun p => second (second p)) (pack 0 (pack unit unit))))
+      (pack cold (fun p => second (second p))))
+
+-- The shortcut is specific to the full domain. It needs a retained cold
+-- continuation and the following implication for every weather.
+def covers : Plan -> Bool := fun a => payment a (pair false false)
+def CoversAll : Plan -> Type 0 :=
+  fun a => Holds (covers a) -> (w : Weather) -> Holds (payment a w)
+def uniform : (a : Plan) -> CoversAll a :=
+  fun a => boolElim (fun c => CoversAll (plan c (arrangeD a) (relayX a)))
+    (boolElim (fun d => CoversAll (plan false d (relayX a)))
+      (fun e w => absurd (Holds (payment (plan false false (relayX a)) w)) e)
+      (boolElim (fun x => CoversAll (plan false true x))
+        (fun e w => absurd (Holds (payment secureD w)) e)
+        (fun ok w => unit) (relayX a)) (arrangeD a))
+    (boolElim (fun x => CoversAll (plan true (arrangeD a) x))
+      (fun e w => absurd (Holds (payment (plan true (arrangeD a) false) w)) e)
+      (fun ok w => unit) (relayX a)) (keepC a)
+def suffices : (a : Plan) -> Holds (covers a) ->
+  Repair Plan (Possible anyWorld) (Paid (nil Fact)) a :=
+  fun a ok => pair cold (fun u =>
+    first (paymentMeaning (nil Fact) a u) (uniform a ok (first u)))
+def necessary : (a : Plan) -> Repair Plan (Possible anyWorld) (Paid (nil Fact)) a ->
+  Holds (covers a) :=
+  fun a repair => second (paymentMeaning (nil Fact) a cold) (second repair cold)
+def miss : (a : Plan) -> Not (Holds (covers a)) ->
+  May (Possible anyWorld) (Fails (Possible anyWorld) (Paid (nil Fact) a)) :=
+  fun a n => pack cold (fun p => n (second (paymentMeaning (nil Fact) a cold) p))
+
+-- N570-610. Inclusion concerns commitments. There is no cost order.
+def Included : Plan -> Plan -> Type 0 :=
+  fun a b => Prod (Holds (keepC a) -> Holds (keepC b))
+    (Prod (Holds (arrangeD a) -> Holds (arrangeD b)) (Holds (relayX a) -> Holds (relayX b)))
+def Smaller : Plan -> Plan -> Type 0 := fun a b => Prod (Included a b) (Not (Included b a))
+def Basis : Plan -> Type 0 := fun a => Either (Included secureCX a) (Included secureDX a)
+def basis : (a : Plan) -> Holds (covers a) -> Basis a :=
+  fun a => boolElim (fun c => Holds (covers (plan c (arrangeD a) (relayX a))) ->
+    Basis (plan c (arrangeD a) (relayX a)))
+    (boolElim (fun d => Holds (covers (plan false d (relayX a))) ->
+        Basis (plan false d (relayX a)))
+      (fun e => absurd (Basis (plan false false (relayX a))) e)
+      (boolElim (fun x => Holds (covers (plan false true x)) -> Basis (plan false true x))
+        (fun e => absurd (Basis secureD) e)
+        (fun ok => right (Included secureCX secureDX) (Included secureDX secureDX)
+          (pair (fun e => e) (pair (fun p => p) (fun p => p)))) (relayX a)) (arrangeD a))
+    (boolElim (fun x => Holds (covers (plan true (arrangeD a) x)) -> Basis (plan true (arrangeD a) x))
+      (fun e => absurd (Basis (plan true (arrangeD a) false)) e)
+      (fun ok => left (Included secureCX (plan true (arrangeD a) true))
+        (Included secureDX (plan true (arrangeD a) true))
+        (pair (fun p => p) (pair (fun e => absurd (Holds (arrangeD a)) e) (fun p => p))))
+      (relayX a)) (keepC a)
+def complete : (a : Plan) -> Repair Plan (Possible anyWorld) (Paid (nil Fact)) a -> Basis a :=
+  fun a r => basis a (necessary a r)
+def dropCX : (a : Plan) -> Smaller a secureCX -> Not (Holds (covers a)) :=
+  fun a sub ok => eitherFold (Included secureCX a) (Included secureDX a) Empty
+    (second sub)
+    (fun d => first (second (first sub)) (first (second d) unit)) (basis a ok)
+def dropDX : (a : Plan) -> Smaller a secureDX -> Not (Holds (covers a)) :=
+  fun a sub ok => eitherFold (Included secureCX a) (Included secureDX a) Empty
+    (fun c => first (first sub) (first c unit)) (second sub) (basis a ok)
+def minimalRepairs : Prod (Minimal Plan (Possible anyWorld) Smaller (Paid (nil Fact)) secureCX)
+  (Minimal Plan (Possible anyWorld) Smaller (Paid (nil Fact)) secureDX) :=
+  pair (pair (suffices secureCX unit) (fun a sub => miss a (dropCX a sub)))
+       (pair (suffices secureDX unit) (fun a sub => miss a (dropDX a sub)))

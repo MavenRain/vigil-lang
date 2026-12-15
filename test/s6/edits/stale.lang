@@ -1,0 +1,1 @@
+def dOff : Fact := fun w => first w

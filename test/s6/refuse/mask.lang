@@ -1,0 +1,2 @@
+def forgotClaim : Path Table (classOf evidenceObserver (evAdd dOn evNone))
+  (classOf evidenceObserver evNone) := refl

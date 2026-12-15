@@ -1,0 +1,3 @@
+def staleReason : (k l f : Fact) -> (p : Path Fact k l) ->
+  PathP (fun i => Report (at p i) f) (report k f) (report l f) :=
+  fun k l f p i => report k f

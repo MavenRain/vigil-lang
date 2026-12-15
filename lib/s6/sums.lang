@@ -1,0 +1,46 @@
+-- The closed alternatives use one Boolean tag and its indexed payload.
+-- Only the observations proved in windows.lang have a class operation.
+def Not : Type 0 -> Type 0 := fun A => A -> Empty
+def Side : Type 0 -> Type 0 -> Bool -> Type 0 :=
+  fun A B b => boolElim (fun t => Type 0) A B b
+def Either : Type 0 -> Type 0 -> Type 0 :=
+  fun A B => Sigma (b : Bool) (Side A B b)
+def left : (A B : Type 0) -> A -> Either A B := fun A B x => pack false x
+def right : (A B : Type 0) -> B -> Either A B := fun A B y => pack true y
+def eitherCase : (A B : Type 0) -> (P : Either A B -> Type 0) ->
+  ((x : A) -> P (left A B x)) -> ((y : B) -> P (right A B y)) ->
+  (e : Either A B) -> P e :=
+  fun A B P l r e =>
+    boolElim (fun t => (v : Side A B t) -> P (pack t v)) l r (first e) (second e)
+def eitherFold : (A B C : Type 0) -> (A -> C) -> (B -> C) -> Either A B -> C :=
+  fun A B C => eitherCase A B (fun e => C)
+
+-- P473-487. A negative answer must defeat any proposed witness.
+def Dec : Type 0 -> Type 0 := fun A => Either (Not A) A
+def no : (A : Type 0) -> Not A -> Dec A := fun A => left (Not A) A
+def yes : (A : Type 0) -> A -> Dec A := fun A => right (Not A) A
+def decideCase : (A C : Type 0) -> (Not A -> C) -> (A -> C) -> Dec A -> C :=
+  fun A C => eitherFold (Not A) A C
+def decHolds : (b : Bool) -> Dec (Holds b) :=
+  fun b => boolElim (fun x => Dec (Holds x)) (no Empty (fun u => u)) (yes Unit unit) b
+def decNot : (A : Type 0) -> Dec A -> Dec (Not A) :=
+  fun A => decideCase A (Dec (Not A)) (yes (Not A)) (fun x => no (Not A) (fun f => f x))
+def choose : (A : Type 0) -> Dec A -> Not (Not A) -> A :=
+  fun A => decideCase A (Not (Not A) -> A) (fun f nn => absurd A (nn f)) (fun x nn => x)
+def decAlong : (A B : Type 0) -> (A -> B) -> (B -> A) -> Dec A -> Dec B :=
+  fun A B f g => decideCase A (Dec B) (fun n => no B (fun y => n (g y))) (fun x => yes B (f x))
+
+-- P606-608. Both supplied predicates refer to this slot. S7 supplies the model.
+def Gap : (Nat -> Type 0) -> (Nat -> Type 0) -> Nat -> Type 0 :=
+  fun ready low s => Either (Not (ready s)) (low s)
+def unready : (R L : Nat -> Type 0) -> (s : Nat) -> Not (R s) -> Gap R L s :=
+  fun R L s => left (Not (R s)) (L s)
+def lowGap : (R L : Nat -> Type 0) -> (s : Nat) -> L s -> Gap R L s :=
+  fun R L s => right (Not (R s)) (L s)
+
+-- N237-239. A snapshot still contains its whole list.
+def Event : Type 0 := Either (List Fact) Bool
+def snapshot : List Fact -> Event := left (List Fact) Bool
+def certified : Bool -> Event := right (List Fact) Bool
+def eventCase : (P : Event -> Type 0) -> ((h : List Fact) -> P (snapshot h)) ->
+  ((x : Bool) -> P (certified x)) -> (e : Event) -> P e := eitherCase (List Fact) Bool

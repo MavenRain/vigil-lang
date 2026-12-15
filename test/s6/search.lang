@@ -1,0 +1,38 @@
+-- Exhaustive decisions include the fiber. Search in order 00, 01, 10, 11.
+def proof_boolSearch : Path (Dec (May Bool Holds))
+  (searchBool Holds decHolds) (yes (May Bool Holds) (pack true unit)) := refl
+def proof_firstHit : Path (Dec (May Bool (fun b => Unit)))
+  (searchBool (fun b => Unit) (fun b => yes Unit unit))
+  (yes (May Bool (fun b => Unit)) (pack false unit)) := refl
+def proof_searchEmpty : Path Bool
+  (first (searchHolds false (fun u => Unit) (fun u => yes Unit unit))) false := refl
+def proof_worlds : Path (Dec (May (Possible anyWorld) (Goal anyWorld dOn)))
+  (worlds anyWorld (Goal anyWorld dOn) (fun u => decHolds (dOn (first u))))
+  (yes (May (Possible anyWorld) (Goal anyWorld dOn))
+    (pack (pack (pair true false) unit) unit)) := refl
+def proof_reasons : (U : Type 0) -> (g : U -> Type 0) ->
+  (hit : May U g) -> (miss : May U (Fails U g)) ->
+  Path (Prod (May U g) (May U (Fails U g)))
+    (second (contingent U g hit miss)) (pair hit miss) := fun U g hit miss => refl
+def proof_headlines : (U : Type 0) -> (g : U -> Type 0) ->
+  Path (Prod (Not U -> Answer) (Prod (Must U g -> Answer)
+    (Prod (Must U (Fails U g) -> Answer) (May U g -> May U (Fails U g) -> Answer))))
+    (pair (fun empty => answer U g (inconsistent U g empty))
+    (pair (fun all => answer U g (guaranteed U g all))
+    (pair (fun never => answer U g (ruledOut U g never))
+          (fun hit miss => answer U g (contingent U g hit miss)))))
+    (pair (fun empty => conflict) (pair (fun all => certain)
+      (pair (fun never => impossible) (fun hit miss => mixed)))) := fun U g => refl
+-- Exercise all four computed reasons without providing any verdict to the test.
+def noContinuation : Not (Possible (conjunction dOn dOff)) :=
+  second (report (conjunction dOn dOff) (payment secureCX))
+def everyonePaid : Must (Possible anyWorld) (Goal anyWorld (payment secureCX)) :=
+  second (report anyWorld (payment secureCX))
+def nobodyPaid : Must (Possible xLate) (Fails (Possible xLate) (Goal xLate (payment secureC))) :=
+  second (report xLate (payment secureC))
+def mixedReasons : Prod (May (Possible anyWorld) (Goal anyWorld (payment idle)))
+  (May (Possible anyWorld) (Fails (Possible anyWorld) (Goal anyWorld (payment idle)))) :=
+  second (report anyWorld (payment idle))
+def proof_witnesses : Path (Prod Weather Weather)
+  (pair (first (first (first mixedReasons))) (first (first (second mixedReasons))))
+  (pair (pair true true) (pair false false)) := refl

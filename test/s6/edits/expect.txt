@@ -1,0 +1,15 @@
+assume-payment.lang TYPE_MISMATCH paymentMeaning
+bound.lang SAFETY_WIDTH exposure
+fake-report.lang PATH_REFL contract_dry
+late.lang TEST_FALSE test_impossible42
+no-d.lang TYPE_MISMATCH obstructions
+no-refusal.lang CONVERSION requestBranch
+no-retry.lang PATH_REFL meaning
+omit-last.lang TYPE_MISMATCH weatherHit
+on-time.lang TYPE_MISMATCH stays
+short.lang PATH_REFL contract_due
+stale.lang CONVERSION verdictTags
+swap.lang TYPE_MISMATCH uniform
+true-head.lang PATH_REFL contract_atSlot
+universal.lang TYPE_INFER refine
+wrong-word.lang PATH_REFL proof_words

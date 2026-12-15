@@ -1,0 +1,3 @@
+def headMatters : Evidence -> Fact :=
+  fun e => evInd (fun t => Fact) anyWorld (fun a s ih => a)
+    (fun a b s ih => refl) (fun a s ih => refl) e

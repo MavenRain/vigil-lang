@@ -5,6 +5,7 @@ S1 records the decisions of 2026-12-14. S2 implements the
 S3 uses both in the [checked codebase](docs/STORE.md).
 S4 checks [finite observations](docs/FINITE.md) as guest definitions.
 S5 checks [logs, chains and receipt transport](docs/LEDGER.md).
+S6 checks [questions, forecasts and the slot 42 model](docs/FORECAST.md).
 [Status](docs/STATUS.md) lists what runs. The
 [decision record](docs/PLAN.md#12-questions-for-s1) numbers the rulings
 Q1 to Q14. R1 to R9 are the fixed requirements in the same plan.
@@ -149,8 +150,12 @@ enumerations with dependent cases. These definitions live in the
 the kernel. S5 uses dependent pairs and functions for the indicated
 records. A constructor supplies all fields in order. Projecting a
 field computes its value. Rebuilding the record from its fields gives
-the original record. The remaining closed data in the table enter in
-their [assigned slices](docs/PLAN.md#3-minimum-base-types-and-operations-r4).
+the original record. S6 derives [closed sums](lib/s6/sums.lang)
+from a Boolean and an indexed payload. It derives
+[verdicts](lib/s6/search.lang) from an answer and its reason.
+The sole additional higher inductive type is `Evidence` for the
+four-world facts. Its [eliminator](docs/KERNEL.md#evidence) requires
+both path branches. No general family declaration is available.
 
 ### Two kinds of dimension
 
@@ -281,6 +286,23 @@ classes. A one-bit code suffices because nonemptiness after append is
 disjunction. This derivation licenses only the fixed observation and
 its proved actions. The log and receipt records below remain proof
 structure. A height with evidence still has no uniform finite bound.
+
+### Forecast observations in S6
+
+The [eleven windows](docs/FORECAST.md#fixed-observations) bind each
+question to a source domain. A fixed value can show its tag, with
+two bits for a verdict and one for either side of a sum. This gives
+no operation to recover an arbitrary payload. A snapshot event keeps
+the four-bit constraint. A certificate event keeps a Boolean. Their
+tagged code uses five bits. A run retains a three-bit plan and a
+two-bit weather pair for log queries above one checkpoint.
+
+The two outlooks fix the same four weather pairs. The request model
+also admits both replies for each pair. In both models a history
+requires four bits to answer membership. A list of arbitrary length
+or a value of `Evidence` has this same finite meaning. Each action
+of adding facts must preserve agreement under the chosen observation.
+These bounds say nothing about storage for a full history or proof.
 
 ## 5. Core types
 
@@ -427,6 +449,29 @@ unrealizable examples. A sample cannot prove coverage. Preserve the
 plan, deadline, validator set and model across refinement. If one
 changes, ask a new question (P393-401, P448-457). Choosing a different
 plan after learning each u does not exhibit a repair.
+
+### Checked forecast interface in S6
+
+The guest spells the question `ForecastQ` and the execution field
+`runNow`. The outlook includes a distinguished plan for waiting.
+The signature `Search` packages its domain with exhaustive search at
+level one. At a fixed domain, `classify` takes that search function
+directly. Its negative case needs a function to `Empty`. The
+[client](test/s6/client.lang) checks that either unfinished decision
+leaves the result incomplete. Only two completed decisions produce a
+verdict. It also pairs growth and payment before looking for a witness.
+
+For the [example](docs/FORECAST.md), fix the checkpoint, epoch,
+one valid proposal opportunity, eligible payment x and client.
+Slot 41 is time zero. The early client receives a certificate at
+one and the late client at two. The first payment question has
+delay one. A and B are available. The third vote and timely data
+can each be secured or supplied by the continuation. The empty log
+has no index. A certified empty block has a false bit at index zero.
+The guest proves both directions between these Boolean questions
+and the ledger predicates, including the bounded receipt index.
+The scalar entry returns a number from zero through three. The full
+report and its dependent paths remain checked terms.
 
 ### Finite observations and service
 
@@ -581,9 +626,9 @@ remain open.
 | Item | Evidence still required |
 |---|---|
 | O1. Kernel | S2 checks the rules above and bounds each scalar entry. A formal metatheory and a machine-checked proof of the C implementation remain open. Extend the same checks before admitting each later former or entry shape. |
-| O2. Finite formers | S4 checks the cell and dual interface, four worlds and twisted finite monoids. S5 adds the one-bit confirmation window. Each new window still needs its own derivation, bound and laws. |
+| O2. Finite formers | S4 checks the cell and dual interface, four worlds and twisted finite monoids. S5 adds confirmation. S6 adds fixed observations of sums, runs, outlooks and evidence. Each new window still needs its own derivation, bound and laws. |
 | O3. Protocol | Fix the voting and fault model, prove uniqueness, service and coverage, select the SLH-DSA parameters and check recovery authorization, old-authority retirement and handoff together. |
-| O4. Store | S3 checks reuse, atomic updates and snapshot freshness. S4 and S5 replay guest definitions with the existing record. Extend it for any new kernel rule. Select concrete hashes only with Q10 measurements. |
+| O4. Store | S3 checks reuse, atomic updates and snapshot freshness. S4 through S6 replay guest definitions. S6 appends the Evidence term tags. Each new rule still needs a checked record. Select concrete hashes only with Q10 measurements. |
 | O5. Targets | Pin encodings and import contracts. Prove erasure and target resource bounds, including gas. Demonstrate both proof systems with the same relation. |
 | O6. Agent adoption | Supply S13 canonical formatting, structured JSON diagnostics with counts and fix hints, `SKILL.md` with graded examples, TinyCC MCP server and Python/Rust token comparison. Deliver S14 discovery, funding files, x402 pricing (provisional per Q14) and traffic measurements. |
 
@@ -592,9 +637,10 @@ remain open.
 S1 on 2026-12-14 records the specification and probes. S2 supplies
 the kernel and totality checks. S3 covers the checked store. S4 covers
 finite formers. S5 checks conditional ledger and receipt laws.
+S6 checks conditional forecasts and repairs for slot 42.
 Work on the chain is parameterized by n and k from the outset.
-S6 through S8 cover forecasts, service, recovery, timed diagnosis
-and protocol implementation. S9 through S12
+S7 covers service, recovery and timed diagnosis. S8 implements the
+protocol. S9 through S12
 cover Wasm, STARK with FRI, EVM verification and Ligero in that order.
 
 S13 supplies the canonical printer, structured diagnostics, agent

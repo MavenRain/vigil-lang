@@ -128,8 +128,11 @@ Equality now gives equality after every tail. The empty tail proves
 the reverse direction. Adding the same prefix preserves this relation
 too. [Exchange and retry](../lib/s4/evidence.lang) preserve the answer
 and its code. These paths leave the history intact. They grant no
-equality of ledgers or validator sets. The full `Evidence` type and
-the slot 42 forecast belong to S6.
+equality of ledgers or validator sets. S6 checks the [Evidence
+type](KERNEL.md#evidence) and separate [forecast windows](FORECAST.md#fixed-observations).
+The request window keeps both replies possible for each retained
+world. It needs the same four bits as the window for secured plans.
+This relies on the stated response model.
 
 **Two-sided contexts.** For a finite monoid `M`, a [twisted pair](../lib/s4/twist.lang)
 `(a,b)` acts on `x` by `a*x*b`. Products use `(a*c,d*b)`. A second

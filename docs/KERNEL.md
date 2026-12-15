@@ -1,4 +1,4 @@
-# The S2 proof kernel
+# The Vigil proof kernel
 
 Check a file with `build/langc check FILE`. A file contains ordered
 definitions. For example, this path follows a dependent function as
@@ -32,7 +32,7 @@ def follow : (A : Type 0) -> (B : A -> Type 0) -> (f : (x : A) -> B x) ->
 - The [elaborator](../src/kernel/check.c) checks every definition
   before extending the context. Builtins have fixed arity. There is
   no arbitrary axiom, user rewrite, recursive binding, forward lookup
-  or data declaration. The [planned closed data](PLAN.md#3-minimum-base-types-and-operations-r4)
+   or data declaration. The [closed data](PLAN.md#3-minimum-base-types-and-operations-r4)
   do not license new surface type formers.
 
 Each binder has a fresh identity. [Substitution](../src/kernel/term.c)
@@ -165,6 +165,47 @@ path between any two elements of B. It uses f on points, prop on
 squash paths, and maps the cap and every side of a formal box.
 Transport handles the same constructors. The rule is local to
 truncation. No other type gains proof irrelevance.
+
+## Evidence
+
+S6 adds one closed [higher inductive type](../src/kernel/evidence.c)
+at level zero (N190-201). Its fact argument is exactly a function
+from a pair of Booleans to a Boolean. The guest calls this type
+`Fact`. The kernel builds the type directly. Renaming a definition
+cannot change it.
+
+| Term | Type or endpoints |
+|---|---|
+| `Evidence` | `Type 0` |
+| `evNone` | `Evidence` |
+| `evAdd a s` | `Evidence`, given a fact a and evidence s |
+| `evSwap a b s` | Path from `evAdd a (evAdd b s)` to `evAdd b (evAdd a s)` |
+| `evRetry a s` | Path from `evAdd a (evAdd a s)` to `evAdd a s` |
+
+Write `evInd P z f exchange retry s` for elimination at s. The
+motive P maps evidence to small types. Give z at `evNone`. Given
+a, t and an induction hypothesis h in `P t`, the step `f a t h`
+lives in `P (evAdd a t)`. Each path branch takes the same facts as
+its constructor, t and h. Along the constructor path p it must give
+a dependent path in `fun i => P (at p i)`.
+
+For exchange the endpoints are `f a (evAdd b t) (f b t h)` and
+`f b (evAdd a t) (f a t h)`. For retry use the first endpoint with
+b equal to a, then `f a t h`. The checker instantiates these
+endpoints before checking the branches. In an open dimension the
+eliminator applies the selected branch to the recursive result on t
+and evaluates its path there. At either end this agrees with the
+point computation. These paths use the equality interval.
+
+Constant transport preserves evidence. For a formal box, let F
+be the filler obtained by varying its destination. Apply induction
+to the cap and each point of every wall. Transport each result
+along `fun i => P (F i)` from its own coordinate to the destination.
+Compose in that destination fiber with the original faces. On a
+live face F agrees with the wall. The [guest](../test/s6/client.lang)
+checks this equation for a varying motive. The
+[other laws](../test/s6/evidence.lang) check paths in free dimensions.
+The eliminator supplies no equality between arbitrary evidence values.
 
 ## Checking limits
 

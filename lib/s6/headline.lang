@@ -1,0 +1,89 @@
+-- Read the two headline bits without erasing the reason in report.
+-- The first bit means a miss exists. The second means a hit exists.
+def anyWeather : Fact -> Bool :=
+  fun f => boolOr (boolOr (f (pair false false)) (f (pair false true)))
+    (boolOr (f (pair true false)) (f (pair true true)))
+def complement : Fact -> Fact := fun f w => neg (f w)
+def found : Fact -> Fact -> Bool := fun k f => anyWeather (conjunction k f)
+def fastAnswer : Fact -> Fact -> Answer :=
+  fun k f => pair (pair (found k (complement f)) (found k f)) unit
+def onLeft : (a b : Bool) -> Holds a -> Holds (boolOr a b) :=
+  fun a b => boolElim (fun x => Holds x -> Holds (boolOr x b))
+    (fun e => absurd (Holds b) e) (fun p => unit) a
+def onRight : (a b : Bool) -> Holds b -> Holds (boolOr a b) :=
+  fun a b => boolElim (fun x => Holds b -> Holds (boolOr x b))
+    (fun p => p) (fun p => unit) a
+def weatherHit : (f : Fact) -> (w : Weather) -> Holds (f w) -> Holds (anyWeather f) :=
+  fun f => fourCases (fun w => Holds (f w) -> Holds (anyWeather f))
+    (fun p => onLeft (boolOr (f (pair false false)) (f (pair false true)))
+      (boolOr (f (pair true false)) (f (pair true true)))
+      (onLeft (f (pair false false)) (f (pair false true)) p))
+    (fun p => onLeft (boolOr (f (pair false false)) (f (pair false true)))
+      (boolOr (f (pair true false)) (f (pair true true)))
+      (onRight (f (pair false false)) (f (pair false true)) p))
+    (fun p => onRight (boolOr (f (pair false false)) (f (pair false true)))
+      (boolOr (f (pair true false)) (f (pair true true)))
+      (onLeft (f (pair true false)) (f (pair true true)) p))
+    (fun p => onRight (boolOr (f (pair false false)) (f (pair false true)))
+      (boolOr (f (pair true false)) (f (pair true true)))
+      (onRight (f (pair true false)) (f (pair true true)) p))
+def together : (a b : Bool) -> Holds a -> Holds b -> Holds (boolAnd a b) :=
+  fun a b => boolElim (fun x => Holds x -> Holds b -> Holds (boolAnd x b))
+    (fun e p => e) (fun p q => q) a
+def apartBits : (a b : Bool) -> (Holds a -> Not (Holds b)) -> Path Bool (boolAnd a b) false :=
+  fun a b => boolElim (fun x => (Holds x -> Not (Holds b)) -> Path Bool (boolAnd x b) false)
+    (fun n => refl)
+    (boolElim (fun y => (Unit -> Not (Holds y)) -> Path Bool y false)
+      (fun n => refl) (fun n => absurd (Path Bool true false) (n unit unit)) b) a
+def negative : (b : Bool) -> Not (Holds b) -> Holds (neg b) :=
+  fun b => boolElim (fun x => Not (Holds x) -> Holds (neg x))
+    (fun f => unit) (fun f => f unit) b
+def positive : (b : Bool) -> Holds b -> Not (Holds (neg b)) :=
+  fun b => boolElim (fun x => Holds x -> Not (Holds (neg x)))
+    (fun e u => e) (fun u e => e) b
+def foundHere : (k f : Fact) -> (u : Possible k) -> Goal k f u -> Path Bool (found k f) true :=
+  fun k f u p => isTruePath (found k f) (weatherHit (conjunction k f) (first u)
+    (together (k (first u)) (f (first u)) (second u) p))
+def foundNowhere : (k f : Fact) -> ((u : Possible k) -> Not (Goal k f u)) ->
+  Path Bool (found k f) false :=
+  fun k f noHit i => anyWeather (fun w => at
+    (apartBits (k w) (f w) (fun p => noHit (pack w p))) i)
+def missingHere : (k f : Fact) -> (u : Possible k) -> Not (Goal k f u) ->
+  Path Bool (found k (complement f)) true :=
+  fun k f u n => foundHere k (complement f) u (negative (f (first u)) n)
+
+-- An arbitrary verdict supplies all the premises. No shortcut depends
+-- on the order in which search visited the four worlds.
+def headlineAlong : (k f : Fact) -> (P : Possible k -> Type 0) ->
+  ((u : Possible k) -> BothWays (Goal k f u) (P u)) -> (v : Verdict (Possible k) P) ->
+  Path Answer (fastAnswer k f) (answer (Possible k) P v) :=
+  fun k f P eq => verdictCase (Possible k) P
+    (fun v => Path Answer (fastAnswer k f) (answer (Possible k) P v))
+    (fun empty i => pair (pair
+      (at (foundNowhere k (complement f) (fun u p => empty u)) i)
+      (at (foundNowhere k f (fun u p => empty u)) i)) unit)
+    (fun all i => pair (pair
+      (at (foundNowhere k (complement f)
+        (fun u => positive (f (first u)) (second (eq u) (second all u)))) i)
+      (at (foundHere k f (first all) (second (eq (first all)) (second all (first all)))) i)) unit)
+    (fun never i => pair (pair
+      (at (missingHere k f (first never)
+        (fun g => second never (first never) (first (eq (first never)) g))) i)
+      (at (foundNowhere k f (fun u g => second never u (first (eq u) g))) i)) unit)
+    (fun hit missHere i => pair (pair
+      (at (missingHere k f (first missHere)
+        (fun g => second missHere (first (eq (first missHere)) g))) i)
+      (at (foundHere k f (first hit) (second (eq (first hit)) (second hit))) i)) unit)
+def headlineCorrect : (k f : Fact) -> (v : Report k f) ->
+  Path Answer (fastAnswer k f) (answer (Possible k) (Goal k f) v) :=
+  fun k f => headlineAlong k f (Goal k f) (fun u => pair (fun p => p) (fun p => p))
+def paymentHeadline : (h : List Fact) -> (a : Plan) ->
+  Path Answer (fastAnswer (know h) (payment a))
+    (answer (Possible (know h)) (Paid h a) (paymentVerdict h a)) :=
+  fun h a => headlineAlong (know h) (payment a) (Paid h a)
+    (paymentMeaning h a) (paymentVerdict h a)
+def growthHeadline : (h : List Fact) -> (a : Plan) ->
+  Path Answer (fastAnswer (know h) (votes a))
+    (answer (Possible (know h)) (Grown h a) (growthVerdict h a)) :=
+  fun h a => headlineAlong (know h) (votes a) (Grown h a)
+    (voteMeaning h a) (growthVerdict h a)

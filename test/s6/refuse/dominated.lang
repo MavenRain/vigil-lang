@@ -1,0 +1,2 @@
+def redundant : Smaller secureCDX secureCX :=
+  pair (pair (fun p => p) (pair (fun p => p) (fun p => p))) (fun q => unit)

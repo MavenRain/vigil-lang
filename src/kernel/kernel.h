@@ -28,7 +28,9 @@ enum {
   BOOL_ELIM, NAT_REC, SUC, ADD, MUL, SUB, LE, LT, EQN,
   DP, POS, NEG, MEET, JOIN, IS0, IS1, AND, OR, SIDE,
   PATH, PLAM, AT, HCOM, COE,
-  GLUE, GLUED, UNGLUE, TRUNC, INC, SQUASH, TR_REC, PARTIAL, GLOBAL, FOLD_APP
+  GLUE, GLUED, UNGLUE, TRUNC, INC, SQUASH, TR_REC, PARTIAL, GLOBAL, FOLD_APP,
+  /* Append after the S3 wire tags. The constants are not atom indices. */
+  EV_TYPE, EV_NONE, EV_ADD, EV_SWAP, EV_RETRY, EV_IND
 };
 typedef struct Node *V;
 struct Node {
@@ -104,6 +106,7 @@ V at(K *k, V p, V i, V type);
 V inverse(K *k, V p, V type);
 V cube_step(K *k, V v);
 V trunc_box(K *k, V action, V target, V box);
+V evidence_step(K *k, V term);
 V universe_box(K *k, V r, V s, V cap, V walls);
 V throughout(K *k, V i, V phi);
 V fiber_type(K *k, V a, V b, V f, V y);

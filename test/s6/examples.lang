@@ -1,0 +1,8 @@
+-- These closed entries compute through the dependent search.
+def forecastIdle : Nat := answerWord (second (monitor idle (nil Fact)))
+def forecastCX : Nat := answerWord (second (monitor secureCX (nil Fact)))
+def forecastConflict : Nat :=
+  answerWord (first (headline (meaning (evAdd dOn (evAdd dOff evNone))) secureCX))
+def forecastLate : Nat := answerWord (second (clientReport late 1 anyWorld secureCX))
+-- Exercise a bound that a bad edit can break while keeping the test at one.
+def exposure : Nat -> Nat := fun n => natMul n n

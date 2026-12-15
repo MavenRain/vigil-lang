@@ -1,0 +1,79 @@
+-- N216-336. One opportunity above a fixed checkpoint. The locking
+-- rule admits at most one certified candidate in each such execution.
+def SlotRun : Type 0 :=
+  Sigma (h : List Fact) (Prod Plan (Possible (know h)))
+def execute : (h : List Fact) -> Plan -> Possible (know h) -> SlotRun :=
+  fun h a u => pack h (pair a u)
+def facts : SlotRun -> List Fact := fun r => first r
+def action42 : SlotRun -> Plan := fun r => first (second r)
+def actual : (r : SlotRun) -> Possible (know (facts r)) := fun r => second (second r)
+def latency : Client -> Nat := clientCase (fun c => Nat) 0 1
+def received : Client -> Nat -> Bool := fun c t => natLe (suc (latency c)) t
+def stays : (c : Client) -> (t s : Nat) -> le t s ->
+  Holds (received c t) -> Holds (received c s) :=
+  fun c t s ts p => transLe (suc (latency c)) t s p ts
+def sent : SlotRun -> Bool := fun r => votes (action42 r) (first (actual r))
+def body : SlotRun -> Bool := fun r => dataReady (action42 r) (first (actual r))
+def visible : SlotRun -> Client -> Nat -> Bool := fun r c t => boolAnd (received c t) (sent r)
+def keeps : (a b v : Bool) -> (Holds a -> Holds b) ->
+  Holds (boolAnd a v) -> Holds (boolAnd b v) :=
+  fun a b v => boolElim (fun x => (Holds x -> Holds b) ->
+    Holds (boolAnd x v) -> Holds (boolAnd b v))
+    (fun f e => absurd (Holds (boolAnd b v)) e)
+    (boolElim (fun y => (Unit -> Holds y) -> Holds v -> Holds (boolAnd y v))
+      (fun f p => f unit) (fun f p => p) b) a
+def persists : (r : SlotRun) -> (c : Client) -> (t s : Nat) -> le t s ->
+  Holds (visible r c t) -> Holds (visible r c s) :=
+  fun r c t s ts => keeps (received c t) (received c s) (sent r) (stays c t s ts)
+
+def events : Bool -> Bool -> List Event :=
+  fun x v => boolElim (fun b => List Event) (nil Event)
+    (cons Event (certified x) (nil Event)) v
+def initial : List Fact -> List Event := fun h => cons Event (snapshot h) (nil Event)
+def history42 : SlotRun -> Bool -> List Event :=
+  fun r v => cons Event (snapshot (facts r)) (events (body r) v)
+def view : Seen Event SlotRun Client :=
+  fun r c t => history42 r (visible r c t)
+
+-- No index exists in an absent block. A present false block has index zero.
+def oneBlock : Bool -> Log Bool := fun x => cut Bool 1 (fun k p => x)
+def readCertificate : List Event -> Log Bool :=
+  listInd Event (fun t => Log Bool) (emptyLog Bool)
+    (fun e t ih => eventCase (fun x => Log Bool) (fun h => emptyLog Bool)
+      (fun x => boolElim (fun b => Log Bool) (emptyLog Bool) (oneBlock x)
+        (natEq (length Event t) 0)) e)
+def readLog : Observer Event (Log Bool) :=
+  listInd Event (fun t => Log Bool) (emptyLog Bool)
+    (fun e t ih => eventCase (fun x => Log Bool)
+      (fun h => readCertificate t) (fun x => emptyLog Bool) e)
+def sampleLog : SlotRun -> Bool -> Log Bool := fun r v => readLog (history42 r v)
+def sameBlock : (r : SlotRun) -> (a b : Bool) -> Agree Bool (sampleLog r a) (sampleLog r b) :=
+  fun r a b => boolElim (fun x => Agree Bool (sampleLog r x) (sampleLog r b))
+    (fun k p q => absurd (Path Bool (block Bool (emptyLog Bool) k p)
+      (block Bool (sampleLog r b) k q)) p)
+    (boolElim (fun y => Agree Bool (oneBlock (body r)) (sampleLog r y))
+      (fun k p q => absurd (Path Bool (body r) (block Bool (emptyLog Bool) k q)) q)
+      (fun k p q => refl) b) a
+def heightStep : (r : SlotRun) -> (a b : Bool) -> (Holds a -> Holds b) ->
+  le (height Bool (sampleLog r a)) (height Bool (sampleLog r b)) :=
+  fun r a b => boolElim (fun x => (Holds x -> Holds b) ->
+      le (height Bool (sampleLog r x)) (height Bool (sampleLog r b)))
+    (fun f => unit)
+    (boolElim (fun y => (Unit -> Holds y) -> le 1 (height Bool (sampleLog r y)))
+      (fun f => f unit) (fun f => unit) b) a
+def more : (r : SlotRun) -> (a b : Bool) -> (Holds a -> Holds b) ->
+  Suffix Event (history42 r a) (history42 r b) :=
+  fun r a b => boolElim (fun x => (Holds x -> Holds b) ->
+      Suffix Event (history42 r x) (history42 r b))
+    (fun f => pack (events (body r) b) refl)
+    (boolElim (fun y => (Unit -> Holds y) -> Suffix Event (history42 r true) (history42 r y))
+      (fun f => absurd (Suffix Event (history42 r true) (history42 r false)) (f unit))
+      (fun f => pack (nil Event) refl) b) a
+def slotChain : Chain Event Bool SlotRun Client :=
+  chain Event Bool SlotRun Client readLog view
+    (fun r c t s ts => more r (visible r c t) (visible r c s) (persists r c t s ts))
+    (fun r c t s ts => pair
+      (heightStep r (visible r c t) (visible r c s) (persists r c t s ts))
+      (sameBlock r (visible r c t) (visible r c s)))
+    (fun r c d t s => sameBlock r (visible r c t) (visible r d s))
+def slotLog : SlotRun -> Client -> Nat -> Log Bool := atLog Event Bool SlotRun Client slotChain

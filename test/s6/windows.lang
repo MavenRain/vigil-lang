@@ -1,0 +1,26 @@
+-- The source can have more inhabitants than the fixed window sees.
+def proof_bounds : Path (Prod Table (Prod Nat (Prod Nat (Prod Nat Nat))))
+  (pair (pair (natEq (bound eitherTags) 2) (pair (natEq (bound decTags) 2)
+    (pair (natEq (bound gapTags) 2) (natEq (bound verdictTags) 4))))
+    (pair (bound eventObserver) (pair (bound evidenceObserver)
+      (pair (bound outlookObserver) (bound planObserver)))))
+  (pair (pair true (pair true (pair true true))) (pair 32 (pair 16 (pair 16 8)))) := refl
+def proof_eventCodes : (h : List Fact) -> (b : Bool) ->
+  Path (Prod EventCode EventCode)
+    (pair (classOf eventObserver (snapshot h)) (classOf eventObserver (certified b)))
+    (pair (left Table Bool (encode (know h))) (right Table Bool b)) := fun h b => refl
+def proof_directCode : (s : Evidence) -> (a : Fact) ->
+  Path Table (classOf evidenceObserver (evAdd a s))
+    (encode (conjunction a (meaning s))) := fun s a => refl
+def proof_forecastClass : (a : Plan) -> (h : List Fact) ->
+  Path Readout (headline (decode (classOf outlookObserver h)) a) (monitor a h) :=
+  forecastClass
+def proof_allTails : (h k : List Fact) -> SameFuture h k -> (a : Plan) -> (t : List Fact) ->
+  Path Readout (monitor a (append Fact h t)) (monitor a (append Fact k t)) :=
+  fun h k p a t i => headline (at (p t) i) a
+def proof_eventLost : Path EventCode
+  (classOf eventObserver (snapshot (nil Fact)))
+  (classOf eventObserver (snapshot (cons Fact anyWorld (nil Fact)))) := refl
+def proof_update : (s : Evidence) -> (a : Fact) ->
+  Path Table (addCode a (classOf evidenceObserver s))
+    (classOf evidenceObserver (evAdd a s)) := updateEvidence

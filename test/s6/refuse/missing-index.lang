@@ -1,0 +1,1 @@
+def wrongIndex : Verdict Bool Holds := guaranteed Bool (fun v => Unit) (pair true (fun u => unit))

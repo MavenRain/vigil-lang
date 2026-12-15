@@ -1,0 +1,40 @@
+-- A bounded scalar implementation of the headline. All 16 possible
+-- masks include both correlated and contradictory reports.
+def proof_scalarMeaning : (k f : Fact) ->
+  Path Answer (fastAnswer k f) (answer (Possible k) (Goal k f) (report k f)) :=
+  fun k f => headlineCorrect k f (report k f)
+def contract_forecast42 : (a b c d keep arrange relay pay : Bool) ->
+  Path Nat (forecast42 a b c d keep arrange relay pay)
+    (answerWord (resultOf (decode (pair a (pair b (pair c d))))
+      (selectedGoal (plan keep arrange relay) pay))) :=
+  fun a b c d keep arrange relay pay =>
+    cong answerWord (proof_scalarMeaning (decode (pair a (pair b (pair c d))))
+      (selectedGoal (plan keep arrange relay) pay))
+def proof_goals : (a : Plan) ->
+  Path (Prod Fact Fact) (pair (selectedGoal a false) (selectedGoal a true))
+    (pair (votes a) (payment a)) := fun a => refl
+def proof_words : Path (Prod Nat (Prod Nat (Prod Nat Nat)))
+  (pair (answerWord conflict) (pair (answerWord certain)
+    (pair (answerWord impossible) (answerWord mixed))))
+  (pair 0 (pair 1 (pair 2 3))) := refl
+def proof_scalarPair : (a b c d : Bool) ->
+  Path (Prod Nat Nat)
+    (pair (forecast42 a b c d false false false false)
+      (forecast42 a b c d false false false true))
+    (pair (answerWord (first (headline (decode (pair a (pair b (pair c d)))) idle)))
+      (answerWord (second (headline (decode (pair a (pair b (pair c d)))) idle)))) :=
+  fun a b c d i => pair (at (contract_forecast42 a b c d false false false false) i)
+    (at (contract_forecast42 a b c d false false false true) i)
+def proof_ledgerForecast : (h : List Fact) -> (keep arrange relay : Bool) ->
+  Path (Prod Nat Nat)
+    (pair (forecast42 (know h (pair false false)) (know h (pair false true))
+        (know h (pair true false)) (know h (pair true true)) keep arrange relay false)
+      (forecast42 (know h (pair false false)) (know h (pair false true))
+        (know h (pair true false)) (know h (pair true true)) keep arrange relay true))
+    (pair (answerWord (answer (Possible (know h)) (Grown h (plan keep arrange relay))
+        (growthVerdict h (plan keep arrange relay))))
+      (answerWord (answer (Possible (know h)) (Paid h (plan keep arrange relay))
+        (paymentVerdict h (plan keep arrange relay))))) :=
+  fun h keep arrange relay i => pair
+    (answerWord (at (growthHeadline h (plan keep arrange relay)) i))
+    (answerWord (at (paymentHeadline h (plan keep arrange relay)) i))

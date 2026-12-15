@@ -198,6 +198,7 @@ V reduce(K *k, V t) {
     case SUC: case ADD: case MUL: case SUB: case LE: case LT: case EQN:
       return arithmetic(k,t);
     case TR_REC: return truncate_elim(k,t);
+    case EV_IND: return evidence_step(k,t);
     case PARTIAL:
       for (V w = X(t,0); w->op == SIDE; w = X(w,2))
         if (wh(k,X(w,0)) == A(TRUTH)) return X(w,1);

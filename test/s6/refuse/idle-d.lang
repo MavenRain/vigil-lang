@@ -1,0 +1,1 @@
+def idleD : Settles Weather Bool (payment idle) dOn := fun u v p => p

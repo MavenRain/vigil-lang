@@ -1,0 +1,2 @@
+def provenance : Path Event (snapshot (nil Fact))
+  (snapshot (cons Fact anyWorld (nil Fact))) := refl

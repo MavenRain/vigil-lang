@@ -1,0 +1,2 @@
+def deferred : Final Bool paidTest (slotLog slotCold late 1) :=
+  receipt Bool paidTest (slotLog slotCold late 2) 0 unit unit

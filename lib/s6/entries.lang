@@ -1,0 +1,13 @@
+-- false asks for growth. true asks for the payment.
+def selectedGoal : Plan -> Bool -> Fact :=
+  fun a pay w => boolIf pay (payment a w) (votes a w)
+def answerWord : Answer -> Nat :=
+  fun a => natAdd (boolIf (first (first a)) 2 0) (boolIf (second (first a)) 1 0)
+def forecast42 : Bool -> Bool -> Bool -> Bool -> Bool -> Bool -> Bool -> Bool -> Nat :=
+  fun a b c d keep arrange relay pay => answerWord (fastAnswer
+    (decode (pair a (pair b (pair c d)))) (selectedGoal (plan keep arrange relay) pay))
+def block42 : Bool -> Bool -> Bool -> Bool -> Bool -> Bool :=
+  fun c d x w z => votes (plan c d x) (pair w z)
+def pays42 : Bool -> Bool -> Bool -> Bool -> Bool -> Bool :=
+  fun c d x w z => payment (plan c d x) (pair w z)
+def nextDeadline : Nat -> Nat := fun n => natAdd n 1

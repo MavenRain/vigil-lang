@@ -1,0 +1,109 @@
+-- A client can join two ledger questions before it searches.
+def jointly : Plan -> ForecastQ Weather (Prod Bool Bool) :=
+  fun a => pairQ Weather Bool Bool (votes a) (payment a)
+def joint42 : Plan -> Fact :=
+  fun a w => boolAnd (first (jointly a w)) (second (jointly a w))
+def splitHolds : (a b : Bool) -> Holds (boolAnd a b) -> Prod (Holds a) (Holds b) :=
+  fun a b => boolElim (fun x => Holds (boolAnd x b) -> Prod (Holds x) (Holds b))
+    (fun e => absurd (Prod Empty (Holds b)) e) (fun p => pair unit p) a
+def jointlyDue : (h : List Fact) -> (a : Plan) -> (u : Possible (know h)) ->
+  BothWays (Holds (joint42 a (first u))) (Prod (Grown h a u) (Paid h a u)) :=
+  fun h a u => pair
+    (fun p => pair
+      (toGrowth h a u (first (splitHolds (votes a (first u)) (payment a (first u)) p)))
+      (toReceipt h a u (second (splitHolds (votes a (first u)) (payment a (first u)) p))))
+    (fun p => together (votes a (first u)) (payment a (first u))
+      (fromGrowth h a u (first p)) (fromReceipt h a u (second p)))
+def jointlyIdle : Possible anyWorld -> Type 0 :=
+  fun u => Prod (Grown (nil Fact) idle u) (Paid (nil Fact) idle u)
+def simultaneous : Verdict (Possible anyWorld) jointlyIdle :=
+  classify (Possible anyWorld) (worlds anyWorld) jointlyIdle
+    (fun u => decAlong (Holds (joint42 idle (first u))) (jointlyIdle u)
+      (first (jointlyDue (nil Fact) idle u)) (second (jointlyDue (nil Fact) idle u))
+      (decHolds (joint42 idle (first u))))
+def simultaneousHit : May (Possible anyWorld) jointlyIdle := first (second simultaneous)
+def simultaneousMiss : May (Possible anyWorld) (Fails (Possible anyWorld) jointlyIdle) :=
+  second (second simultaneous)
+
+-- Preserve the same weather, plan, client and deadline. The proof of
+-- compatibility is pulled back through the S4 law for ordered append.
+def retain : (h t : List Fact) -> Possible (know (append Fact h t)) -> Possible (know h) :=
+  fun h t u => pack (first u) (first (splitHolds (know h (first u)) (know t (first u))
+    (coe (fun i => Holds (at (merge h t) i (first u))) i0 i1 (second u))))
+def narrowPaid : (h t : List Fact) -> (a : Plan) -> Possible (know (append Fact h t)) ->
+  Must (Possible (know h)) (Paid h a) ->
+  Must (Possible (know (append Fact h t))) (Paid (append Fact h t) a) :=
+  fun h t a => refine (Possible (know h)) (Possible (know (append Fact h t)))
+    (Paid h a) (retain h t)
+def forgetPaid : (h t : List Fact) -> (a : Plan) ->
+  May (Possible (know (append Fact h t))) (Paid (append Fact h t) a) ->
+  May (Possible (know h)) (Paid h a) :=
+  fun h t a => forget (Possible (know h)) (Possible (know (append Fact h t)))
+    (Paid h a) (retain h t)
+
+-- Partial searches use the left alternative. Only the right alternative
+-- has an answer. There is no new primitive or executable search oracle.
+def incomplete : (A : Type 0) -> Either Unit A := fun A => left Unit A unit
+def finished : (A : Type 0) -> A -> Either Unit A := fun A => right Unit A
+def finish : (U : Type 0) -> (g : U -> Type 0) -> Decisions U g ->
+  Either Unit (Dec (May U g)) -> Either Unit (Dec (May U (Fails U g))) ->
+  Either Unit (Verdict U g) :=
+  fun U g d hit miss => eitherFold Unit (Dec (May U g)) (Either Unit (Verdict U g))
+    (fun u => incomplete (Verdict U g))
+    (fun h => eitherFold Unit (Dec (May U (Fails U g))) (Either Unit (Verdict U g))
+      (fun u => incomplete (Verdict U g))
+      (fun m => finished (Verdict U g) (classifyBoth U g d h m)) miss) hit
+
+def fillAt : Path Evidence evNone evNone -> (i j : I) -> Evidence :=
+  fun p i j => hcom Evidence i0 j evNone (side (is0 i) (fun k => at p k) end)
+def movingFiber : Path Evidence evNone evNone -> (i j : I) -> Type 0 :=
+  fun p i j => Path Evidence (fillAt p i j) (fillAt p i j)
+-- A checked client added after the three edits. Use the same continuation
+-- for both questions. A payment supplies a bounded ledger index.
+def jointDirections : (h : List Fact) -> (a : Plan) -> (u : Possible (know h)) ->
+  BothWays (Holds (joint42 a (first u))) (Prod (Grown h a u) (Paid h a u)) :=
+  jointlyDue
+def proof_joint42 : (a : Plan) -> (w : Weather) ->
+  Path (Prod Bool Bool) (jointly a w) (pair (votes a w) (payment a w)) := fun a w => refl
+def proof_jointWitness : Path (Prod Weather Nat)
+  (pair (first (first simultaneousHit)) (first (second (second simultaneousHit))))
+  (pair (pair true true) 0) := refl
+def proof_jointMiss : Path Weather (first (first simultaneousMiss)) (pair false false) := refl
+
+-- Appending observations narrows the domain. The choice and the delay stay fixed.
+def proof_narrowPaid : (h t : List Fact) -> (a : Plan) -> (v : Possible (know (append Fact h t))) ->
+  (p : Must (Possible (know h)) (Paid h a)) ->
+  Path (Must (Possible (know (append Fact h t))) (Paid (append Fact h t) a))
+    (narrowPaid h t a v p) (pair v (fun w => second p (retain h t w))) :=
+  fun h t a v p => refl
+def proof_forgetPaid : (h t : List Fact) -> (a : Plan) ->
+  (p : May (Possible (know (append Fact h t))) (Paid (append Fact h t) a)) ->
+  Path (May (Possible (know h)) (Paid h a))
+    (forgetPaid h t a p) (pack (retain h t (first p)) (second p)) :=
+  fun h t a p => refl
+
+-- A missing decision yields incomplete even if the other side has finished.
+def proof_incomplete : (U : Type 0) -> (g : U -> Type 0) -> (d : Decisions U g) ->
+  (h : Dec (May U g)) -> (m : Dec (May U (Fails U g))) ->
+  Path (Prod Bool (Prod Bool Bool))
+    (pair (first (finish U g d (incomplete (Dec (May U g))) (finished (Dec (May U (Fails U g))) m)))
+    (pair (first (finish U g d (finished (Dec (May U g)) h) (incomplete (Dec (May U (Fails U g))))))
+          (first (finish U g d (incomplete (Dec (May U g))) (incomplete (Dec (May U (Fails U g))))))))
+    (pair false (pair false false)) := fun U g d h m => refl
+def proof_finished : (U : Type 0) -> (g : U -> Type 0) -> (d : Decisions U g) ->
+  (h : Dec (May U g)) -> (m : Dec (May U (Fails U g))) ->
+  Path (Either Unit (Verdict U g))
+    (finish U g d (finished (Dec (May U g)) h) (finished (Dec (May U (Fails U g))) m))
+    (finished (Verdict U g) (classifyBoth U g d h m)) := fun U g d h m => refl
+
+-- The motive depends on the point. Both walls and cap must change fibers.
+def proof_movingBox : (p : Path Evidence evNone evNone) -> (i : I) ->
+  Path (movingFiber p i i1) (proof_evInd (fillAt p i i1))
+    (hcom (movingFiber p i i1) i0 i1
+      (coe (movingFiber p i) i0 i1 (proof_evInd evNone))
+      (side (is0 i) (fun j => coe (movingFiber p i) j i1 (proof_evInd (at p j))) end)) :=
+  fun p i => refl
+def proof_retryOpen : (a : Fact) -> (s : Evidence) -> (j : I) ->
+  Path (Path Evidence (at (evRetry a s) j) (at (evRetry a s) j))
+    (proof_evInd (at (evRetry a s) j))
+    (fun i => at (evRetry a (at (proof_evInd s) i)) j) := fun a s j => refl

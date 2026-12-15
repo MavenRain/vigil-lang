@@ -1,0 +1,1 @@
+def payment : Plan -> Fact := fun a w => (fun (b : Bool) => boolAnd b (dataReady a w)) (votes a w)

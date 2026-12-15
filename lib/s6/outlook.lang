@@ -1,0 +1,92 @@
+-- The complete fixed question asks which continuations remain possible.
+-- State is the whole history. The next prefix acts by ordered append.
+def outlookDomain : Domain :=
+  pack (dualSignature Fact Fact) (pack (List Fact)
+    (pack (duplicate Fact Fact know) (pack (fun t h => append Fact h t)
+      (fun t h => residual Fact Fact know h t))))
+def maskWindow : (Q : Type 0) -> (Q -> Weather) -> Window :=
+  fun Q world => pack outlookDomain (pack Q (pack Bool
+    (fun o q => now Fact Fact o (world q))))
+def maskPlan : (Q : Type 0) -> (Q -> Weather) -> Presentation :=
+  fun Q world => pack (maskWindow Q world) (pack Table (pair tableFinite
+    (pair classifyFacts (pair singleton (fun t q => decode t (world q))))))
+def currentMask : (h : List Fact) ->
+  Path Fact (now Fact Fact (after Fact Fact h know)) (know h) :=
+  fun h => readAfter Fact Fact know h
+def restoreMask : (Q : Type 0) -> (world : Q -> Weather) -> Restore (maskPlan Q world) :=
+  fun Q world h i q =>
+    at (trans (currentMask (singleton (classifyFacts h)))
+      (trans (restoreFacts h) (inv (currentMask h)))) i (world q)
+def pullMask : (Q : Type 0) -> (world : Q -> Weather) -> (back : Weather -> Q) ->
+  ((w : Weather) -> Path Weather (world (back w)) w) ->
+  (h k : List Fact) -> Same (maskWindow Q world) h k -> Path Fact (know h) (know k) :=
+  fun Q world back section h k p i w =>
+    hcom Bool i0 i1 (at p i (back w))
+      (side (is0 i) (fun j => at (currentMask h) j (at (section w) j))
+      (side (is1 i) (fun j => at (currentMask k) j (at (section w) j)) end))
+def maskFormer : (Q : Type 0) -> (world : Q -> Weather) -> (back : Weather -> Q) ->
+  ((w : Weather) -> Path Weather (world (back w)) w) -> Former :=
+  fun Q world back section =>
+    pack (maskPlan Q world) (pair reachMasks (pair (restoreMask Q world)
+      (pair (fun h k p => cong encode (pullMask Q world back section h k p))
+      (pair (fun t h k p i q =>
+          at (trans (currentMask (append Fact h t))
+            (trans (extendSame h k (pullMask Q world back section h k p) t)
+              (inv (currentMask (append Fact k t))))) i (world q))
+        (fun h i q => at (trans (currentMask h) (factorFacts h)) i (world q))))))
+
+-- Four continuations. In the second model a request can also be refused.
+-- Both responses remain possible for each retained weather.
+def outlookObserver : Former :=
+  maskFormer Weather (fun w => w) (fun w => w) (fun w => refl)
+def responseObserver : Former :=
+  maskFormer (Prod Weather Bool) (fun q => first q) (fun w => pair w false) (fun w => refl)
+def responseFactors : (h : List Fact) -> (w : Weather) -> (r : Bool) ->
+  Path Bool (askCode responseObserver (classOf responseObserver h) (pair w r)) (know h w) :=
+  fun h w r i => at (lookupAll (know h)) i w
+def outlookFactor : (h : List Fact) -> Path Fact (know h) (decode (classOf outlookObserver h)) :=
+  fun h => inv (lookupAll (know h))
+def forecastClass : (a : Plan) -> (h : List Fact) ->
+  Path Readout (headline (decode (classOf outlookObserver h)) a) (monitor a h) :=
+  fun a h i => headline (at (lookupAll (know h)) i) a
+
+-- On Evidence, adding the next facts is the action. Its realization
+-- answers at every further prefix. Only the four answers are encoded.
+def addFacts : List Fact -> Evidence -> Evidence :=
+  fun t s => listInd Fact (fun h => Evidence) s (fun a h u => evAdd a u) t
+def evidenceMeans : (s : Evidence) -> (t : List Fact) ->
+  Path Fact (meaning (addFacts t s)) (conjunction (know t) (meaning s)) :=
+  fun s => listInd Fact (fun h =>
+      Path Fact (meaning (addFacts h s)) (conjunction (know h) (meaning s)))
+    refl (fun a h ih => trans (cong (conjunction a) ih)
+      (conjunctionAssoc a (know h) (meaning s)))
+def futureMeaning : Evidence -> Observer Fact Fact :=
+  fun s t => conjunction (know t) (meaning s)
+def commuteFacts : (a b c : Fact) ->
+  Path Fact (conjunction a (conjunction b c)) (conjunction b (conjunction a c)) :=
+  fun a b c i w => at (andSwap (a w) (b w) (c w)) i
+def additional : (t : List Fact) -> (s : Evidence) ->
+  Path (Observer Fact Fact) (futureMeaning (addFacts t s)) (after Fact Fact t (futureMeaning s)) :=
+  fun t s i u => at (trans (cong (conjunction (know u)) (evidenceMeans s t))
+    (trans (commuteFacts (know u) (know t) (meaning s))
+      (trans (conjunctionAssoc (know t) (know u) (meaning s))
+        (cong (fun (f : Fact) => conjunction f (meaning s)) (inv (merge t u)))))) i
+def evidenceDomain : Domain :=
+  pack (dualSignature Fact Fact) (pack Evidence (pack futureMeaning (pack addFacts additional)))
+def evidenceWindow : Window :=
+  pack evidenceDomain (pack Weather (pack Bool (now Fact Fact)))
+def evidencePlan : Presentation :=
+  pack evidenceWindow (pack Table (pair tableFinite (pair (fun s => encode (meaning s))
+    (pair (fun t => evAdd (decode t) evNone) decode))))
+def evidenceObserver : Former :=
+  pack evidencePlan (pair reachMasks
+    (pair (fun s => trans (reachable (decode (encode (meaning s)))) (lookupAll (meaning s)))
+      (pair (fun s t p => cong encode p)
+        (pair (fun u s t p => trans (evidenceMeans s u)
+          (trans (cong (conjunction (know u)) p) (inv (evidenceMeans t u))))
+          (fun s => inv (lookupAll (meaning s)))))))
+def updateEvidence : (s : Evidence) -> (a : Fact) ->
+  Path Table (addCode a (classOf evidenceObserver s)) (classOf evidenceObserver (evAdd a s)) :=
+  fun s a => trans (inv (tableRoundtrip (addCode a (encode (meaning s)))))
+    (cong encode (trans (meaningAdd a (encode (meaning s)))
+      (cong (conjunction a) (lookupAll (meaning s)))))

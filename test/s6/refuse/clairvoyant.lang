@@ -1,0 +1,4 @@
+def afterSeeing : (g : Bool -> Bool -> Type 0) ->
+  ((u : Bool) -> Sigma (a : Bool) (g a u)) -> Sigma (a : Bool) (Repair Bool Bool g a) :=
+  fun g chooseLate => pack (first (chooseLate false))
+    (pair false (fun u => second (chooseLate u)))

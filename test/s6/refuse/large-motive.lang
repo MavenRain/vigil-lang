@@ -1,0 +1,4 @@
+-- The assigned eliminator has a small motive.
+def largeMotive : Evidence -> Type 0 :=
+  fun s => evInd (fun t => Type 0) Unit (fun a t ih => Unit)
+    (fun a b t ih => refl) (fun a t ih => refl) s

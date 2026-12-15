@@ -1,0 +1,1 @@
+def block42 : Bool -> Bool -> Bool -> Bool -> Bool -> Bool := fun c d x w z => true

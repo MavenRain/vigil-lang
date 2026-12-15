@@ -1,0 +1,2 @@
+def acceptGarbage : Path (Log Bool)
+  (readLog (cons Event (certified true) (nil Event))) (oneBlock true) := refl

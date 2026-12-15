@@ -102,6 +102,13 @@ packages polymorphically, while the two-execution example below fixes
 validated Bool blocks and both honest clients directly. No market
 observation can supply a missing safety proof.
 
+The [S6 example](FORECAST.md) instantiates the same record for a
+single opportunity after a checkpoint. Its two clients see a
+certificate at different times. A plan fixes a run for every
+compatible continuation. The current log is fixed by the observed
+history. The [receipt proof](../lib/s6/meaning.lang) at a future
+deadline cannot act as a [present receipt](../test/s6/refuse/final-now.lang).
+
 In the [two executions](../test/s5/executions.lang), w is the first
 validated block. Both clients receive the second block by slot 1.
 

@@ -1,0 +1,1 @@
+def requested : (h : List Fact) -> Plan -> Responses h -> SlotRun := fun h a u => execute h a (first u)

@@ -30,7 +30,9 @@ static const Form forms[] = {
   {"forwardOf",1,CUBICAL}, {"backwardOf",1,CUBICAL}, {"ua",3,CUBICAL},
   {"retractOf",1,CUBICAL}, {"sectionOf",1,CUBICAL}, {"contractOf",4,CUBICAL},
   {"Glue",4,CUBICAL}, {"glue",6,CUBICAL}, {"unglue",5,CUBICAL},
-  {"Trunc",1,CUBICAL}, {"inc",2,CUBICAL}, {"squash",3,CUBICAL}, {"truncRec",5,CUBICAL}
+  {"Trunc",1,CUBICAL}, {"inc",2,CUBICAL}, {"squash",3,CUBICAL}, {"truncRec",5,CUBICAL},
+  {"Evidence",0,EV_TYPE}, {"evNone",0,EV_NONE}, {"evAdd",2,EV_ADD},
+  {"evSwap",3,EV_SWAP}, {"evRetry",2,EV_RETRY}, {"evInd",6,EV_IND}
 };
 
 static const Form *form(const char *name) {
@@ -408,6 +410,8 @@ static Typed primitive(K *k, const Form *f, const Term **a, V want) {
       return typed(N2(ABSURD,ty,check_at(k,a[1],A(EMPTY))),ty);
     }
     case BOOL_ELIM: case UNIT_ELIM: case NAT_REC: return elimination(k,op,a);
+    case EV_TYPE: case EV_NONE: case EV_ADD: case EV_SWAP: case EV_RETRY: case EV_IND:
+      return evidence_form(k,op,a);
     case IF: case BOTH_BOOL: case EITHER_BOOL: return conditional(k,op,a,want);
     case FOLD: return fold_nat(k,a);
     case SUC: return typed(N1(SUC,check_at(k,a[0],A(NAT))),A(NAT));

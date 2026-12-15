@@ -1,0 +1,27 @@
+-- Constructor payloads survive dependent elimination.
+def proof_sides : (A B : Type 0) -> (x : A) -> (y : B) ->
+  Path (Prod (Either A B) (Either A B))
+    (pair (eitherCase A B (fun e => Either A B) (left A B) (right A B) (left A B x))
+          (eitherCase A B (fun e => Either A B) (left A B) (right A B) (right A B y)))
+    (pair (left A B x) (right A B y)) := fun A B x y => refl
+def proof_eitherInd : (A B : Type 0) -> (e : Either A B) ->
+  Path (Either A B) (eitherCase A B (fun v => Either A B) (left A B) (right A B) e) e :=
+  fun A B => eitherCase A B (fun e =>
+    Path (Either A B) (eitherCase A B (fun v => Either A B) (left A B) (right A B) e) e)
+    (fun a => refl) (fun b => refl)
+def proof_gaps : (R L : Nat -> Type 0) -> (s : Nat) -> (p : Not (R s)) -> (q : L s) ->
+  Path (Prod (Gap R L s) (Gap R L s))
+    (pair (unready R L s p) (lowGap R L s q))
+    (pair (left (Not (R s)) (L s) p) (right (Not (R s)) (L s) q)) :=
+  fun R L s p q => refl
+def proof_decisions : Path (Prod (Dec Unit) (Dec Empty))
+  (pair (decHolds true) (decHolds false)) (pair (yes Unit unit) (no Empty (fun x => x))) := refl
+def proof_flip : (A : Type 0) ->
+  Path (Prod (A -> Dec (Not A)) (Not A -> Dec (Not A)))
+    (pair (fun x => decNot A (yes A x)) (fun f => decNot A (no A f)))
+    (pair (fun x => no (Not A) (fun n => n x)) (yes (Not A))) := fun A => refl
+def proof_events : (h : List Fact) -> (b : Bool) ->
+  Path (Prod Event Event)
+    (pair (eventCase (fun e => Event) snapshot certified (snapshot h))
+          (eventCase (fun e => Event) snapshot certified (certified b)))
+    (pair (snapshot h) (certified b)) := fun h b => refl

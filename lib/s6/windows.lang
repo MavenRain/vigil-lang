@@ -1,0 +1,100 @@
+-- A fixed observation of an immutable value. Every Unit prefix
+-- acts by identity on its constant observer. A section is mandatory.
+def fixedWindow : (X Y : Type 0) -> (X -> Y) -> Window :=
+  fun X Y see =>
+    pack (pack (dualSignature Unit X) (pack X (pack (fun x t => x)
+      (pack (fun l x => x) (fun l x => refl)))))
+      (pack Unit (pack Y (fun o q => see (now Unit X o))))
+def fixedFormer : (X Y : Type 0) -> Finite Y -> (see : X -> Y) -> (back : Y -> X) ->
+  ((y : Y) -> Path Y (see (back y)) y) -> Former :=
+  fun X Y finite see back section =>
+    pack (pack (fixedWindow X Y see)
+      (pack Y (pair finite (pair see (pair back (fun y q => y))))))
+      (pair section (pair (fun x i q => at (section (see x)) i)
+        (pair (fun x y p i => at p i unit)
+          (pair (fun l x y p => p) (fun x => refl)))))
+
+-- The two repair alternatives can both occur. Keep only the selected side.
+def RepairChoice : Type 0 := Sigma (a : Plan) (Basis a)
+def repairSide : RepairChoice -> Bool := fun x => first (second x)
+def sideExample : Bool -> RepairChoice :=
+  fun b => boolElim (fun x => RepairChoice) (pack secureCX (basis secureCX unit))
+    (pack secureDX (basis secureDX unit)) b
+def eitherTags : Former :=
+  fixedFormer RepairChoice Bool boolFinite repairSide sideExample
+    (fun b => boolElim (fun x => Path Bool (repairSide (sideExample x)) x) refl refl b)
+def CheckedBit : Type 0 := Sigma (b : Bool) (Dec (Holds b))
+def decisionTag : CheckedBit -> Bool := fun x => first (second x)
+def decTags : Former :=
+  fixedFormer CheckedBit Bool boolFinite decisionTag (fun b => pack b (decHolds b))
+    (fun b => boolElim (fun x => Path Bool (first (decHolds x)) x) refl refl b)
+
+-- The tag window for Gap fixes both premise types. This is a
+-- representation example at arbitrary indices, with no service law.
+def neverReady : Nat -> Type 0 := fun s => Empty
+def alwaysLow : Nat -> Type 0 := fun s => Unit
+def IndexedGap : Type 0 := Sigma (s : Nat) (Gap neverReady alwaysLow s)
+def gapTag : IndexedGap -> Bool := fun x => first (second x)
+def gapExample : Bool -> IndexedGap :=
+  fun b => pack 0 (boolElim (fun x => Gap neverReady alwaysLow 0)
+    (unready neverReady alwaysLow 0 (fun e => e)) (lowGap neverReady alwaysLow 0 unit) b)
+def gapTags : Former :=
+  fixedFormer IndexedGap Bool boolFinite gapTag gapExample
+    (fun b => boolElim (fun x => Path Bool (gapTag (gapExample x)) x) refl refl b)
+
+-- Fix the idle payment. The current facts can yield each headline.
+def IdleReport : Type 0 := Sigma (k : Fact) (Report k (payment idle))
+def explainIdle : Fact -> IdleReport := fun k => pack k (report k (payment idle))
+def headlineTag : IdleReport -> Answer := fun x => first (second x)
+def verdictExample : Answer -> IdleReport :=
+  answerCase (fun x => IdleReport) (explainIdle (conjunction dOn dOff))
+    (explainIdle (conjunction dOn xReady)) (explainIdle dOff) (explainIdle anyWorld)
+def answerFinite : Finite Answer :=
+  finiteVia Answer Weather (fun x => first x) (fun b => pair b unit)
+    (fun x i => pair (first x) (at (oneUnit (second x)) i)) (allBits 2)
+def verdictTags : Former :=
+  fixedFormer IdleReport Answer answerFinite headlineTag verdictExample
+    (answerCase (fun a => Path Answer (headlineTag (verdictExample a)) a) refl refl refl refl)
+def weatherObserver : Former :=
+  fixedFormer Weather Weather (allBits 2) (fun w => w) (fun w => w) (fun w => refl)
+def planObserver : Former :=
+  fixedFormer Plan Plan (allBits 3) (fun a => a) (fun a => a) (fun a => refl)
+
+-- A certificate keeps its Boolean. A snapshot keeps all four answers.
+-- The tag and payload use five bits. Only 18 of the 32 codes are used.
+def EventCode : Type 0 := Either Table Bool
+def observeEvent : Event -> EventCode :=
+  eventCase (fun e => EventCode) (fun h => left Table Bool (classifyFacts h)) (right Table Bool)
+def eventExample : EventCode -> Event :=
+  eitherFold Table Bool Event (fun t => snapshot (singleton t)) certified
+def eventBits : EventCode -> Bits 5 :=
+  eitherFold Table Bool (Bits 5) (fun t => pair false t)
+    (fun b => pair true (pair b (pair false (pair false false))))
+def bitsEvent : Bits 5 -> EventCode :=
+  fun x => boolElim (fun b => EventCode) (left Table Bool (second x))
+    (right Table Bool (first (second x))) (first x)
+def eventFinite : Finite EventCode :=
+  finiteVia EventCode (Bits 5) eventBits bitsEvent
+    (eitherCase Table Bool (fun e => Path EventCode (bitsEvent (eventBits e)) e)
+      (fun t => refl) (fun b => refl)) (allBits 5)
+def eventObserver : Former :=
+  fixedFormer Event EventCode eventFinite observeEvent eventExample
+    (eitherCase Table Bool (fun e => Path EventCode (observeEvent (eventExample e)) e)
+      (fun t => cong (left Table Bool) (reachMasks t)) (fun b => refl))
+
+-- Fix one opportunity. A validated run can forget its original snapshot
+-- for log queries at any time. Reconstruct a run with no prior claims.
+def RunCode : Type 0 := Prod Plan Weather
+def runCode : SlotRun -> RunCode := fun r => pair (action42 r) (first (actual r))
+def runExample : RunCode -> SlotRun :=
+  fun c => execute (nil Fact) (first c) (pack (second c) unit)
+def runObserver : Former :=
+  fixedFormer SlotRun RunCode (productFinite Plan Weather (allBits 3) (allBits 2))
+    runCode runExample (fun c => refl)
+def sampleFactors : (r : SlotRun) -> (b : Bool) ->
+  Path (Log Bool) (sampleLog (runExample (runCode r)) b) (sampleLog r b) :=
+  fun r b => boolElim (fun v =>
+    Path (Log Bool) (sampleLog (runExample (runCode r)) v) (sampleLog r v)) refl refl b
+def runFactors : (r : SlotRun) -> (c : Client) -> (t : Nat) ->
+  Path (Log Bool) (slotLog (represent runObserver (classOf runObserver r)) c t)
+    (slotLog r c t) := fun r c t => sampleFactors r (visible r c t)

@@ -1,0 +1,3 @@
+def falsePair : (g h : Bool -> Type 0) -> May Bool g -> May Bool h ->
+  May Bool (fun u => Prod (g u) (h u)) :=
+  fun g h a b => pack (first a) (pair (second a) (second b))

@@ -1,0 +1,3 @@
+-- A checked miss at the first point is not a refutation over both.
+def rejectFromFirst : (g : Bool -> Type 0) -> Not (g false) -> Dec (May Bool g) :=
+  fun g n => no (May Bool g) (fun hit => n (second hit))

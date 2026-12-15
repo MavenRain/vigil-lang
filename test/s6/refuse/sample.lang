@@ -1,0 +1,2 @@
+def sampleOnly : (g : Bool -> Type 0) -> Decisions Bool g -> Dec (May Bool g) :=
+  fun g d => yes (May Bool g) (pack false (d false))

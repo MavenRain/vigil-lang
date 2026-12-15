@@ -1,0 +1,1 @@
+def nextDeadline : Nat -> Nat := fun n => natAdd n (suc 0)

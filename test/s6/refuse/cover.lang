@@ -1,0 +1,2 @@
+def fromSample : (U V : Type 0) -> (g : U -> Type 0) -> (a : V -> Type 0) ->
+  (keep : V -> U) -> Coverage U V g a := fun U V g a keep v => pack (keep v) (fun p => p)

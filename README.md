@@ -9,7 +9,11 @@ available guarantees a block. For the payment, timely delivery of x is
 also needed. Securing D instead of C is the other minimal repair. The
 forecast never gets the authority to finalize anything.
 
-**S5 ledger laws.** The [ledger library](docs/LEDGER.md) checks
+**S6 forecasts.** The [slot 42 example](docs/FORECAST.md) now checks
+both minimal repairs. Each guarantee includes a compatible future and
+a proof for every such future. A request for help can be refused.
+Contradictory evidence gives a conflict even with all three levers.
+The [ledger library](docs/LEDGER.md) checks
 agreement at shared positions and moves a receipt through a common
 checkpoint. It keeps the original index even when a later block
 also passes the test.
@@ -40,7 +44,7 @@ lattice assumptions.
 |---|---|---|
 | Check a path or run a bounded program | This checkout | Compare `addPrice` in the evaluator and Wasm. |
 | Check that a receipt survives a handoff | [Ledger example](docs/LEDGER.md) | Transfer a receipt from a two-block log through a checkpoint to a four-block log. |
-| Ask what can stop the next confirmation | Read the design now. The first checked verdict is planned for S6. | Classify "x is final by slot 42" as a guarantee, a guaranteed miss, both possible, or a conflict in the evidence. |
+| Ask what can stop the next confirmation | [Forecast example](docs/FORECAST.md) | Check which futures allow a receipt and which commitments suffice in all of them. |
 | Automate files, processes or HTTP today | errand-lang | Run a check and collect diagnostics. |
 
 ## Try the sample
@@ -84,6 +88,19 @@ build/langc eval build/s5/suite.lang movedIndex
 
 The result is `1`. The example uses zero-based indices.
 
+To ask the payment question with all four futures open, try this.
+
+```text
+make check-s6-laws
+build/langc eval build/s6/suite.lang forecast42 1 1 1 1 0 0 0 1
+build/langc eval build/s6/suite.lang forecast42 1 1 1 1 1 0 1 1
+```
+
+The first call leaves the plan idle. The answer is `3` (mixed).
+The second secures C and the data. The answer is `1` (certain).
+The last bit selects payment. Set it to zero for growth.
+The [guest proofs](test/s6/) check the reasons behind the numbers.
+
 ## Files
 
 - [AGENTS.md](AGENTS.md) lists working commands and planned slices.
@@ -93,6 +110,7 @@ The result is `1`. The example uses zero-based indices.
 - [The store](docs/STORE.md) shows how to update and query definitions.
 - [Finite observations](docs/FINITE.md) explains the laws for a new window.
 - [Ledger laws](docs/LEDGER.md) covers observers, logs, safety and receipts.
+- [Forecasts](docs/FORECAST.md) covers evidence, questions and repairs.
 - [The design](design/DESIGN.md) gives the meaning, the interface and
   the three laws. The three Cubical Agda modules stay external, so
   the design's relative links to them do not resolve here.

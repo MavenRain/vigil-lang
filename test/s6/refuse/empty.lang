@@ -1,0 +1,1 @@
+def vacuous : Must Empty (fun e => Unit) := pair unit (fun e => unit)

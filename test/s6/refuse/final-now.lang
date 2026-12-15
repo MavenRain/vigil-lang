@@ -1,0 +1,4 @@
+-- The guarantee provides a receipt in every run at the deadline.
+-- At the present slot the log is still empty.
+def premature : Final Bool paidTest (slotLog slotCold early 0) :=
+  second (second (paymentVerdict (nil Fact) secureCX)) cold

@@ -1,0 +1,3 @@
+def omittedRetry : Evidence -> Fact :=
+  fun e => evInd (fun t => Fact) anyWorld (fun a s ih => conjunction a ih)
+    (fun a b s k i w => at (andSwap (a w) (b w) (k w)) i) e

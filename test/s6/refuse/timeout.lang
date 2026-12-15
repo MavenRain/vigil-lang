@@ -1,0 +1,2 @@
+def timeout : (g : Bool -> Type 0) -> Verdict Bool g :=
+  fun g => ruledOut Bool g (pair false (fun u x => unit))

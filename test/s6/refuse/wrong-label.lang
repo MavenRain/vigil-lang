@@ -1,0 +1,2 @@
+def directed : (a : Fact) -> (s : Evidence) -> (d : D) -> Evidence :=
+  fun a s d => at (evRetry a s) d

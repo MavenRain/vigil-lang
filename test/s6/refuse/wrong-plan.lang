@@ -1,0 +1,2 @@
+def switched : Repair Plan (Possible anyWorld) (Paid (nil Fact)) idle :=
+  suffices secureCX unit

@@ -1,0 +1,1 @@
+def received : Client -> Nat -> Bool := fun c t => natLt 0 t

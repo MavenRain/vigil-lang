@@ -1,0 +1,3 @@
+def rewrite : (a : Plan) -> Path (List Event)
+  (view (execute (nil Fact) a cold) early 0)
+  (view (execute (cons Fact anyWorld (nil Fact)) a cold) early 0) := fun a => refl

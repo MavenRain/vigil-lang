@@ -17,6 +17,20 @@ identity. The store checks the dependent receipt proof and callers.
 An [incompatible new log](../test/s5/edits/new.lang) breaks the handoff.
 The failed transaction leaves the checked snapshot current.
 
+S6 [forecasts](FORECAST.md) add six term tags after the previous
+last tag. The encoding gives `Evidence` and `evNone` zero children,
+`evAdd` and `evRetry` two, `evSwap` three and `evInd` six. Both
+the stored derivation reader and the structural check use these
+arities. The earlier tag numbers and local identity scheme stay
+fixed. An older checker cannot read a term with a new tag.
+
+An [edit to meaning](../test/s6/edits/same-meaning.lang) changes the
+step while preserving its computation. It triggers replay through
+the verdicts and their dependent paths. A [missing retry law](../test/s6/edits/no-retry.lang)
+fails before publication to the live database. After successful
+edits, a [new client](../test/s6/client.lang) checks refinement,
+incomplete search and dependent composition against the saved terms.
+
 ## Try an edit
 
 Supply the unmodified SQLite 3.54.1 files under `build/sqlite/` as in

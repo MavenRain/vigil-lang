@@ -1,0 +1,1 @@
+def payment : Plan -> Fact := fun a w => votes a w

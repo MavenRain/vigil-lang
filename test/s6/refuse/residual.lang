@@ -1,0 +1,2 @@
+def tooMuch : Nat -> Bool := fun n =>
+  meaning (natRec (fun i => Evidence) evNone (fun i e => evAdd dOn e) n) (pair false true)

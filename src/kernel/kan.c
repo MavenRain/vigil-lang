@@ -145,7 +145,7 @@ static int small(K *k, V type) {
   V a = wh(k,type);
   int ok = 0;
   switch (a->op) {
-    case NAT: case BOOL: case UNIT: case EMPTY: case I: case D:
+    case NAT: case BOOL: case UNIT: case EMPTY: case I: case D: case EV_TYPE:
     case GLUE: case TRUNC: case PARTIAL: case UNGLUE: case TR_REC:
     case VAR: case FST: case SND: case APP:
       ok = 1;

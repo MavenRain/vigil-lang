@@ -1,0 +1,1 @@
+def onlyC : Included secureCX secureDX := pair (fun p => p) (pair (fun x => x) (fun x => x))

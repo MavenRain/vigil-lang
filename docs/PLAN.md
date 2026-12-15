@@ -9,6 +9,7 @@ repairs. It must refuse a forecast that claims to finalize a block.
 
 **S1 sets the scope. S2 checks proofs and scalar entries. S3 checks edits.**
 **S4 checks finite observations. S5 checks logs and receipts.**
+**S6 checks forecasts and repairs.**
 [Status](STATUS.md) and [validation](VALIDATION.md) describe them.
 Sections 2 and 12 record decisions. The remaining implementation
 plans are proposals unless marked USER. The S numbers track
@@ -156,14 +157,16 @@ base. Each quotient fixes its window before comparing states.
 - `Outlook` (P374-390) and the continuations of a history are the dual
   side. The cofree observer satisfies both counits and coassociativity.
   A two-state instance checks compatibility under every prefix.
-  Each outlook in S6 needs its own domain and observation bound.
+  S6 [checks separate windows](FORECAST.md#fixed-observations) for
+  secured conditions and for requests with either reply.
 - The four-bit table (N118-145) with `SameFuture` (N157-175) is the
   first finite observational quotient. Single facts reach all 16
   masks. A world separates any two distinct masks. This covers only
   the four futures of the slot 42 question.
 - The observer of `Evidence` (N190-201) respects exchange and retry
-  on histories and their codes. The higher inductive presentation
-  and report transport remain in S6.
+  on histories and their codes. S6 checks the [eliminator](KERNEL.md#evidence)
+  and transports the [full report](../lib/s6/evidence.lang) along
+  both paths. A code can answer membership. It cannot name the source.
 
 Pass the signature, observer, finite image and its evidence together
 as a first-class value. For each quotient require a bound and an
@@ -298,7 +301,7 @@ choosing separate functions (Q10).
 | S3 | Implemented for the [checked codebase](STORE.md), transactions, queries and portable snapshots. |
 | S4 | Implemented for [cells, duals, finite observational quotients and twisted finite monoids](FINITE.md). |
 | S5 | Implemented for [observers, histories, logs, chains, the safety law and receipt transport](LEDGER.md) (P79-226). |
-| S6 | Questions, outlooks, May and Must, four-way verdicts, blockers, repairs, information requests (P368-542). The slot 42 model (N). |
+| S6 | Implemented for [questions, outlooks, May and Must, four verdicts, blockers, repairs and information requests](FORECAST.md) (P353-547). Checks the slot 42 example (N) under its stated assumptions. |
 | S7 | Service, the optional value premise, recovery, timed diagnosis (P254-344, P563-632). The recovery model (T). |
 | S8 | Implement the n-validator protocol specified from the start, including SLH-DSA votes, certificates and checked recovery (Q4, Q7, Q9). |
 | S9 | Wasm module: node, validator, light client. |

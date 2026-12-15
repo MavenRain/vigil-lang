@@ -1,0 +1,16 @@
+-- Entry contracts apply to every legal input. The last checks exercise stored roles.
+def contract_atSlot : (c d x w z : Bool) ->
+  Path (Prod Bool Bool)
+    (pair (block42 c d x w z) (pays42 c d x w z))
+    (pair (boolOr c (boolOr d w)) (boolAnd (boolOr c (boolOr d w)) (boolOr x z))) :=
+  fun c d x w z => refl
+def contract_due : (n : Nat) -> Path Nat (nextDeadline n) (natAdd n 1) := fun n => refl
+def contract_window : (a b c d : Bool) -> Path Table
+  (encode (meaning (evAdd (decode (pair a (pair b (pair c d)))) evNone)))
+  (pair a (pair b (pair c d))) :=
+  fun a b c d => cong encode (reachable (decode (pair a (pair b (pair c d)))))
+def contract_dry : Path Nat (forecastIdle) 3 := refl
+def test_mixed42 : Bool := natEq forecastIdle 3
+def test_certain42 : Bool := natEq forecastCX 1
+def test_conflict42 : Bool := natEq forecastConflict 0
+def test_impossible42 : Bool := natEq forecastLate 2

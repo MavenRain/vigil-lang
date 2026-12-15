@@ -1,0 +1,41 @@
+-- N190-215. These use a genuine path constructor at a free dimension.
+def proof_points : (a : Fact) -> (s : Evidence) -> Path (Prod Fact Fact)
+  (pair (meaning evNone) (meaning (evAdd a s)))
+  (pair anyWorld (conjunction a (meaning s))) := fun a s => refl
+def proof_swapBeta : (a b : Fact) -> (s : Evidence) ->
+  Path (Path Fact (meaning (evAdd a (evAdd b s))) (meaning (evAdd b (evAdd a s))))
+    (cong meaning (evSwap a b s))
+    (fun i w => at (andSwap (a w) (b w) (meaning s w)) i) :=
+  fun a b s => refl
+def proof_retryBeta : (a : Fact) -> (s : Evidence) ->
+  Path (Path Fact (meaning (evAdd a (evAdd a s))) (meaning (evAdd a s)))
+    (cong meaning (evRetry a s))
+    (fun i w => at (andRepeat (a w) (meaning s w)) i) :=
+  fun a s => refl
+def proof_historyImage : (h : List Fact) ->
+  Path Fact (meaning (collect h)) (know h) := interpret
+-- A dependent target. The induction hypothesis is a path at the current point.
+def proof_evInd : (s : Evidence) -> Path Evidence s s :=
+  fun s => evInd (fun z => Path Evidence z z) refl
+    (fun a t ih i => evAdd a (at ih i))
+    (fun a b t ih j i => at (evSwap a b (at ih i)) j)
+    (fun a t ih j i => at (evRetry a (at ih i)) j) s
+def proof_evOpen : (a b : Fact) -> (s : Evidence) -> (j : I) ->
+  Path (Path Evidence (at (evSwap a b s) j) (at (evSwap a b s) j))
+    (proof_evInd (at (evSwap a b s) j))
+    (fun i => at (evSwap a b (at (proof_evInd s) i)) j) := fun a b s j => refl
+def proof_evCoerce : (s : Evidence) ->
+  Path Evidence (coe (fun i => Evidence) i1 i0 s) s := fun s => refl
+def proof_exchangeReport : (a b f : Fact) -> (s : Evidence) ->
+  PathP (fun i => Report (meaning (at (evSwap a b s) i)) f)
+    (report (meaning (evAdd a (evAdd b s))) f)
+    (report (meaning (evAdd b (evAdd a s))) f) := exchangeReport
+def proof_retryReport : (a f : Fact) -> (s : Evidence) ->
+  PathP (fun i => Report (meaning (at (evRetry a s) i)) f)
+    (report (meaning (evAdd a (evAdd a s))) f)
+    (report (meaning (evAdd a s)) f) := retryReport
+def proof_reportField : (k l : Fact) -> (p : Path Fact k l) -> (f : Fact) ->
+  PathP (fun i => Reason (Possible (at p i)) (Goal (at p i) f)
+      (first (at (reportPath k l p f) i)))
+    (second (report k f)) (second (report l f)) :=
+  fun k l p f i => second (at (reportPath k l p f) i)

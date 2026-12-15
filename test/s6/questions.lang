@@ -1,0 +1,26 @@
+-- P368-401. Independent possibilities need not share a witness.
+def proof_pairQ : (U A B : Type 0) -> (f : ForecastQ U A) -> (g : ForecastQ U B) ->
+  (u : U) -> Path (Prod A B) (pairQ U A B f g u) (pair (f u) (g u)) :=
+  fun U A B f g u => refl
+def separate : Prod (May Bool Holds) (May Bool (Fails Bool Holds)) :=
+  pair (pack true unit) (pack false (fun e => e))
+def neverTogether : Not (May Bool (fun u => Prod (Holds u) (Not (Holds u)))) :=
+  fun hit => second (second hit) (first (second hit))
+def proof_refine : (U V : Type 0) -> (g : U -> Type 0) -> (keep : V -> U) ->
+  (v : V) -> (m : Must U g) ->
+  Path (Must V (fun w => g (keep w))) (refine U V g keep v m)
+    (pair v (fun w => second m (keep w))) := fun U V g keep v m => refl
+def proof_forget : (U V : Type 0) -> (g : U -> Type 0) -> (keep : V -> U) ->
+  (m : May V (fun w => g (keep w))) ->
+  Path (May U g) (forget U V g keep m) (pack (keep (first m)) (second m)) :=
+  fun U V g keep m => refl
+def proof_risk : (U : Type 0) -> (g c : U -> Type 0) -> (b : Blocks U g c) ->
+  Path (May U (Fails U g)) (risk U g c b)
+    (pack (first (first b)) (second b (first (first b)) (second (first b)))) :=
+  fun U g c b => refl
+def proof_unchanged : (E B W O : Type 0) -> (l : Chain E B W O) ->
+  (P U : Type 0) -> (c : O) -> (t : Nat) -> (h : List E) ->
+  (o : Outlook E B W O l P U c t h) -> (p : P) -> (u : U) ->
+  Path (Log B) (atLog E B W O l (runNow E B W O l P U c t h o p u) c t)
+    (ledger E B W O l h) :=
+  fun E B W O l P U c t h o p u => unchanged E B W O l P U c t h o p u

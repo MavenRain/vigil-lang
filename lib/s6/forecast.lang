@@ -1,0 +1,57 @@
+-- N16-85. Only the retained pair of bits is uncertain. A fact may
+-- correlate them. Silent channels contribute no negative observation.
+def neg : Bool -> Bool := fun b => boolIf b false true
+def Possible : Fact -> Type 0 := fun k => Sigma (w : Weather) (Holds (k w))
+def searchWeather : (g : Weather -> Type 0) -> Decisions Weather g -> Dec (May Weather g) :=
+  searchSigma Bool (fun d => Bool) searchBool (fun d => searchBool)
+def worlds : (k : Fact) -> (g : Possible k -> Type 0) ->
+  Decisions (Possible k) g -> Dec (May (Possible k) g) :=
+  fun k => searchSigma Weather (fun w => Holds (k w)) searchWeather (fun w => searchHolds (k w))
+def worldSearch : Fact -> Search := fun k => pack (Possible k) (worlds k)
+
+-- These levers record secured conditions for one deadline.
+def Plan : Type 0 := Prod Bool (Prod Bool Bool)
+def plan : Bool -> Bool -> Bool -> Plan := fun c d x => pair c (pair d x)
+def keepC : Plan -> Bool := fun a => first a
+def arrangeD : Plan -> Bool := fun a => first (second a)
+def relayX : Plan -> Bool := fun a => second (second a)
+def votes : Plan -> Fact := fun a w => boolOr (keepC a) (boolOr (arrangeD a) (first w))
+def dataReady : Plan -> Fact := fun a w => boolOr (relayX a) (second w)
+def payment : Plan -> Fact := fun a w => boolAnd (votes a w) (dataReady a w)
+def idle : Plan := plan false false false
+def secureC : Plan := plan true false false
+def secureD : Plan := plan false true false
+def secureX : Plan := plan false false true
+def secureCX : Plan := plan true false true
+def secureDX : Plan := plan false true true
+def secureCD : Plan := plan true true false
+def secureCDX : Plan := plan true true true
+def dOn : Fact := fun w => first w
+def dOff : Fact := fun w => neg (first w)
+def xReady : Fact := fun w => second w
+def xLate : Fact := fun w => neg (second w)
+def cold : Possible anyWorld := pack (pair false false) unit
+
+-- N385-418. The index of every example moves with the constraint.
+def Goal : (k : Fact) -> Fact -> Possible k -> Type 0 :=
+  fun k f u => Holds (f (first u))
+def Report : Fact -> Fact -> Type 0 := fun k f => Verdict (Possible k) (Goal k f)
+def report : (k f : Fact) -> Report k f :=
+  fun k f => classify (Possible k) (worlds k) (Goal k f) (fun u => decHolds (f (first u)))
+def reportPath : (k l : Fact) -> (p : Path Fact k l) -> (f : Fact) ->
+  PathP (fun i => Report (at p i) f) (report k f) (report l f) :=
+  fun k l p f i => report (at p i) f
+def resultOf : (k f : Fact) -> Answer := fun k f => answer (Possible k) (Goal k f) (report k f)
+def Readout : Type 0 := Prod Answer Answer
+def headline : Fact -> Plan -> Readout :=
+  fun k a => pair (resultOf k (votes a)) (resultOf k (payment a))
+def monitor : Plan -> Observer Fact Readout := fun a h => headline (know h) a
+def stepLaw : (a : Plan) -> (h t : List Fact) ->
+  Path Readout (after Fact Readout h (monitor a) t)
+    (headline (conjunction (know h) (know t)) a) :=
+  fun a h t i => headline (at (merge h t) i) a
+def summary : List Fact -> List Readout :=
+  fun h => cons Readout (monitor idle h) (cons Readout (monitor secureC h)
+    (cons Readout (monitor secureD h) (cons Readout (monitor secureX h)
+    (cons Readout (monitor secureCX h) (cons Readout (monitor secureDX h)
+    (cons Readout (monitor secureCD h) (cons Readout (monitor secureCDX h) (nil Readout))))))))

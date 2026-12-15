@@ -1,0 +1,5 @@
+def laterReceipt : (c : Client) -> (a : Plan) -> (d e : Nat) ->
+  Must (Possible anyWorld) (Goal anyWorld (seenPayment c d a)) ->
+  Must (Possible anyWorld) (Goal anyWorld (seenPayment c e a)) :=
+  fun c a d e m => refine (Possible anyWorld) (Possible anyWorld)
+    (Goal anyWorld (seenPayment c d a)) (fun w => w) cold m

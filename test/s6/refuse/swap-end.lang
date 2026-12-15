@@ -1,0 +1,3 @@
+def badSwap : (a b : Fact) -> (s : Evidence) ->
+  Path Evidence (evAdd a (evAdd b s)) (evAdd b s) :=
+  fun a b s i => at (evSwap a b s) i

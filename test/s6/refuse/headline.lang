@@ -1,0 +1,2 @@
+def erased : (k f : Fact) -> Report k f :=
+  fun k f => answer (Possible k) (Goal k f) (report k f)

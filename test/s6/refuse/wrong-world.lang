@@ -1,0 +1,3 @@
+def otherWeather : Counterfactual Plan (Possible anyWorld) (Paid (nil Fact)) idle secureC :=
+  pack cold (pair (fun p => fromReceipt (nil Fact) idle cold p)
+    (toReceipt (nil Fact) secureC (pack (pair false true) unit) unit))

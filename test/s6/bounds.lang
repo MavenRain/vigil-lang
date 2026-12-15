@@ -1,0 +1,12 @@
+def contract_exposure : Path Nat (exposure 1) 1 := refl
+def proof_swapBoundary : (a b : Fact) -> (s : Evidence) -> Path (Prod Evidence Evidence)
+  (pair (at (evSwap a b s) i0) (at (evSwap a b s) i1))
+  (pair (evAdd a (evAdd b s)) (evAdd b (evAdd a s))) := fun a b s => refl
+def proof_retryBoundary : (a : Fact) -> (s : Evidence) -> Path (Prod Evidence Evidence)
+  (pair (at (evRetry a s) i0) (at (evRetry a s) i1))
+  (pair (evAdd a (evAdd a s)) (evAdd a s)) := fun a s => refl
+def proof_evBox : (p : Path Evidence evNone evNone) -> (i : I) ->
+  Path Fact (meaning (hcom Evidence i0 i1 evNone
+    (side (is0 i) (fun j => at p j) end)))
+    (hcom Fact i0 i1 anyWorld
+      (side (is0 i) (fun j => meaning (at p j)) end)) := fun p i => refl

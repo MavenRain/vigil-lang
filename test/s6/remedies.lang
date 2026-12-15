@@ -1,0 +1,51 @@
+-- The reason for each answer refers to the ledger at this deadline.
+def explanation : (a : Plan) -> (w : Weather) ->
+  Path Bool (neg (payment a w))
+    (boolOr (neg (dataReady a w)) (boolAnd (neg (keepC a)) (neg (boolOr (arrangeD a) (first w))))) :=
+  obstructions
+def proof_cuts : Path (Prod Plan Plan)
+  (pair (first (risk Plan succeeds lateData noData)) (first (risk Plan succeeds bothAbsent noVote)))
+  (pair idle idle) := refl
+def relaxations : Prod (succeeds secureCX)
+  (Prod (Sigma (a : Plan) (Prod (Not (Holds (keepC a))) (succeeds a)))
+    (Sigma (a : Plan) (Prod (Not (Holds (arrangeD a))) (succeeds a)))) := relax
+def proof_pivotal : Path (Prod Weather (Prod Weather Weather))
+  (pair (first (first (first pivotal))) (pair (first (first (first (second pivotal))))
+    (first (first (second (second pivotal))))))
+  (pair (pair false true) (pair (pair true false) (pair false false))) := refl
+def proof_uniform : (a : Plan) -> (ok : Holds (covers a)) ->
+  Path (Possible anyWorld) (first (suffices a ok)) cold := fun a ok => refl
+def allRepairs : (a : Plan) -> Repair Plan (Possible anyWorld) (Paid (nil Fact)) a ->
+  Either (Included secureCX a) (Included secureDX a) := complete
+def bothMinimal : Prod (Minimal Plan (Possible anyWorld) Smaller (Paid (nil Fact)) secureCX)
+  (Minimal Plan (Possible anyWorld) Smaller (Paid (nil Fact)) secureDX) := minimalRepairs
+def proof_smallerC : (a : Plan) -> (sub : Smaller a secureCX) ->
+  Path (Possible anyWorld) (first (second (first minimalRepairs) a sub)) cold :=
+  fun a sub => refl
+def proof_smallerD : (a : Plan) -> (sub : Smaller a secureDX) ->
+  Path (Possible anyWorld) (first (second (second minimalRepairs) a sub)) cold :=
+  fun a sub => refl
+def subC : Smaller secureC secureCX :=
+  pair (pair (fun p => p) (pair (fun e => e) (fun e => absurd Unit e)))
+    (fun r => second (second r) unit)
+def subX : Smaller secureX secureCX :=
+  pair (pair (fun e => absurd Unit e) (pair (fun e => e) (fun p => p)))
+    (fun r => first r unit)
+def subD : Smaller secureD secureDX :=
+  pair (pair (fun e => e) (pair (fun p => p) (fun e => absurd Unit e)))
+    (fun r => second (second r) unit)
+def subCX : Smaller secureCX secureCDX :=
+  pair (pair (fun p => p) (pair (fun e => absurd Unit e) (fun p => p)))
+    (fun r => first (second r) unit)
+def notMinimalCDX : Not (Minimal Plan (Possible anyWorld) Smaller (Paid (nil Fact)) secureCDX) :=
+  fun m => second (second m secureCX subCX)
+    (second (suffices secureCX unit) (first (second m secureCX subCX)))
+def cannotTell : Prod (Not (Settles Weather Bool (payment idle) dOn))
+  (Not (Settles Weather Bool (payment idle) xReady)) := missingInformation
+def askNext : Prod (Settles Weather Bool (payment secureC) xReady)
+  (Settles Weather Bool (payment secureX) dOn) := nextObservation
+def growthByD : Settles Weather Bool (votes idle) dOn := fun u v p => p
+def knownReady : Settles (Possible xReady) Bool
+  (fun u => payment idle (first u)) (fun u => dOn (first u)) := dataKnown
+def knownVote : Settles (Possible dOn) Bool
+  (fun u => payment idle (first u)) (fun u => xReady (first u)) := voteKnown

@@ -1,0 +1,2 @@
+def badRetry : (a : Fact) -> (s : Evidence) ->
+  Path Evidence (evAdd a s) (evAdd a s) := fun a s i => at (evRetry a s) i

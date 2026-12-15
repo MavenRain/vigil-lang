@@ -10,5 +10,6 @@ V check_at(K *k, const Term *source, V type);
 Typed type_of(K *k, const Term *source);
 Typed motive(K *k, const Term *source, V domain);
 Typed cube_form(K *k, const char *name, const Term **args, V expected);
+Typed evidence_form(K *k, int op, const Term **args);
 
 #endif

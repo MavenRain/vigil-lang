@@ -1,0 +1,2 @@
+def collapse : (a b : Fact) -> Path Evidence (evAdd a evNone) (evAdd b evNone) :=
+  fun a b => refl

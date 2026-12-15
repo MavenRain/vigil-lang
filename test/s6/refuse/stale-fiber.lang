@@ -1,0 +1,6 @@
+-- A path in the recursive fiber does not live over the exchange.
+def staleFiber : (s : Evidence) -> Path Evidence s s :=
+  fun s => evInd (fun z => Path Evidence z z) refl
+    (fun a t ih => refl)
+    (fun a b t ih j => ih)
+    (fun a t ih j => refl) s

@@ -1,0 +1,62 @@
+-- N338-383. Recover the paid block at zero or read the test from
+-- any valid receipt. The zero-height cases have no bounded index.
+def makeReceipt : (r : SlotRun) -> (v : Bool) -> Holds (boolAnd v (body r)) ->
+  Final Bool paidTest (sampleLog r v) :=
+  fun r v => boolElim (fun b => Holds (boolAnd b (body r)) ->
+    Final Bool paidTest (sampleLog r b))
+    (fun e => absurd (Final Bool paidTest (emptyLog Bool)) e)
+    (fun ready => pack 0 (pack unit ready)) v
+def extractReceipt : (r : SlotRun) -> (v : Bool) -> Final Bool paidTest (sampleLog r v) ->
+  Holds (boolAnd v (body r)) :=
+  fun r v => boolElim (fun b => Final Bool paidTest (sampleLog r b) ->
+    Holds (boolAnd b (body r))) (fun x => first (second x)) (fun x => second (second x)) v
+def advanced : (r : SlotRun) -> (v : Bool) -> Holds v -> lt 0 (height Bool (sampleLog r v)) :=
+  fun r v => boolElim (fun b => Holds b -> lt 0 (height Bool (sampleLog r b)))
+    (fun e => e) (fun p => unit) v
+def extractAdvance : (r : SlotRun) -> (v : Bool) -> lt 0 (height Bool (sampleLog r v)) -> Holds v :=
+  fun r v => boolElim (fun b => lt 0 (height Bool (sampleLog r b)) -> Holds b)
+    (fun e => e) (fun p => unit) v
+def BothWays : Type 0 -> Type 0 -> Type 0 := fun A B => Prod (A -> B) (B -> A)
+def paymentMeaning : (h : List Fact) -> (a : Plan) -> (u : Possible (know h)) ->
+  BothWays (Holds (payment a (first u))) (Paid h a u) :=
+  fun h a u => pair (makeReceipt (execute h a u) (votes a (first u)))
+    (extractReceipt (execute h a u) (votes a (first u)))
+def voteMeaning : (h : List Fact) -> (a : Plan) -> (u : Possible (know h)) ->
+  BothWays (Holds (votes a (first u))) (Grown h a u) :=
+  fun h a u => pair (advanced (execute h a u) (votes a (first u)))
+    (extractAdvance (execute h a u) (votes a (first u)))
+
+-- The same proof works before and after delivery for either client.
+def seenVote : Client -> Nat -> Plan -> Fact :=
+  fun c t a w => boolAnd (received c t) (votes a w)
+def seenPayment : Client -> Nat -> Plan -> Fact :=
+  fun c t a w => boolAnd (seenVote c t a w) (dataReady a w)
+def clientMeaning : (r : SlotRun) -> (c : Client) -> (t : Nat) ->
+  Prod (BothWays (Holds (seenVote c t (action42 r) (first (actual r))))
+    (lt 0 (height Bool (slotLog r c t))))
+    (BothWays (Holds (seenPayment c t (action42 r) (first (actual r))))
+      (Final Bool paidTest (slotLog r c t))) :=
+  fun r c t => pair (pair (advanced r (visible r c t)) (extractAdvance r (visible r c t)))
+    (pair (makeReceipt r (visible r c t)) (extractReceipt r (visible r c t)))
+def clientReport : Client -> Nat -> Fact -> Plan -> Readout :=
+  fun c t k a => pair (resultOf k (seenVote c t a)) (resultOf k (seenPayment c t a))
+
+-- Search the ledger predicates themselves. Both directions are used.
+def decidePaid : (h : List Fact) -> (a : Plan) -> Decisions (Possible (know h)) (Paid h a) :=
+  fun h a u => decAlong (Holds (payment a (first u))) (Paid h a u)
+    (first (paymentMeaning h a u)) (second (paymentMeaning h a u))
+    (decHolds (payment a (first u)))
+def decideGrowth : (h : List Fact) -> (a : Plan) -> Decisions (Possible (know h)) (Grown h a) :=
+  fun h a u => decAlong (Holds (votes a (first u))) (Grown h a u)
+    (first (voteMeaning h a u)) (second (voteMeaning h a u))
+    (decHolds (votes a (first u)))
+def paymentVerdict : (h : List Fact) -> (a : Plan) -> Verdict (Possible (know h)) (Paid h a) :=
+  fun h a => classify (Possible (know h)) (worlds (know h)) (Paid h a) (decidePaid h a)
+def growthVerdict : (h : List Fact) -> (a : Plan) -> Verdict (Possible (know h)) (Grown h a) :=
+  fun h a => classify (Possible (know h)) (worlds (know h)) (Grown h a) (decideGrowth h a)
+def requestVerdict : (h : List Fact) -> (a : Plan) -> Verdict (Responses h) (RequestPaid h a) :=
+  fun h a => classify (Responses h)
+    (searchSigma (Possible (know h)) (fun u => Bool) (worlds (know h)) (fun u => searchBool))
+    (RequestPaid h a) (fun u => decidePaid h (outcome a (second u)) (first u))
+def requestAnswer : (h : List Fact) -> Plan -> Answer :=
+  fun h a => answer (Responses h) (RequestPaid h a) (requestVerdict h a)

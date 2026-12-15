@@ -1,0 +1,2 @@
+def anyWeather : Fact -> Bool :=
+  fun f => boolOr (f (pair false false)) (boolOr (f (pair false true)) (f (pair true false)))

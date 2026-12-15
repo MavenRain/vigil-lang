@@ -1,0 +1,24 @@
+-- N190-215. The kernel checks the two lines with their actual endpoints.
+def meaning : Evidence -> Fact :=
+  fun s => evInd (fun t => Fact) anyWorld (fun a t k => conjunction a k)
+    (fun a b t k i w => at (andSwap (a w) (b w) (k w)) i)
+    (fun a t k i w => at (andRepeat (a w) (k w)) i) s
+def collect : List Fact -> Evidence :=
+  listInd Fact (fun h => Evidence) evNone (fun a h s => evAdd a s)
+def interpret : (h : List Fact) -> Path Fact (meaning (collect h)) (know h) :=
+  listInd Fact (fun t => Path Fact (meaning (collect t)) (know t))
+    refl (fun a t ih => cong (conjunction a) ih)
+
+-- N393-407. The paths move both the possible worlds and the evidence.
+def exchangeReport : (a b f : Fact) -> (s : Evidence) ->
+  PathP (fun i => Report (meaning (at (evSwap a b s) i)) f)
+    (report (meaning (evAdd a (evAdd b s))) f)
+    (report (meaning (evAdd b (evAdd a s))) f) :=
+  fun a b f s => reportPath (meaning (evAdd a (evAdd b s))) (meaning (evAdd b (evAdd a s)))
+    (cong meaning (evSwap a b s)) f
+def retryReport : (a f : Fact) -> (s : Evidence) ->
+  PathP (fun i => Report (meaning (at (evRetry a s) i)) f)
+    (report (meaning (evAdd a (evAdd a s))) f)
+    (report (meaning (evAdd a s)) f) :=
+  fun a f s => reportPath (meaning (evAdd a (evAdd a s))) (meaning (evAdd a s))
+    (cong meaning (evRetry a s)) f

@@ -6,16 +6,17 @@
 static int arity(int op) {
   if (op > BAD && op < ATOMS) return 0;
   switch (op) {
-    case VAR: case NUM: return 0;
+    case VAR: case NUM: case EV_TYPE: case EV_NONE: return 0;
     case FST: case SND: case SUC: case POS: case NEG: case IS0: case IS1:
     case TRUNC: case PARTIAL: case GLOBAL: return 1;
     case APP: case PAIR: case ABSURD: case ADD: case MUL: case SUB: case LE:
     case LT: case EQN: case DP: case MEET: case JOIN: case AND: case OR:
-    case UNGLUE: case INC: return 2;
+    case UNGLUE: case INC: case EV_ADD: case EV_RETRY: return 2;
     case LAM: case PI: case SIG: case UNIT_ELIM: case SIDE: case PATH:
-    case PLAM: case AT: case GLUED: case SQUASH: return 3;
+    case PLAM: case AT: case GLUED: case SQUASH: case EV_SWAP: return 3;
     case BOOL_ELIM: case NAT_REC: case COE: case GLUE: case FOLD_APP: return 4;
     case HCOM: case TR_REC: return 5;
+    case EV_IND: return 6;
     default: return -1;
   }
 }
@@ -316,7 +317,7 @@ static int unpack(Plan *p, Item *s, Canon *canon, Typed *t, V *nodes, int replay
   for (uint32_t i=1;i<=count;i++) {
     if (canon) canon->wire[i].offset = c.at;
     uint32_t op;
-    if (!take(&c,&op) || op > FOLD_APP || arity((int)op)<0) return 0;
+    if (!take(&c,&op) || op > EV_IND || arity((int)op)<0) return 0;
     V v = NULL;
     if (op == GLOBAL) {
       uint32_t ref;
@@ -488,7 +489,7 @@ static int validate_image(sqlite3 *db, sqlite3_stmt *obj, const char *owner,
   for (uint32_t i=1;i<=count;i++) {
     off[i] = cur.at;
     uint32_t op;
-    if (!take(&cur,&op) || op > FOLD_APP || arity((int)op) < 0) goto cleanup;
+    if (!take(&cur,&op) || op > EV_IND || arity((int)op) < 0) goto cleanup;
     if (op == GLOBAL) {
       if (cur.n-cur.at < (unsigned)(KEY_SIZE-1)) goto cleanup;
       const char *target = (const char *)(cur.data+cur.at);
