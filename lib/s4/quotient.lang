@@ -1,0 +1,17 @@
+-- The reverse of Exact. Equality of codes gives agreement at the
+-- original window, with the same assumptions on both histories.
+def factor : (f : Former) -> Factors (first f) :=
+  fun f => second (second (second (second (second f))))
+def reflects : (f : Former) -> (x y : State (window f)) ->
+  Path (Class f) (classOf f x) (classOf f y) -> Same (window f) x y :=
+  fun f x y p i => hcom (Question (window f) -> Reply (window f)) i1 i0
+    (askCode f (at p i))
+    (side (is0 i) (fun j => at (factor f x) j)
+    (side (is1 i) (fun j => at (factor f y) j) end))
+def askAfter : (f : Former) -> (l : Label (window f)) ->
+  (x : State (window f)) -> (q : Question (window f)) ->
+  Path (Reply (window f))
+    (askCode f (actCode f l (classOf f x)) q)
+    (observe (window f) (perform (window f) l x) q) :=
+  fun f l x q i => at (trans (cong (askCode f) (descends f l x))
+    (inv (factor f (perform (window f) l x)))) i q

@@ -1,0 +1,40 @@
+-- Tw uses the opposite product in coordinate two.
+def proof_twUnit : (m : Monoid) -> (u : Tw m) ->
+  Path (Prod (Tw m) (Tw m))
+    (pair (twMul m (twOne m) u) (twMul m u (twOne m))) (pair u u) := twUnit
+def proof_twAssoc : (m : Monoid) -> (u v w : Tw m) ->
+  Path (Tw m) (twMul m (twMul m u v) w) (twMul m u (twMul m v w)) := twAssoc
+def proof_actUnit : (m : Monoid) -> (x : Carrier m) ->
+  Path (Carrier m) (around m (twOne m) x) x := actUnit
+def proof_action : (m : Monoid) -> (u v : Tw m) -> (x : Carrier m) ->
+  Path (Carrier m) (around m (twMul m u v) x) (around m u (around m v x)) :=
+  action
+def proof_reverse : (m : Monoid) -> (u v : Tw m) ->
+  Path (Tw m) (swap m (twMul m u v)) (twMul m (swap m v) (swap m u)) :=
+  swapProduct
+def proof_twice : (m : Monoid) -> (u : Tw m) -> Path (Tw m) (swap m (swap m u)) u :=
+  swapTwice
+def proof_surround : (m : Monoid) -> (Y : Type 0) -> (o : Carrier m -> Y) ->
+  (x y : Carrier m) -> Related m Y o x y -> (a b : Carrier m) ->
+  Related m Y o (mul m (mul m a x) b) (mul m (mul m a y) b) :=
+  closedContexts
+def proof_obs : (m : Monoid) -> (Y : Type 0) -> (o : Carrier m -> Y) ->
+  (x y : Carrier m) -> Related m Y o x y -> Path Y (o x) (o y) :=
+  contextNow
+def proof_summary : (m : Monoid) -> (p h s : List (Carrier m)) ->
+  Path (Carrier m) (summarize m (append (Carrier m) p (append (Carrier m) h s)))
+    (around m (pair (summarize m p) (summarize m s)) (summarize m h)) :=
+  summaryContext
+def proof_orderSensitive : Path (Prod Bool Bool)
+  (pair (sample (mul machine reset flipBit)) (sample (mul machine flipBit reset)))
+  (pair false true) := refl
+def proof_twoOrders : Path (Prod Bool Bool)
+  (pair (sample (around machine (pair reset flipBit) (identity machine)))
+        (sample (around machine (pair flipBit reset) (identity machine))))
+  (pair false true) := refl
+def proof_hidden : Related machine Bool sample reset hiddenReset :=
+  fun a b => refl
+def proof_expose : Path (Prod Bool Bool)
+  (pair (sample (mul machine reset flipBit))
+        (sample (mul machine (identity machine) flipBit))) (pair false true) := refl
+def finiteContexts : Finite (Tw machine) := twFinite

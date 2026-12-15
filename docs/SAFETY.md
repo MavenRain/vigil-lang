@@ -57,6 +57,13 @@ addition and multiplication. The compiler checks the syntactic
 premises in [fold_nat](../src/kernel/check.c). Agreement of the digit
 algorithms with natural arithmetic relies on the argument below.
 
+The [finite library](FINITE.md) uses ordinary definitions. A bound on
+the number of answers does not bound a history or its traversal.
+`maskAt` reduces a representative and a query to a scalar graph.
+The [residual fold](../test/s4/refuse/residual.lang) fails admission.
+The [wide edit](../test/s4/edits/width.lang) keeps the contract at
+40 but exceeds the word limit on other inputs. The store rejects it.
+
 ## Range proof
 
 Write H for an upper bound. Assume every earlier instruction evaluates

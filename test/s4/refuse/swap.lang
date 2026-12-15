@@ -1,0 +1,4 @@
+def sameOrder : (u v : Tw machine) ->
+  Path (Tw machine) (swap machine (twMul machine u v))
+    (twMul machine (swap machine u) (swap machine v)) :=
+  fun u v => refl

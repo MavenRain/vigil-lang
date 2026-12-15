@@ -1,0 +1,29 @@
+-- These laws concern the image. They never equate raw additions.
+def proof_none : Path Fact (askCode fourWorlds noneCode) anyWorld := lookupAll anyWorld
+def proof_add : (a : Fact) -> (h : List Fact) ->
+  Path Table (addCode a (classOf fourWorlds h)) (classOf fourWorlds (cons Fact a h)) :=
+  addClass
+def proof_meaning : (a : Fact) -> (c : Table) ->
+  Path Fact (askCode fourWorlds (addCode a c)) (conjunction a (askCode fourWorlds c)) :=
+  meaningAdd
+def proof_swapCode : (a b : Fact) -> (c : Table) ->
+  Path Table (addCode a (addCode b c)) (addCode b (addCode a c)) :=
+  exchangeCode
+def proof_retryCode : (a : Fact) -> (c : Table) ->
+  Path Table (addCode a (addCode a c)) (addCode a c) :=
+  retryCode
+def proof_retryReport : (F : Fact -> Type 0) -> (r : (f : Fact) -> F f) ->
+  (a : Fact) -> (c : Table) ->
+  PathP (fun i => F (decode (at (retryCode a c) i)))
+    (r (decode (addCode a (addCode a c)))) (r (decode (addCode a c))) :=
+  fun F r a c i => r (decode (at (retryCode a c) i))
+
+-- Distinct provenance and a non-invertible context.
+def lengthWitness : Path (List Fact) (nil Fact) (cons Fact anyWorld (nil Fact)) -> Empty :=
+  fun p => coe (fun i => IsTrue (natEq (length Fact (at p i)) 0)) i0 i1 unit
+def hiddenWitness : Path Machine reset hiddenReset -> Empty :=
+  fun p => coe (fun i => IsTrue (second (at p i) true)) i0 i1 unit
+def noRollback : Path (Tw machine)
+  (twMul machine (pair reset reset) (swap machine (pair reset reset))) (twOne machine) ->
+  Empty :=
+  fun p => coe (fun i => IsTrue (first (first (at p i)) true)) i1 i0 unit

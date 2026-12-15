@@ -1,0 +1,2 @@
+def pending : Bool -> Nat :=
+  fun b => total (boolIf b (nil Nat) (cons Nat 1 (nil Nat)))

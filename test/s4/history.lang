@@ -1,0 +1,65 @@
+-- The two induction rules also apply at an arbitrary element type.
+def proof_nil : (A : Type 0) -> (P : List A -> Type 0) ->
+  (z : P (nil A)) ->
+  (s : (a : A) -> (t : List A) -> P t -> P (cons A a t)) ->
+  Path (P (nil A)) (listInd A P z s (nil A)) z :=
+  fun A P z s => refl
+def proof_cons : (A : Type 0) -> (P : List A -> Type 0) ->
+  (z : P (nil A)) ->
+  (s : (a : A) -> (t : List A) -> P t -> P (cons A a t)) ->
+  (x : A) -> (xs : List A) ->
+  Path (P (cons A x xs)) (listInd A P z s (cons A x xs))
+    (s x xs (listInd A P z s xs)) :=
+  fun A P z s x xs => refl
+
+def proof_units : (E : Type 0) -> (u : List E) ->
+  Path (Prod (List E) (List E))
+    (pair (append E (nil E) u) (append E u (nil E))) (pair u u) :=
+  fun E u i => pair u (at (rightId E u) i)
+def proof_append : (E : Type 0) -> (u v w : List E) ->
+  Path (List E) (append E (append E u v) w) (append E u (append E v w)) :=
+  assoc
+
+-- The payload may change type twice. No commutation of lists.
+def proof_returnBind : (E A B : Type 0) -> (x : A) -> (k : A -> Cell E B) ->
+  Path (Cell E B) (bindCell E A B (unitCell E A x) k) (k x) :=
+  leftUnit
+def proof_bindReturn : (E A : Type 0) -> (m : Cell E A) ->
+  Path (Cell E A) (bindCell E A A m (unitCell E A)) m :=
+  rightUnit
+def proof_bindBind : (E A B C : Type 0) -> (m : Cell E A) ->
+  (k : A -> Cell E B) -> (f : B -> Cell E C) ->
+  Path (Cell E C) (bindCell E B C (bindCell E A B m k) f)
+    (bindCell E A C m (fun x => bindCell E B C (k x) f)) :=
+  bindAssoc
+def proof_order : Path (Cell Nat Nat)
+  (bindCell Nat Nat Nat (pair (cons Nat 3 (nil Nat)) 7)
+    (fun x => pair (cons Nat x (nil Nat)) (suc x)))
+  (pair (cons Nat 3 (cons Nat 7 (nil Nat))) 8) := refl
+
+def proof_counits : (E A : Type 0) -> (o : Observer E A) ->
+  Path (Prod (Observer E A) (Observer E A))
+    (pair (now E (Observer E A) (duplicate E A o))
+          (mapObserver E (Observer E A) A (now E A) (duplicate E A o)))
+    (pair o o) :=
+  fun E A o i => pair (at (emptyPrefix E A o) i)
+                     (fun u => at (readAfter E A o u) i)
+def proof_residual : (E A : Type 0) -> (o : Observer E A) -> (u v : List E) ->
+  Path (Observer E A) (after E A (append E u v) o)
+    (after E A v (after E A u o)) :=
+  residual
+def proof_coassoc : (E A : Type 0) -> (o : Observer E A) ->
+  Path (Observer E (Observer E (Observer E A)))
+    (duplicate E (Observer E A) (duplicate E A o))
+    (mapObserver E (Observer E A) (Observer E (Observer E A))
+      (duplicate E A) (duplicate E A o)) :=
+  coassoc
+
+-- An actual scalar entry. Both the body and its bound must be checked.
+def charge : Nat -> Nat := fun n => natAdd n 1
+def auditTrail : Nat -> List Nat := fun n => cons Nat (charge n) (cons Nat 1 (nil Nat))
+def total : List Nat -> Nat :=
+  fun xs => listInd Nat (fun t => Nat) 0 (fun x t acc => natAdd x acc) xs
+def bill : Nat -> Nat := fun n => total (auditTrail n)
+def contract_bill : Path Nat (bill 40) 42 := refl
+def test_bill : Bool := natEq (bill 40) 42

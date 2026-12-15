@@ -1,0 +1,2 @@
+def noRestore : Former := pack factPlan
+  (pair reachMasks (pair unit (pair exactFacts (pair stableFacts factorFacts))))

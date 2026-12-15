@@ -1,0 +1,30 @@
+-- The eliminators cover the closed alternatives, including dependent motives.
+def proof_answer : (a : Answer) ->
+  Path Answer (answerCase (fun x => Answer) conflict certain impossible mixed a) a :=
+  answerCase (fun a => Path Answer
+    (answerCase (fun x => Answer) conflict certain impossible mixed a) a)
+    refl refl refl refl
+def proof_client : (c : Client) ->
+  Path Client (clientCase (fun x => Client) early late c) c :=
+  clientCase (fun c => Path Client (clientCase (fun x => Client) early late c) c)
+    refl refl
+def proof_run : (r : Run) ->
+  Path Run (runCase (fun x => Run) ordinary partition captured restored r) r :=
+  runCase (fun r => Path Run
+    (runCase (fun x => Run) ordinary partition captured restored r) r)
+    refl refl refl refl
+def proof_notice : (n : Notice) ->
+  Path Notice (noticeCase (fun x => Notice) authorized finalX n) n :=
+  noticeCase (fun n => Path Notice (noticeCase (fun x => Notice) authorized finalX n) n)
+    refl refl
+def proof_limit : (l : Limit) ->
+  Path Limit (limitCase (fun x => Limit) networkGap valueGap l) l :=
+  limitCase (fun l => Path Limit (limitCase (fun x => Limit) networkGap valueGap l) l)
+    refl refl
+def proof_select : Path (Prod Nat (Prod Nat (Prod Nat (Prod Nat Nat))))
+  (pair (answerCase (fun a => Nat) 0 1 2 3 impossible)
+  (pair (clientCase (fun c => Nat) 4 5 late)
+  (pair (runCase (fun r => Nat) 6 7 8 9 restored)
+  (pair (noticeCase (fun n => Nat) 10 11 authorized)
+        (limitCase (fun l => Nat) 12 13 valueGap)))))
+  (pair 2 (pair 5 (pair 9 (pair 10 13)))) := refl

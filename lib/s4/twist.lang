@@ -1,0 +1,80 @@
+-- SPEC 4. A finite monoid carries a codec, a unit and an associative
+-- multiplication. There is no commutativity or cancellation premise.
+def MonoidLaws : (M : Type 0) -> M -> (M -> M -> M) -> Type 0 :=
+  fun M e op => Prod
+    ((x : M) -> Path (Prod M M) (pair (op e x) (op x e)) (pair x x))
+    ((a b c : M) -> Path M (op (op a b) c) (op a (op b c)))
+def Monoid : Type 1 := Sigma (M : Type 0) (Prod (Finite M)
+  (Sigma (e : M) (Sigma (op : M -> M -> M) (MonoidLaws M e op))))
+def Carrier : Monoid -> Type 0 := fun m => first m
+def finiteCarrier : (m : Monoid) -> Finite (Carrier m) := fun m => first (second m)
+def identity : (m : Monoid) -> Carrier m := fun m => first (second (second m))
+def mul : (m : Monoid) -> Carrier m -> Carrier m -> Carrier m :=
+  fun m => first (second (second (second m)))
+def laws : (m : Monoid) -> MonoidLaws (Carrier m) (identity m) (mul m) :=
+  fun m => second (second (second (second m)))
+def leftOne : (m : Monoid) -> (x : Carrier m) -> Path (Carrier m) (mul m (identity m) x) x :=
+  fun m x i => first (at (first (laws m) x) i)
+def rightOne : (m : Monoid) -> (x : Carrier m) -> Path (Carrier m) (mul m x (identity m)) x :=
+  fun m x i => second (at (first (laws m) x) i)
+def reassoc : (m : Monoid) -> (a b c : Carrier m) ->
+  Path (Carrier m) (mul m (mul m a b) c) (mul m a (mul m b c)) :=
+  fun m => second (laws m)
+
+def Tw : Monoid -> Type 0 := fun m => Prod (Carrier m) (Carrier m)
+def twOne : (m : Monoid) -> Tw m := fun m => pair (identity m) (identity m)
+def twMul : (m : Monoid) -> Tw m -> Tw m -> Tw m :=
+  fun m u v => pair (mul m (first u) (first v)) (mul m (second v) (second u))
+def around : (m : Monoid) -> Tw m -> Carrier m -> Carrier m :=
+  fun m u x => mul m (mul m (first u) x) (second u)
+def swap : (m : Monoid) -> Tw m -> Tw m := fun m u => pair (second u) (first u)
+def swapProduct : (m : Monoid) -> (u v : Tw m) ->
+  Path (Tw m) (swap m (twMul m u v)) (twMul m (swap m v) (swap m u)) :=
+  fun m u v => refl
+def swapTwice : (m : Monoid) -> (u : Tw m) -> Path (Tw m) (swap m (swap m u)) u :=
+  fun m u => refl
+def twUnit : (m : Monoid) -> (u : Tw m) ->
+  Path (Prod (Tw m) (Tw m))
+    (pair (twMul m (twOne m) u) (twMul m u (twOne m))) (pair u u) :=
+  fun m u i =>
+    pair (pair (at (leftOne m (first u)) i) (at (rightOne m (second u)) i))
+         (pair (at (rightOne m (first u)) i) (at (leftOne m (second u)) i))
+def twAssoc : (m : Monoid) -> (u v w : Tw m) ->
+  Path (Tw m) (twMul m (twMul m u v) w) (twMul m u (twMul m v w)) :=
+  fun m u v w i =>
+    pair (at (reassoc m (first u) (first v) (first w)) i)
+         (at (inv (reassoc m (second w) (second v) (second u))) i)
+def twisted : Monoid -> Monoid :=
+  fun m => pack (Tw m)
+    (pair (productFinite (Carrier m) (Carrier m) (finiteCarrier m) (finiteCarrier m))
+      (pack (twOne m) (pack (twMul m) (pair (twUnit m) (twAssoc m)))))
+def actUnit : (m : Monoid) -> (x : Carrier m) -> Path (Carrier m) (around m (twOne m) x) x :=
+  fun m x => trans (rightOne m (mul m (identity m) x)) (leftOne m x)
+def surroundTwice : (m : Monoid) -> (a b c d x : Carrier m) ->
+  Path (Carrier m) (mul m (mul m (mul m a c) x) (mul m d b))
+                   (mul m (mul m a (mul m (mul m c x) d)) b) :=
+  fun m a b c d x =>
+    trans (cong (fun (y : Carrier m) => mul m y (mul m d b)) (reassoc m a c x))
+      (trans (inv (reassoc m (mul m a (mul m c x)) d b))
+        (cong (fun (y : Carrier m) => mul m y b) (reassoc m a (mul m c x) d)))
+def action : (m : Monoid) -> (u v : Tw m) -> (x : Carrier m) ->
+  Path (Carrier m) (around m (twMul m u v) x) (around m u (around m v x)) :=
+  fun m u v => surroundTwice m (first u) (second u) (first v) (second v)
+
+-- Equality of observations in every two-sided context.
+def Related : (m : Monoid) -> (Y : Type 0) -> (Carrier m -> Y) -> Carrier m -> Carrier m -> Type 0 :=
+  fun m Y o x y => (a b : Carrier m) ->
+    Path Y (o (around m (pair a b) x)) (o (around m (pair a b) y))
+def closedContexts : (m : Monoid) -> (Y : Type 0) -> (o : Carrier m -> Y) ->
+  (x y : Carrier m) -> Related m Y o x y -> (a b : Carrier m) ->
+  Related m Y o (mul m (mul m a x) b) (mul m (mul m a y) b) :=
+  fun m Y o x y p a b c d i =>
+    hcom Y i0 i1 (at (p (mul m c a) (mul m b d)) i)
+      (side (is0 i) (fun j => o (at (action m (pair c d) (pair a b) x) j))
+      (side (is1 i) (fun j => o (at (action m (pair c d) (pair a b) y) j)) end))
+def contextNow : (m : Monoid) -> (Y : Type 0) -> (o : Carrier m -> Y) ->
+  (x y : Carrier m) -> Related m Y o x y -> Path Y (o x) (o y) :=
+  fun m Y o x y p i =>
+    hcom Y i0 i1 (at (p (identity m) (identity m)) i)
+      (side (is0 i) (fun j => o (at (actUnit m x) j))
+      (side (is1 i) (fun j => o (at (actUnit m y) j)) end))

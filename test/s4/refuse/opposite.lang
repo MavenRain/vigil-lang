@@ -1,0 +1,3 @@
+def wrongSide : Path (Tw machine)
+  (twMul machine (pair reset flipBit) (pair reset reset))
+  (pair (mul machine reset reset) (mul machine flipBit reset)) := refl

@@ -1,0 +1,2 @@
+def after : (E A : Type 0) -> List E -> Observer E A -> Observer E A :=
+  fun E A u o v => o (append E v u)

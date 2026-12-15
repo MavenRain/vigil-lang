@@ -1,0 +1,74 @@
+-- P58-68. A list is its length and exactly that many elements.
+-- Vec A 0 is Unit. Vec A (suc n) is Prod A (Vec A n).
+def Vec : Type 0 -> Nat -> Type 0 :=
+  fun A n => natRec (fun i => Type 0) Unit (fun i xs => Prod A xs) n
+def List : Type 0 -> Type 0 := fun A => Sigma (n : Nat) (Vec A n)
+def length : (A : Type 0) -> List A -> Nat := fun A xs => first xs
+def nil : (A : Type 0) -> List A := fun A => pack 0 unit
+def cons : (A : Type 0) -> A -> List A -> List A :=
+  fun A x xs => pack (suc (first xs)) (pair x (second xs))
+def listInd : (A : Type 0) -> (P : List A -> Type 0) -> P (nil A) ->
+  ((x : A) -> (t : List A) -> P t -> P (cons A x t)) ->
+  (xs : List A) -> P xs :=
+  fun A P z s xs =>
+    natRec (fun n => (v : Vec A n) -> P (pack n v))
+      (fun u => unitElim (fun q => P (pack 0 q)) z u)
+      (fun n ih v => s (first v) (pack n (second v)) (ih (second v)))
+      (first xs) (second xs)
+
+def append : (A : Type 0) -> List A -> List A -> List A :=
+  fun A u v => listInd A (fun t => List A) v (fun x xs acc => cons A x acc) u
+def rightId : (A : Type 0) -> (u : List A) -> Path (List A) (append A u (nil A)) u :=
+  fun A => listInd A (fun t => Path (List A) (append A t (nil A)) t)
+    refl (fun x xs p i => cons A x (at p i))
+def assoc : (A : Type 0) -> (u v w : List A) ->
+  Path (List A) (append A (append A u v) w) (append A u (append A v w)) :=
+  fun A u v w =>
+    listInd A (fun t => Path (List A)
+      (append A (append A t v) w) (append A t (append A v w)))
+      refl (fun x xs p i => cons A x (at p i)) u
+
+-- Free action on a payload. The first step stays first.
+def Cell : Type 0 -> Type 0 -> Type 0 := fun E A => Prod (List E) A
+def unitCell : (E A : Type 0) -> A -> Cell E A :=
+  fun E A x => pair (nil E) x
+def bindCell : (E A B : Type 0) -> Cell E A -> (A -> Cell E B) -> Cell E B :=
+  fun E A B m k => pair (append E (first m) (first (k (second m)))) (second (k (second m)))
+def leftUnit : (E A B : Type 0) -> (x : A) -> (k : A -> Cell E B) ->
+  Path (Cell E B) (bindCell E A B (unitCell E A x) k) (k x) :=
+  fun E A B x k => refl
+def rightUnit : (E A : Type 0) -> (m : Cell E A) ->
+  Path (Cell E A) (bindCell E A A m (unitCell E A)) m :=
+  fun E A m i => pair (at (rightId E (first m)) i) (second m)
+def bindAssoc : (E A B C : Type 0) -> (m : Cell E A) ->
+  (k : A -> Cell E B) -> (f : B -> Cell E C) ->
+  Path (Cell E C) (bindCell E B C (bindCell E A B m k) f)
+    (bindCell E A C m (fun x => bindCell E B C (k x) f)) :=
+  fun E A B C m k f i =>
+    pair (at (assoc E (first m) (first (k (second m)))
+      (first (f (second (k (second m)))))) i) (second (f (second (k (second m)))))
+
+-- P79-105. A response at each prefix, with no bound assumed.
+def Observer : Type 0 -> Type 0 -> Type 0 := fun E A => List E -> A
+def now : (E A : Type 0) -> Observer E A -> A := fun E A o => o (nil E)
+def after : (E A : Type 0) -> List E -> Observer E A -> Observer E A :=
+  fun E A u o v => o (append E u v)
+def duplicate : (E A : Type 0) -> Observer E A -> Observer E (Observer E A) :=
+  fun E A o u => after E A u o
+def mapObserver : (E A B : Type 0) -> (A -> B) -> Observer E A -> Observer E B :=
+  fun E A B f o h => f (o h)
+def emptyPrefix : (E A : Type 0) -> (o : Observer E A) ->
+  Path (Observer E A) (now E (Observer E A) (duplicate E A o)) o :=
+  fun E A o => refl
+def readAfter : (E A : Type 0) -> (o : Observer E A) -> (u : List E) ->
+  Path A (now E A (after E A u o)) (o u) :=
+  fun E A o u i => o (at (rightId E u) i)
+def residual : (E A : Type 0) -> (o : Observer E A) -> (u v : List E) ->
+  Path (Observer E A) (after E A (append E u v) o) (after E A v (after E A u o)) :=
+  fun E A o u v i w => o (at (assoc E u v w) i)
+def coassoc : (E A : Type 0) -> (o : Observer E A) ->
+  Path (Observer E (Observer E (Observer E A)))
+    (duplicate E (Observer E A) (duplicate E A o))
+    (mapObserver E (Observer E A) (Observer E (Observer E A))
+      (duplicate E A) (duplicate E A o)) :=
+  fun E A o i u v => at (residual E A o u v) i

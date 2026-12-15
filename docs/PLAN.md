@@ -8,6 +8,7 @@ A fresh checker must return the same blockers and the same two minimal
 repairs. It must refuse a forecast that claims to finalize a block.
 
 **S1 sets the scope. S2 checks proofs and scalar entries. S3 checks edits.**
+**S4 checks finite observations.**
 [Status](STATUS.md) and [validation](VALIDATION.md) describe them.
 Sections 2 and 12 record decisions. The remaining implementation
 plans are proposals unless marked USER. The S numbers track
@@ -139,21 +140,25 @@ a derivation of each user-defined former through the
 allowed formers or leave the form open. The
 [kit catalogue](../formers/FORMERS.md) grants no exceptions.
 
-The design gives the first candidates.
+S4 checks the [guest library](FINITE.md) in the kernel and store.
+It derives lists and the five enumerations in section 3 from the S2
+base. Each quotient fixes its window before comparing states.
 
 - `Observer E A = List E -> A` (P79-80) observes the free monoid on
-  events. `after` (P85-86) is the action of a consumed prefix. Start
-  with a cell signature for events and a free monad for finite
-  histories. Check the unit and associativity laws.
+  events. `after` (P85-86) is the action of a consumed prefix. The
+  free action pairs a history with a payload. Both units and
+  associativity hold for ordered append and for substitution.
 - `Outlook` (P374-390) and the continuations of a history are the dual
-  side. Try a cocell signature with a cofree comonad for responses.
-  Check counit, coassociativity and a finite bound for each query.
+  side. The cofree observer satisfies both counits and coassociativity.
+  A two-state instance checks compatibility under every prefix.
+  Each outlook in S6 needs its own domain and observation bound.
 - The four-bit table (N118-145) with `SameFuture` (N157-175) is the
-  first finite observational quotient. It has 16 classes (N154), an
-  encoding, a decoding and a round trip. It covers only the four
-  futures of the slot 42 question.
-- `Evidence` (N190-201) is the free monad on `add` under `swap` and
-  `retry`. Its map `meaning` (N197-201) is the observer.
+  first finite observational quotient. Single facts reach all 16
+  masks. A world separates any two distinct masks. This covers only
+  the four futures of the slot 42 question.
+- The observer of `Evidence` (N190-201) respects exchange and retry
+  on histories and their codes. The higher inductive presentation
+  and report transport remain in S6.
 
 Pass the signature, observer, finite image and its evidence together
 as a first-class value. For each quotient require a bound and an
@@ -162,7 +167,7 @@ related under every operation and that every permitted observation
 factors through the class map. Never infer equality of full ledgers
 from equality under a smaller observer.
 
-For a finite monoid `M`, try `Tw M = M x M^op`. A pair supplies the
+For a finite monoid `M`, S4 derives `Tw M = M x M^op`. A pair supplies the
 consumed prefix and the continuation around a history summary `x`.
 
 ```text
@@ -172,7 +177,9 @@ x ~ y         iff o(a*x*b) = o(a*y*b) for all a,b in M
 ```
 
 The design law `after u o v = o (u ++ v)` (P85-86) is the prefix half.
-Check the identity, composition and reversal laws.
+The [twisted action](../lib/s4/twist.lang) checks the unit, composition,
+reversal of products, involution and closure under both contexts.
+Reset and flip expose the order. Swap grants no rollback.
 
 ## 5. Safety (R1)
 
@@ -276,7 +283,7 @@ choosing separate functions (Q10).
 | S1 | All 14 rulings, SPEC, TinyCC, SQLite and interval probes. |
 | S2 | Implemented for the [kernel](KERNEL.md) and [bounded scalar entries](SAFETY.md). |
 | S3 | Implemented for the [checked codebase](STORE.md), transactions, queries and portable snapshots. |
-| S4 | Cell monads, duals, finite observational quotients, twisted finite monoids. |
+| S4 | Implemented for [cells, duals, finite observational quotients and twisted finite monoids](FINITE.md). |
 | S5 | Observers, histories, logs, chains, the safety law and receipt transport (P79-226). |
 | S6 | Questions, outlooks, May and Must, four-way verdicts, blockers, repairs, information requests (P368-542). The slot 42 model (N). |
 | S7 | Service, the optional value premise, recovery, timed diagnosis (P254-344, P563-632). The recovery model (T). |

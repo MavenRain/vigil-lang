@@ -1,0 +1,6 @@
+-- One-world agreement under an assumption cannot change the fixed world.
+def assuming : Weather -> Window :=
+  fun w => pack factDomain (pack Unit (pack Bool (fun m q => know (first m) w)))
+def changeAssumption : (x y : List Fact) ->
+  Same (assuming (pair false false)) x y -> Same (assuming (pair true false)) x y :=
+  fun x y p => p

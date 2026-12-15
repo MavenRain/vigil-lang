@@ -1,0 +1,2 @@
+def short : Finite Table :=
+  pack 4 (pair 15 (pair refl (pack (fun t => t) (pack (fun t => t) (fun t => refl)))))

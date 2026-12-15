@@ -200,9 +200,78 @@ check-snapshot: build/sqlite/sqlite3.c build/sqlite/sqlite3.h probe/sqlite.sha25
 	$(TCC) -std=c99 -Wall -Werror -Ibuild/sqlite build/s1-sqlite.o probe/snapshot.c -o build/s1-snapshot
 	build/s1-snapshot build
 
+# S4 uses the same guest checker. Compose definitions in dependency order.
+S4_LIB = history enums signature finite quotient image products dual facts worlds evidence twist summary machine switches
+S4_TEST = history enums packages products dual worlds twist contexts observations entry bits quotient evidence spare image
+S4_LIBRARY = $(addprefix lib/s4/,$(addsuffix .lang,$(S4_LIB)))
+S4_LAWS = $(addprefix test/s4/,$(addsuffix .lang,$(S4_TEST)))
+S4_MISSING = $(filter-out $(S4_LIBRARY) $(S4_LAWS),$(wildcard lib/s4/*.lang test/s4/*.lang))
+S4_BAD = $(sort $(notdir $(wildcard test/s4/refuse/*.lang)))
+S4_EDITS = $(sort $(filter-out equal.lang facts-equal.lang,$(notdir $(wildcard test/s4/edits/*.lang))))
+S4_NEGATIVE = $(addprefix build/s4/refuse/,$(S4_BAD))
+
+build/s4/library.lang: $(S4_LIBRARY) Makefile
+	mkdir -p build/s4
+	cat $(S4_LIBRARY) > $@
+
+build/s4/suite.lang: build/s4/library.lang $(S4_LAWS)
+	cat $^ > $@
+
+build/s4/refuse/%.lang: build/s4/suite.lang test/s4/refuse/%.lang
+	mkdir -p build/s4/refuse
+	cat $^ > $@
+
+.PHONY: check-s4-laws check-s4 check-s4-sanitize
+check: check-s4-laws
+check-s4-laws: build/langc build/s4/suite.lang
+	$(if $(S4_MISSING),$(error unlisted S4 sources $(S4_MISSING)))
+	build/langc check build/s4/library.lang
+	build/langc check build/s4/suite.lang
+	build/langc abi build/s4/suite.lang
+	build/langc build build/s4/suite.lang -o build/s4/suite.wasm
+	wasm-validate build/s4/suite.wasm
+
+# Pass absolute paths, as in check-compare. The driver creates a fresh
+# temporary directory for the live store, sentinel and snapshots.
+# Snapshot paths must have no symlink components. The platform
+# temporary path can start with a symlink even for a fresh directory.
+# Scope TMPDIR to the driver command under build/s4 so clean removes any
+# leftovers from uncatchable terminations and prerequisites stay isolated.
+S4_CC = $(CURDIR)/build/langc
+S4_DB = $(CURDIR)/build/store
+S4_RUN = TMPDIR="$(CURDIR)/build/s4" $(ERRANDC) run tools/s4.lang main $(S4_CC) $(S4_DB) $(INTERP) $(CURDIR) "$(S4_BAD)" "$(S4_EDITS)"
+
+check-s4-sanitize check-store-sanitize: export ASAN_OPTIONS := abort_on_error=1:exitcode=66
+check-s4-sanitize check-store-sanitize: export UBSAN_OPTIONS := abort_on_error=1:exitcode=66
+
+check-s4: check-s4-laws build/store $(S4_NEGATIVE)
+	$(if $(ERRANDC),,$(error supply ERRANDC for the S4 driver))
+	$(if $(INTERP),,$(error supply INTERP for the S4 driver))
+	$(ERRANDC) check --json tools/s4.lang
+	$(ERRANDC) fmt --check tools/s4.lang
+	$(S4_RUN)
+
+# Exercise the same corpus through instrumented versions of both CLIs.
+check-s4-sanitize: S4_CC = $(CURDIR)/build/s4/langc-san
+check-s4-sanitize: S4_DB = $(CURDIR)/build/s4/store-san
+check-s4-sanitize: check-s4-laws $(S4_NEGATIVE)
+	$(if $(ERRANDC),,$(error supply ERRANDC for the S4 driver))
+	$(if $(INTERP),,$(error supply INTERP for the S4 driver))
+	$(ERRANDC) check --json tools/s4.lang
+	$(ERRANDC) fmt --check tools/s4.lang
+	$(CC) $(CFLAGS) $(SANITIZE) $(VIGIL) -o build/s4/langc-san
+	$(CC) $(CFLAGS) $(SANITIZE) $(REFUSALS) -o build/s4/refusals-san
+	build/s4/refusals-san $(notdir $(wildcard test/s2/refuse/*.lang))
+	$(CC) $(CFLAGS) $(SANITIZE) src/store.c $(STORE) -lsqlite3 -o build/s4/store-san
+	$(S4_CC) check build/s4/library.lang
+	$(S4_CC) abi build/s4/suite.lang >/dev/null
+	$(S4_CC) build build/s4/suite.lang -o build/s4/suite-san.wasm
+	cmp build/s4/suite.wasm build/s4/suite-san.wasm
+	$(S4_RUN)
+
 clean:
 	rm -f build/s3-sqlite.o build/store build/store-test build/store-corpus build/store-cli
-	rm -rf build/store-san build/corpus-san build/store-san-bin build/store-cli-san build/*.dSYM build/s3.* build/corpus.* build/cli.*
-	rm -rf build/kit build/s2 build/refusals build/fiber.c
+	rm -rf build/store-san build/corpus-san build/store-san-bin build/store-cli-san build/*.dSYM build/s3.* build/corpus.* build/cli.* build/errand.*
+	rm -rf build/kit build/s2 build/s4 build/refusals build/fiber.c
 	rm -rf build/langc build/fronttool build/domain.c build/*.wasm build/s1-sqlite.o build/s1-snapshot build/vigil-wal.*
 	if [ -d build ]; then rmdir build 2>/dev/null || true; fi

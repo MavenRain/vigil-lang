@@ -9,7 +9,11 @@ available guarantees a block. For the payment, timely delivery of x is
 also needed. Securing D instead of C is the other minimal repair. The
 forecast never gets the authority to finalize anything.
 
-**S3 checked codebase.** The [SQLite store](docs/STORE.md) checks
+**S4 finite observations.** The [guest library](docs/FINITE.md)
+checks how a history can answer a fixed question with bounded state.
+For the four possible futures, single facts reach all 16 masks.
+Asking about one world can distinguish any two different masks.
+The [SQLite store](docs/STORE.md) checks
 edits, tests, contracts and proofs in one transaction. It can export
 a single file and check it against the live database.
 TinyCC builds the cubical checker.
@@ -56,6 +60,16 @@ up to 65 bits. The export always returns two words, low word first.
 Try `build/langc eval test/s2/wide.lang bad` to see the exact result
 `18446744073709551616` for the original overflow example.
 
+To try the four-world observation, run these commands.
+
+```text
+make check-s4-laws
+build/langc eval build/s4/suite.lang maskAt 1 0 1 0 1 0
+```
+
+The first four arguments give a mask. The last two select world
+`10`. The answer is the third bit, `1`.
+
 ## Files
 
 - [AGENTS.md](AGENTS.md) lists working commands and planned slices.
@@ -63,6 +77,7 @@ Try `build/langc eval test/s2/wide.lang bad` to see the exact result
 - [The kernel](docs/KERNEL.md) explains how to write and check paths.
 - [Entry safety](docs/SAFETY.md) gives bounds, the ABI and refusal rules.
 - [The store](docs/STORE.md) shows how to update and query definitions.
+- [Finite observations](docs/FINITE.md) explains the laws for a new window.
 - [The design](design/DESIGN.md) gives the meaning, the interface and
   the three laws. The three Cubical Agda modules stay external, so
   the design's relative links to them do not resolve here.

@@ -1,0 +1,3 @@
+def encode : Fact -> Table :=
+  fun f => pair (f (pair false true)) (pair (f (pair false true))
+    (pair (f (pair true false)) (f (pair true true))))

@@ -1,0 +1,12 @@
+-- A first-class cell quotient for every finite monoid, including Tw.
+def proof_derived : (m : Monoid) -> Path (Type 0)
+  (Class (twistFormer m)) (Tw m) := fun m => refl
+def proof_contextCodes : (m : Monoid) -> (u : Tw m) ->
+  Path (Tw m) (readBits (twistFormer m) (writeBits (twistFormer m) u)) u :=
+  fun m => bitsRoundtrip (twistFormer m)
+def proof_contextProduct : (m : Monoid) -> (u v : Tw m) ->
+  Path (Tw m) (classOf (twistFormer m) (cons (Tw m) u (cons (Tw m) v (nil (Tw m)))))
+    (twMul m u v) :=
+  fun m u v => twoLetters (twisted m) u v
+def proof_contextBound : Path (Prod Nat Nat)
+  (pair (width (twistFormer machine)) (bound (twistFormer machine))) (pair 8 256) := refl

@@ -1,5 +1,54 @@
 # Validation
 
+## S4 on AArch64 Darwin
+
+Run the S2 and S3 commands below with the versions in [PIN](../PIN)
+and the same two SQLite sources. Supply both executable paths for
+the full S4 driver. Run from a checkout with a physical path so SQLite
+can refuse symlinks when opening a snapshot.
+
+```text
+make check-s4 ERRANDC=/path/to/errand-langc INTERP=/path/to/wasm-interp
+make check-s4-sanitize ERRANDC=/path/to/errand-langc INTERP=/path/to/wasm-interp
+```
+
+`make check` now includes `check-s4-laws`. It checks the
+[library](FINITE.md) and the combined [guest suite](../test/s4/),
+prints the scalar ABI, emits Wasm and validates the module. Unlisted
+guest files fail this gate. The library alone enters a fresh store as
+228 definitions with 63 proofs and no scalar entries. The combined
+suite has 333 definitions, 143 proofs, three tests, three contracts
+and seven scalar entries.
+
+| Check | Result |
+|---|---|
+| [History](../test/s4/history.lang) and [cases](../test/s4/enums.lang) | Dependent list computation, ordered append, both units, bind associativity, both counits, prefix composition, coassociativity and the five enumerations. |
+| [Packages](../test/s4/packages.lang), [quotients](../test/s4/quotient.lang) and [codes](../test/s4/image.lang) | Polymorphic signature laws, both source and class round trips, a width bound, a reachable encoding, exactness, stability, factorization and answers after steps. A spare string has no reachability proof. |
+| [Fixed window](../test/s4/worlds.lang) and [evidence](../test/s4/evidence.lang) | All 16 masks have representatives. A differing world separates each distinct pair. Check both directions of the all-tail relation, exchange, retry and dependent paths. |
+| [Twisted products](../test/s4/twist.lang), [contexts](../test/s4/contexts.lang) and [observations](../test/s4/observations.lang) | Polymorphic unit, composition, reversal, involution and two-sided closure. A noncommuting example has 256 contexts and four observed classes. |
+| [Refusals](../test/s4/refuse/expect.txt) | Each of 40 files fails at the expected definition and diagnostic in `check`, `build` and a stored edit. A per-run sentinel output file stays byte-identical. |
+| [Edits](../test/s4/edits/expect.txt) | Two equivalent body changes succeed. Eleven false edits fail, including an invalidated path, a false test and a change exceeding the scalar width. |
+| [Comparisons](../tools/s4.lang) | 74 exact host and Wasm pairs. These cover 64 mask queries, four conjunctions, three arithmetic cases and three closed tests. An invalid Bool gives host exit 2 and a rejected Wasm tag. A proof has no scalar entry. |
+
+The driver checks the type and signature queries, proof and contract
+roles and a caller. The `charge` edit reused two definitions and
+replayed 49 checks. The `anyWorld` edit reused five, replayed 153
+and reran 33 proofs, two contracts and a test. The earlier snapshot
+still passed audit. Verification against the new revision returned
+`STALE`. After each group of refusals, the later snapshot still
+matched the live database. A fresh audit rechecked the suite.
+
+The [S2](#s2-on-aarch64-darwin) comparisons and the
+[S3](#s3-on-aarch64-darwin) store gates below passed again.
+Both sanitizer targets passed. The S4 target instruments the Vigil
+compiler, the C refusal checks and the store with Clang, AddressSanitizer
+and UndefinedBehaviorSanitizer. Like the S3 sanitizer it links system
+SQLite. The ordinary store uses TinyCC and the pinned amalgamation.
+
+S4 establishes the indicated paths under a fixed observation. It
+does not prove equality of histories, safety of a protocol, or the
+correctness of the compiler for all programs.
+
 ## S3 on AArch64 Darwin
 
 Run both S2 commands below. Then supply the [pinned SQLite

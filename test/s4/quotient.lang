@@ -1,0 +1,20 @@
+-- The class relation and the observer relation coincide at the same
+-- question. A permitted operation also factors through the finite code.
+def proof_reflect : (f : Former) -> (x y : State (window f)) ->
+  Path (Class f) (classOf f x) (classOf f y) -> Same (window f) x y :=
+  reflects
+def proof_askAfter : (f : Former) -> (l : Label (window f)) ->
+  (x : State (window f)) -> (q : Question (window f)) ->
+  Path (Reply (window f))
+    (askCode f (actCode f l (classOf f x)) q)
+    (observe (window f) (perform (window f) l x) q) :=
+  askAfter
+def proof_writeRead : (c : Bits 4) ->
+  Path (Bits 4) (writeBits fourWorlds (readBits fourWorlds c)) c :=
+  fun c => refl
+def proof_dualRead : (b : Bits 1) ->
+  Path (Bits 1) (writeBits prefixObserver (readBits prefixObserver b)) b :=
+  fun b => refl
+def proof_twRead : (s : Bits 8) ->
+  Path (Bits 8) (writeBits (twistFormer machine) (readBits (twistFormer machine) s)) s :=
+  fun s => refl

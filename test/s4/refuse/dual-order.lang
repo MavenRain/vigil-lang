@@ -1,0 +1,3 @@
+def wrongPrefix : Path (List Nat)
+  (after Nat (List Nat) (cons Nat 0 (nil Nat)) (fun h => h) (cons Nat 1 (nil Nat)))
+  (cons Nat 1 (cons Nat 0 (nil Nat))) := refl

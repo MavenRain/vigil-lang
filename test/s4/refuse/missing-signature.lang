@@ -1,0 +1,1 @@
+def noLaws : Signature := pack Bool (pack Unit (pack false unit))

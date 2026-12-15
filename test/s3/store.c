@@ -1063,6 +1063,104 @@ static int wal_bound(const char *root) {
   return 1;
 }
 
+static int append_fmt(char *buf, size_t cap, size_t *pos, const char *s) {
+  size_t len = strlen(s);
+  if (len >= cap - *pos) return 0;
+  memcpy(buf + *pos, s, len + 1);
+  *pos += len;
+  return 1;
+}
+
+static int append_drop_tree(char *buf, size_t cap, size_t *pos, int depth) {
+  if (depth == 0) return append_fmt(buf,cap,pos,"(drop (at p i0))");
+  return append_fmt(buf,cap,pos,"(natAdd ") &&
+         append_drop_tree(buf,cap,pos,depth-1) &&
+         append_fmt(buf,cap,pos," ") &&
+         append_drop_tree(buf,cap,pos,depth-1) &&
+         append_fmt(buf,cap,pos,")");
+}
+
+/* Closed-root variable mask clearing must match between check_source and
+   both fresh and restored derivations in the store (MAX_WORK parity). */
+static int closed_root_parity(const char *root) {
+  char dbfile[256];
+  int n = snprintf(dbfile,sizeof dbfile,"%s/closed-vars.db",root);
+  CHECK(n > 0 && (size_t)n < sizeof dbfile);
+  size_t cap = 32768, pos = 0;
+  char *defs = malloc(cap);
+  char *work = malloc(cap);
+  CHECK(defs != NULL && work != NULL);
+  int ok = append_fmt(defs,cap,&pos,"def P : Type 0 := Prod Nat Nat\ndef f : (");
+  for (int i=0;ok && i<64;i++) {
+    char var[16];
+    int w = snprintf(var,sizeof var,"%sa%d",i ? " " : "",i);
+    ok = w > 0 && (size_t)w < sizeof var && append_fmt(defs,cap,&pos,var);
+  }
+  ok = ok && append_fmt(defs,cap,&pos," : P) -> Nat := fun ");
+  for (int i=0;ok && i<64;i++) {
+    char var[16];
+    int w = snprintf(var,sizeof var,"%sa%d",i ? " " : "",i);
+    ok = w > 0 && (size_t)w < sizeof var && append_fmt(defs,cap,&pos,var);
+  }
+  ok = ok && append_fmt(defs,cap,&pos," => 0\ndef p : Path ((");
+  for (int i=0;ok && i<64;i++) {
+    char var[16];
+    int w = snprintf(var,sizeof var,"%sa%d",i ? " " : "",i);
+    ok = w > 0 && (size_t)w < sizeof var && append_fmt(defs,cap,&pos,var);
+  }
+  ok = ok && append_fmt(defs,cap,&pos," : P) -> Nat) f f := refl\ndef drop : ((");
+  for (int i=0;ok && i<64;i++) {
+    char var[16];
+    int w = snprintf(var,sizeof var,"%sa%d",i ? " " : "",i);
+    ok = w > 0 && (size_t)w < sizeof var && append_fmt(defs,cap,&pos,var);
+  }
+  ok = ok && append_fmt(defs,cap,&pos," : P) -> Nat) -> Nat := fun g => 0\n");
+
+  size_t wpos = 0;
+  ok = ok && append_fmt(work,cap,&wpos,"def step : Nat -> Nat -> Nat := fun m acc => natAdd acc ");
+  ok = ok && append_drop_tree(work,cap,&wpos,9);
+  ok = ok && append_fmt(work,cap,&wpos,
+    "\ndef proof_run : Path Nat "
+    "(natRec (fun x => Nat) 0 (fun u a => natRec (fun y => Nat) a (fun v b => step v b) 60) 60) "
+    "0 := refl\n");
+  CHECK(ok);
+
+  char *all = malloc(pos + wpos + 1);
+  CHECK(all != NULL);
+  memcpy(all,defs,pos);
+  memcpy(all+pos,work,wpos+1);
+
+  K k;
+  Program prog;
+  kernel_init(&k);
+  int direct = check_source(&k,"parity.lang",all,pos+wpos) && admit(&k,&prog);
+  arena_release(&k.arena);
+  int fresh_ok = 0, split_ok = 0;
+  if (direct) {
+    sqlite3 *pdb = NULL;
+    if (store_open(&pdb,dbfile,1,&r)) {
+      /* Fresh derivation path in one transaction, then audit. */
+      fresh_ok = store_put(pdb,all,pos+wpos,&r) && store_audit(pdb,&r);
+      if (sqlite3_close(pdb) != SQLITE_OK) fresh_ok = 0;
+    }
+    /* Cached/restored derivation path: store defs first, then put step and proof_run. */
+    n = snprintf(dbfile,sizeof dbfile,"%s/closed-vars-split.db",root);
+    pdb = NULL;
+    if (fresh_ok && n > 0 && (size_t)n < sizeof dbfile && store_open(&pdb,dbfile,1,&r)) {
+      split_ok = store_put(pdb,defs,pos,&r) && store_put(pdb,work,wpos,&r) &&
+                 store_audit(pdb,&r);
+      if (sqlite3_close(pdb) != SQLITE_OK) split_ok = 0;
+    }
+  }
+  free(all);
+  free(work);
+  free(defs);
+  CHECK(direct);
+  CHECK(fresh_ok);
+  CHECK(split_ok);
+  return 1;
+}
+
 typedef struct {
   sqlite3 *reader;
   char old[KEY_SIZE];
@@ -1206,7 +1304,8 @@ static int cleanup(const char *root) {
     "retired-empty.db","retired-badimg.db","retired-counts.db",
     "retired-dead.db","retired-dangling.db",
     "query-nul.db","query-bad.db",
-    "height.db","depth-asc.db","depth-desc.db","wal-bound.db"
+    "height.db","depth-asc.db","depth-desc.db","wal-bound.db",
+    "closed-vars.db","closed-vars-split.db"
   };
   static const char *const files[] = {"preview-ok.lang","preview-fail.lang"};
   int ok = 1;
@@ -1246,6 +1345,7 @@ static int run(const char *root, int count, char **files) {
            recipe_tamper(root) && schema_tamper(db,root) && retired_tamper(db,root) &&
            query_tamper(db,root) && progress_checks(db) && path_and_io(db,root) &&
            global_height(root) && depth_limit(root) && wal_bound(root) &&
+           closed_root_parity(root) &&
            alias_type(db) && display(db) && fanout(db) && isolation(db);
   CHECK(sqlite3_close(db) == SQLITE_OK);
   return ok && interrupted();

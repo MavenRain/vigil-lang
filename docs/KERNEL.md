@@ -176,6 +176,19 @@ and arena payload to 256 MiB. These bounds can cause conservative
 refusals. An unresolved conversion is never accepted by timeout.
 [Runtime bounds](SAFETY.md) are checked separately.
 
+S4 checks the [finite library](FINITE.md) with the same rules and
+limits. Substitution uses a mask of possible free variables. In a
+source checked from a closed context without a face restriction, each
+completed definition can refer only to closed predecessors and its own
+bound variables. The [checker](../src/kernel/check.c) sets the mask on
+its type and value roots to zero, and the [store](../src/store/transaction.c)
+clears the same root masks on derived definitions. This avoids
+traversing closed definitions during later substitutions. The bodies
+retain their masks for instantiation. An open binding in the initial
+environment or a face restriction disables this optimization. The
+[API checks](../test/refusals.c) exercise closed single and sequential
+checks, open type and value bindings and a face restriction.
+
 The [guest suite](VALIDATION.md) exercises open substitution and
 computation. Subject reduction, confluence, normalization and
 completeness for the implementation have no formal metatheory here.

@@ -1,0 +1,3 @@
+def auditTrail : Nat -> List Nat :=
+  fun n => cons Nat (boolIf (natEq n 40) (charge n)
+    (natMul (natMul n n) (natMul n (natMul n n)))) (cons Nat 1 (nil Nat))

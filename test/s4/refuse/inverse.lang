@@ -1,0 +1,2 @@
+def rollback : (u : Tw machine) -> Path (Tw machine)
+  (twMul machine u (swap machine u)) (twOne machine) := fun u => refl

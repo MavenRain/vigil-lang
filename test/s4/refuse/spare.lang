@@ -1,0 +1,1 @@
+def outside : Path (Bits 1) (writeBits spare (readBits spare true)) true := refl

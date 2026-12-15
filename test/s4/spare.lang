@@ -1,0 +1,11 @@
+-- Forget the answer on a compatible two-state machine. The only
+-- class uses false. A width of one is a valid but loose bound.
+def oneClass : Window := pack prefixDomain (pack Unit (pack Unit (fun o q => unit)))
+def loose : Finite Unit :=
+  pack 1 (pack 2 (pair refl (pack (fun u => false) (pack (fun b => unit) oneUnit))))
+def onePlan : Presentation :=
+  pack oneClass (pack Unit (pair loose
+    (pair (fun b => unit) (pair (fun c => false) (fun c q => unit)))))
+def spare : Former := pack onePlan (pair oneUnit
+  (pair (fun x => refl)
+    (pair (fun x y p => refl) (pair (fun l x y p => refl) (fun x => refl)))))

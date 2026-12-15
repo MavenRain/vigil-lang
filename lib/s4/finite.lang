@@ -1,0 +1,83 @@
+-- A width determines both a tuple of bits and its capacity. Width
+-- zero has one code. Positive widths omit the trailing Unit field.
+def layout : Nat -> Prod (Type 0) Nat :=
+  fun n => natRec (fun i => Prod (Type 0) Nat) (pair Unit 1)
+    (fun i prev =>
+      pair (natRec (fun j => Type 0) Bool (fun j t => Prod Bool (first prev)) i)
+           (natMul 2 (second prev))) n
+def Bits : Nat -> Type 0 := fun n => first (layout n)
+
+-- The left inverse makes the map to bit strings injective. Because
+-- Bits n is inhabited for every n, Finite C certifies a nonempty
+-- finite type (1 <= |C| <= 2^n), so Presentation and Former require
+-- inhabited classes and states. A smaller nonempty image need not use
+-- every string. The declared bound must be exact for the layout.
+-- Reach below concerns every class, even in that case.
+def Finite : Type 0 -> Type 0 :=
+  fun C => Sigma (n : Nat) (Sigma (limit : Nat)
+    (Prod (Path Nat (second (layout n)) limit)
+      (Sigma (write : C -> Bits n) (Sigma (read : Bits n -> C)
+        ((c : C) -> Path C (read (write c)) c)))))
+def boolFinite : Finite Bool :=
+  pack 1 (pack 2 (pair refl (pack (fun b => b) (pack (fun b => b) (fun b => refl)))))
+
+-- Only a checked Former may be used by the code operations below.
+-- The window fixes the source, its operations and the entire question.
+def Presentation : Type 1 :=
+  Sigma (w : Window) (Sigma (C : Type 0)
+    (Prod (Finite C) (Prod (State w -> C) (Prod (C -> State w) (C -> Question w -> Reply w)))))
+def Image : Presentation -> Type 0 := fun p => first (second p)
+def coding : (p : Presentation) -> Finite (Image p) := fun p => first (second (second p))
+def project : (p : Presentation) -> State (first p) -> Image p :=
+  fun p => first (second (second (second p)))
+def example : (p : Presentation) -> Image p -> State (first p) :=
+  fun p => first (second (second (second (second p))))
+def answerCode : (p : Presentation) -> Image p -> Question (first p) -> Reply (first p) :=
+  fun p => second (second (second (second (second p))))
+
+def Reach : Presentation -> Type 0 :=
+  fun p => (c : Image p) -> Path (Image p) (project p (example p c)) c
+def Restore : Presentation -> Type 0 :=
+  fun p => (x : State (first p)) -> Same (first p) (example p (project p x)) x
+def Exact : Presentation -> Type 0 :=
+  fun p => (x y : State (first p)) -> Same (first p) x y ->
+    Path (Image p) (project p x) (project p y)
+def Stable : Presentation -> Type 0 :=
+  fun p => (l : Label (first p)) -> (x y : State (first p)) -> Same (first p) x y ->
+    Same (first p) (perform (first p) l x) (perform (first p) l y)
+def Factors : Presentation -> Type 0 :=
+  fun p => (x : State (first p)) ->
+    Path (Question (first p) -> Reply (first p))
+      (observe (first p) x) (answerCode p (project p x))
+def EvidenceFor : Presentation -> Type 0 :=
+  fun p => Prod (Reach p) (Prod (Restore p) (Prod (Exact p) (Prod (Stable p) (Factors p))))
+def Former : Type 1 := Sigma (p : Presentation) (EvidenceFor p)
+
+def window : Former -> Window := fun f => first (first f)
+def Class : Former -> Type 0 := fun f => Image (first f)
+def classOf : (f : Former) -> State (window f) -> Class f := fun f => project (first f)
+def represent : (f : Former) -> Class f -> State (window f) := fun f => example (first f)
+def askCode : (f : Former) -> Class f -> Question (window f) -> Reply (window f) :=
+  fun f => answerCode (first f)
+def width : Former -> Nat := fun f => first (coding (first f))
+def bound : Former -> Nat := fun f => first (second (coding (first f)))
+def sizeProof : (f : Former) -> Path Nat (second (layout (width f))) (bound f) :=
+  fun f => first (second (second (coding (first f))))
+def writeBits : (f : Former) -> Class f -> Bits (width f) :=
+  fun f => first (second (second (second (coding (first f)))))
+def readBits : (f : Former) -> Bits (width f) -> Class f :=
+  fun f => first (second (second (second (second (coding (first f))))))
+def bitsRoundtrip : (f : Former) -> (c : Class f) -> Path (Class f) (readBits f (writeBits f c)) c :=
+  fun f => second (second (second (second (second (coding (first f))))))
+
+-- Apply the actual step to a representative and take its class.
+-- Stability and exactness show this works for every source in the class.
+def actCode : (f : Former) -> Label (window f) -> Class f -> Class f :=
+  fun f l c => classOf f (perform (window f) l (represent f c))
+def descends : (f : Former) -> (l : Label (window f)) -> (x : State (window f)) ->
+  Path (Class f) (actCode f l (classOf f x)) (classOf f (perform (window f) l x)) :=
+  fun f l x =>
+    first (second (second (second f)))
+      (perform (window f) l (represent f (classOf f x))) (perform (window f) l x)
+      (first (second (second (second (second f)))) l (represent f (classOf f x)) x
+        (first (second (second f)) x))

@@ -1,0 +1,2 @@
+def missing : Presentation :=
+  pack factWindow (pack Table (pair unit (pair classifyFacts (pair singleton decode))))

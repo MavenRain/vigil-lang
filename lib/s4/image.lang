@@ -1,0 +1,12 @@
+-- A reachable string comes with a source and an equality. The codec
+-- has a total reader, but only this image carries a re-encoding law.
+def Encoded : (f : Former) -> Bits (width f) -> Type 0 :=
+  fun f b => Sigma (x : State (window f))
+    (Path (Bits (width f)) (writeBits f (classOf f x)) b)
+def encodesClass : (f : Former) -> (c : Class f) -> Encoded f (writeBits f c) :=
+  fun f c => pack (represent f c) (cong (writeBits f) (first (second f) c))
+def encodeAgain : (f : Former) -> (b : Bits (width f)) -> Encoded f b ->
+  Path (Bits (width f)) (writeBits f (readBits f b)) b :=
+  fun f b e =>
+    trans (cong (fun (s : Bits (width f)) => writeBits f (readBits f s)) (inv (second e)))
+      (trans (cong (writeBits f) (bitsRoundtrip f (classOf f (first e)))) (second e))

@@ -1,0 +1,3 @@
+def initial : Path Bool (sample reset) (sample (identity machine)) := refl
+def ignoresSuffix : Related machine Bool sample reset (identity machine) :=
+  fun a b => initial

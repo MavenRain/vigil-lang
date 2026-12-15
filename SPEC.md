@@ -3,6 +3,7 @@
 S1 records the decisions of 2026-12-14. S2 implements the
 [proof kernel](docs/KERNEL.md) and [scalar admission](docs/SAFETY.md).
 S3 uses both in the [checked codebase](docs/STORE.md).
+S4 checks [finite observations](docs/FINITE.md) as guest definitions.
 [Status](docs/STATUS.md) lists what runs. The
 [decision record](docs/PLAN.md#12-questions-for-s1) numbers the rulings
 Q1 to Q14. R1 to R9 are the fixed requirements in the same plan.
@@ -140,7 +141,11 @@ S2 implements the two levels, functions, pairs, paths, Empty, Unit,
 Bool and Nat. The small universe supports Glue, equivalences with
 contractible fibers, univalence and local propositional truncation.
 Use [the kernel rules](docs/KERNEL.md) for the concrete syntax and
-conversion rules. The remaining closed data in the table enter in
+conversion rules. S4 derives `List A` as a length paired with that
+many elements. It supplies append, induction and the five closed
+enumerations with dependent cases. These definitions live in the
+[guest library](lib/s4/). No new primitive or implicit import enters
+the kernel. The remaining closed data in the table enter in
 their [assigned slices](docs/PLAN.md#3-minimum-base-types-and-operations-r4).
 
 ### Two kinds of dimension
@@ -232,9 +237,35 @@ The unit is `(e,e)`. Check `(u*v).x = u.(v.x)`, involution and
 `swap (u*v) = swap v * swap u`. Contexts compose by associativity, so
 related summaries remain related when surrounded by the same prefix
 and suffix. This swap reverses the order of contexts. It grants no
-rollback operation. S4 must check the cell and dual derivations and
-the finite witnesses, including every operation admitted at the
-surface.
+rollback operation.
+
+### Checked interface in S4
+
+The [library](docs/FINITE.md) checks the derivation as a dependent
+pair, `Former`. Its `Signature` selects the cell or dual and carries
+the corresponding laws. A `Domain` realizes each state in that
+signature. It supplies a step and a proof that each step realizes
+the chosen action. Cells admit all pairs of history prefixes and
+suffixes. Duals admit all prefixes. Raw bind and duplicate have laws
+on the source. A quotient admits only the operations proved for it.
+
+A `Window` fixes that domain and the complete question and answer
+function. Put assumptions in the domain or the fixed observation.
+Related states agree on every question in this window. A `Presentation` selects a class type, a map to classes,
+representatives and an answer on classes. It must bound the classes by
+a fixed bit width and prove that reading a written class recovers it.
+Because every fixed-width bit tuple is inhabited, `Finite` certifies
+nonempty finite types (`1 <= |C| <= 2^n`), so a `Presentation` or
+`Former` has inhabited classes and states. Re-encoding recovers every
+reachable string. Spare bit patterns need no representative.
+
+To form a `Former`, prove both representative laws, exactness,
+stability and factorization. Exactness sends related states to equal
+classes. Factorization gives the converse. Stability quantifies over
+all labels, including the suffix on the cell side. Therefore applying
+a label to a representative and then projecting agrees with stepping
+the original state. No operation can use this interface on a bare
+presentation.
 
 ## 5. Core types
 
@@ -511,9 +542,9 @@ remain open.
 | Item | Evidence still required |
 |---|---|
 | O1. Kernel | S2 checks the rules above and bounds each scalar entry. A formal metatheory and a machine-checked proof of the C implementation remain open. Extend the same checks before admitting each later former or entry shape. |
-| O2. Finite formers | Supply each cell or dual derivation, prove factorization and bounds, and check twisted monoid laws. |
+| O2. Finite formers | S4 checks the cell and dual interface, four worlds and twisted finite monoids. Each new window still needs its own derivation, bound and laws. |
 | O3. Protocol | Fix the voting and fault model, prove uniqueness, service and coverage, select the SLH-DSA parameters and check recovery authorization, old-authority retirement and handoff together. |
-| O4. Store | S3 checks reuse, atomic updates and snapshot freshness on real definitions. Extend the conversion record for each new former. Select concrete hashes only with Q10 measurements. |
+| O4. Store | S3 checks reuse, atomic updates and snapshot freshness. S4 replays guest definitions with the existing record. Extend it for any new kernel rule. Select concrete hashes only with Q10 measurements. |
 | O5. Targets | Pin encodings and import contracts. Prove erasure and target resource bounds, including gas. Demonstrate both proof systems with the same relation. |
 | O6. Agent adoption | Supply S13 canonical formatting, structured JSON diagnostics with counts and fix hints, `SKILL.md` with graded examples, TinyCC MCP server and Python/Rust token comparison. Deliver S14 discovery, funding files, x402 pricing (provisional per Q14) and traffic measurements. |
 

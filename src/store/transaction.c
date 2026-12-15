@@ -78,9 +78,13 @@ static int derive(Plan *p, Item *s, int affected) {
   if (s->source_changed && !s->changed) s->recheck = 1;
   if (p->verify && s->changed)
     return problem(p,s,"STORE_CONTENT","fresh elaboration disagrees with stored derivation");
+  /* Only a closed, checked definition can be a link. Clear both root
+     variable masks to match check_source on fresh and restored terms.
+     The reducer sees its body; substitution never descends into a closed
+     global or closed root. */
+  binding->item.ty->vars = 0;
+  binding->item.val->vars = 0;
   s->type = binding->item.ty;
-  /* Only a closed, checked definition can be a link. The reducer sees
-     its body. Substitution never descends into a closed global. */
   s->ref = N1(GLOBAL,binding->item.val);
   if (k->diag.set) return diagnostic(p,s);
   s->ref->num.w[0] = (uint32_t)s->slot;

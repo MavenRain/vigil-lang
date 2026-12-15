@@ -1,0 +1,1 @@
+def auditTrail : Nat -> List Bool := fun n => cons Bool true (nil Bool)

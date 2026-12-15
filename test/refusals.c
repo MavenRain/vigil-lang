@@ -20,8 +20,79 @@ static int one(const char *file, const char *code) {
   return ok && output >= 0;
 }
 
+/* A completed definition is closed only in a closed context. Its
+   binder still scopes the body, where instantiation must take place. */
+static int scope_checks(void) {
+  const char id[] =
+    "def ident : (A : Type 0) -> A -> A := fun A x => x\n"
+    "def line : Path Bool true true := fun i => true\n";
+  const char more[] = "def again : (A : Type 0) -> A -> A := fun A x => ident A x\n";
+  K k;
+  kernel_init(&k);
+  int ok = check_source(&k,"closed.lang",id,sizeof id - 1) && k.count == 2;
+  if (ok) {
+    Typed f = k.defs[0]->item;
+    Typed p = k.defs[1]->item;
+    ok = !f.val->vars && !f.ty->vars && !p.val->vars && !p.ty->vars &&
+         wh(&k,apply(&k,apply(&k,f.val,k.atom[BOOL]),k.atom[YES])) == k.atom[YES] &&
+         equal(&k,inst(&k,f.ty,k.atom[BOOL]),constant(&k,PI,k.atom[BOOL],k.atom[BOOL])) &&
+         wh(&k,at(&k,p.val,k.atom[ZERO_I],p.ty)) == k.atom[YES] &&
+         !k.diag.set;
+  }
+  /* A second closed source on the same kernel must retain the refinement. */
+  if (ok) {
+    ok = check_source(&k,"closed2.lang",more,sizeof more - 1) && k.count == 3;
+    if (ok) {
+      Typed g = k.defs[2]->item;
+      ok = !g.val->vars && !g.ty->vars &&
+           wh(&k,apply(&k,apply(&k,g.val,k.atom[BOOL]),k.atom[NO])) == k.atom[NO] &&
+           !k.diag.set;
+    }
+  }
+  if (!ok) fprintf(stderr,"FAIL api: closed function or its instantiation\n");
+  arena_release(&k.arena);
+
+  const char open[] = "def keep : T -> Bool := fun x => ambient\n";
+  kernel_init(&k);
+  V T = fresh(&k,"T");
+  V ambient = fresh(&k,"ambient");
+  Binding outer_ty = {0}, outer_val = {0};
+  outer_ty.name = "T";
+  outer_ty.item.val = T;
+  outer_ty.item.ty = k.atom[U0];
+  outer_val.name = "ambient";
+  outer_val.item.val = ambient;
+  outer_val.item.ty = k.atom[BOOL];
+  outer_val.outer = &outer_ty;
+  k.env = &outer_val;
+  int visible = check_source(&k,"open.lang",open,sizeof open - 1) && k.count == 1;
+  if (visible) {
+    V fn = k.defs[0]->item.val;
+    V ty = k.defs[0]->item.ty;
+    V replaced = subst(&k,fn,ambient,k.atom[NO]);
+    V sub_ty = subst(&k,ty,T,k.atom[BOOL]);
+    visible = occurs(&k,fn,ambient) && occurs(&k,ty,T) && !occurs(&k,sub_ty,T) &&
+              wh(&k,apply(&k,replaced,k.atom[YES])) == k.atom[NO] &&
+              equal(&k,sub_ty,constant(&k,PI,k.atom[BOOL],k.atom[BOOL])) && !k.diag.set;
+  }
+  if (!visible) fprintf(stderr,"FAIL api: free variable disappeared\n");
+  arena_release(&k.arena);
+
+  const char restricted[] = "def keep : Bool -> Bool := fun x => x\n";
+  kernel_init(&k);
+  k.restriction = face(&k,fresh(&k,"i"),0,0);
+  int guarded = check_source(&k,"restricted.lang",restricted,sizeof restricted - 1) && k.count == 1;
+  if (guarded) {
+    Typed f = k.defs[0]->item;
+    guarded = f.ty->vars != 0 && f.val->vars != 0 && !k.diag.set;
+  }
+  if (!guarded) fprintf(stderr,"FAIL api: face restriction lost variable mask\n");
+  arena_release(&k.arena);
+  return ok && visible && guarded;
+}
+
 static int api_checks(void) {
-  int ok = 1;
+  int ok = scope_checks();
   /* Arena limits below one chunk must still serve smaller allocations. */
   Arena small;
   arena_init(&small,4096);

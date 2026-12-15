@@ -1,0 +1,56 @@
+-- N148-154. Exhibit a distinguishing question for each distinct pair.
+def IsTrue : Bool -> Type 0 := fun b => boolElim (fun a => Type 0) Empty Unit b
+def BitCases : Type 0 -> Bool -> Bool -> Type 0 :=
+  fun Z a b => (Path Bool a b -> Z) -> ((Path Bool a b -> Empty) -> Z) -> Z
+def bitCases : (Z : Type 0) -> (a b : Bool) -> BitCases Z a b :=
+  fun Z a b => boolElim (fun x => BitCases Z x b)
+    (boolElim (fun y => BitCases Z false y)
+      (fun same diff => same refl)
+      (fun same diff => diff (fun p => coe (fun i => IsTrue (at p i)) i1 i0 unit)) b)
+    (boolElim (fun y => BitCases Z true y)
+      (fun same diff => diff (fun p => coe (fun i => IsTrue (at p i)) i0 i1 unit))
+      (fun same diff => same refl) b) a
+def Difference : Table -> Table -> Type 0 :=
+  fun a b => Sigma (w : Weather) (Path Bool (decode a w) (decode b w) -> Empty)
+def tryWorld : (a b : Table) -> (w : Weather) ->
+  (Path Bool (decode a w) (decode b w) -> Difference a b) -> Difference a b :=
+  fun a b w next =>
+    bitCases (Difference a b) (decode a w) (decode b w) next (fun diff => pack w diff)
+def distinguish : (a b : Table) -> (Path Table a b -> Empty) -> Difference a b :=
+  fun a b different =>
+    tryWorld a b (pair false false) (fun p =>
+    tryWorld a b (pair false true) (fun q =>
+    tryWorld a b (pair true false) (fun r =>
+    tryWorld a b (pair true true) (fun s =>
+      absurd (Difference a b) (different
+        (fun i => pair (at p i) (pair (at q i) (pair (at r i) (at s i)))))))))
+
+-- Every pair of surrounding histories is allowed. The payload is Unit.
+def factStep : Prod (List Fact) (List Fact) -> List Fact -> List Fact :=
+  fun c h => append Fact (first c) (append Fact h (second c))
+def factDomain : Domain :=
+  pack (cellSignature Fact Unit) (pack (List Fact)
+    (pack (fun h => pair h unit) (pack factStep (fun c h => refl))))
+def factWindow : Window :=
+  pack factDomain (pack Weather (pack Bool (fun m => know (first m))))
+def tableFinite : Finite Table :=
+  pack 4 (pack 16 (pair refl (pack (fun b => b) (pack (fun b => b) (fun b => refl)))))
+def classifyFacts : List Fact -> Table := fun h => encode (know h)
+def singleton : Table -> List Fact := fun b => cons Fact (decode b) (nil Fact)
+def factPlan : Presentation :=
+  pack factWindow (pack Table (pair tableFinite (pair classifyFacts (pair singleton decode))))
+def reachMasks : Reach factPlan :=
+  fun b => trans (cong encode (reachable (decode b))) (tableRoundtrip b)
+def restoreFacts : Restore factPlan :=
+  fun h => trans (reachable (decode (encode (know h)))) (lookupAll (know h))
+def exactFacts : Exact factPlan := fun h k p => cong encode p
+def stableFacts : Stable factPlan :=
+  fun c h k p i =>
+    hcom Fact i1 i0
+      (conjunction (know (first c)) (at (extendSame h k p (second c)) i))
+      (side (is0 i) (fun j => at (merge (first c) (append Fact h (second c))) j)
+      (side (is1 i) (fun j => at (merge (first c) (append Fact k (second c))) j) end))
+def factorFacts : Factors factPlan := fun h => inv (lookupAll (know h))
+def fourWorlds : Former :=
+  pack factPlan (pair reachMasks (pair restoreFacts
+    (pair exactFacts (pair stableFacts factorFacts))))

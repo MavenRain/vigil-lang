@@ -1,0 +1,1 @@
+def writeSwitch : Switch -> Bits 2 := fun f => pair (f false) (f false)

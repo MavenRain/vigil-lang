@@ -549,7 +549,21 @@ int check_source(K *k, const char *file, const char *src, size_t size) {
   if (!parse_declarations(k,file,src,size,&list)) return 0;
   if (k->count > MAX_DEFS || list.count > MAX_DEFS - k->count)
     return diag_fail(&k->diag,"CHECK_LIMIT",NULL,"more than %d definitions",MAX_DEFS);
-  for (size_t i = 0; i < list.count; ++i)
+  /* From a closed context without a face restriction, each declaration
+     may refer only to closed predecessors. Its binders scope their
+     bodies, so a later substitution cannot affect either root. Refine
+     just these two free-variable masks. Instantiation still visits the
+     body with its own mask. */
+  int closed = !k->restriction;
+  for (Binding *b = k->env; b && closed; b = b->outer)
+    if (!b->item.ty || !b->item.val || b->item.ty->vars || b->item.val->vars)
+      closed = 0;
+  for (size_t i = 0; i < list.count; ++i) {
     if (!check_definition(k,&list.items[i])) return 0;
+    if (closed) {
+      k->env->item.ty->vars = 0;
+      k->env->item.val->vars = 0;
+    }
+  }
   return !k->diag.set;
 }

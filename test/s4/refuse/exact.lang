@@ -1,0 +1,7 @@
+-- Storing the hidden switch would distinguish two related histories.
+def tooMuch : Presentation := pack switchWindow (pack Machine
+  (pair (finiteCarrier machine)
+    (pair (summarize machine)
+      (pair (fun x => cons Machine x (nil Machine))
+        (fun x c => sample (around machine c x))))))
+def provenanceTag : Exact tooMuch := fun h k p => refl

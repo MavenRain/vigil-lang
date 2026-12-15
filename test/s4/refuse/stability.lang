@@ -1,0 +1,10 @@
+-- Retain only the current sample. A later suffix can tell more.
+def shortWindow : Window :=
+  pack (wordDomain machine) (pack Unit (pack Bool
+    (fun x q => sample (summarize machine (first x)))))
+def shortPlan : Presentation :=
+  pack shortWindow (pack Bool (pair boolFinite
+    (pair (fun h => sample (summarize machine h))
+      (pair (fun b => cons Machine (pair (fun x => b) (fun x => x)) (nil Machine))
+        (fun b q => b)))))
+def notStable : Stable shortPlan := fun c h k same => same

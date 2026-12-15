@@ -1,0 +1,2 @@
+def wrongStep : List Bool -> Nat :=
+  fun xs => listInd Bool (fun t => Nat) 0 (fun b t n => b) xs

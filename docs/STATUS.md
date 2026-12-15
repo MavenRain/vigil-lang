@@ -1,7 +1,7 @@
 # Vigil status
 
-S3 adds a [SQLite codebase](STORE.md) to the TinyCC proof checker
-and bounded scalar execution from S2.
+S4 adds [finite observations](FINITE.md) to the TinyCC proof checker,
+bounded scalar execution and [SQLite codebase](STORE.md).
 It follows the [14 decisions](PLAN.md#12-questions-for-s1) and the
 [specification](../SPEC.md). The node, validator, light client and
 execution verifier do not exist yet.
@@ -25,13 +25,18 @@ execution verifier do not exist yet.
   type, callers, dependents or a matching signature. Renaming changes
   no callers. A snapshot includes committed WAL pages. A fresh reader
   checks the result against the selected transaction.
+- The [guest library](../lib/s4/) proves the free cell and dual laws.
+  A finite observer carries its domain, actions, bound, encoding and
+  quotient proofs. A fixed four-world question gives 16 distinct masks.
+  The observer respects exchange and retry. Twisted products preserve
+  order on the left and reverse it on the right.
 - [Validation](VALIDATION.md) gives the results and limits. The frozen
   design links to three external Agda modules. Their relative links
   remain unresolved here by decision.
 
 ## What remains
 
-**S4 covers finite structures.** The compiler checks one file at a
+**S5 covers logs, chains, safety and receipts.** The compiler checks one file at a
 time. The store also accepts edits against a checked database.
 Large or unresolved computations may be refused. Only Nat, Bool
 and Unit have a runtime ABI. A formal proof
@@ -46,7 +51,7 @@ forecast nor the recovery trace has run in Vigil. The first checked
 forecast is due in S6. The proofs of protocol safety, service and
 continuation coverage remain open.
 
-S4 must check finite observational quotients and their laws. Execution proofs,
+Each new observation still needs its own proof. Execution proofs,
 Wasm for all three roles and EVM verification remain planned. Choose
 separate hashes after measuring costs. Prices and endpoints wait for
 S14. See [the slices](PLAN.md#10-slices).

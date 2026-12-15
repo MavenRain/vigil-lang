@@ -1,0 +1,2 @@
+def extra : Nat -> Nat :=
+  fun n => total (cons Nat (natMul (natMul n n) (natMul n (natMul n n))) (nil Nat))

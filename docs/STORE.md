@@ -4,6 +4,13 @@ The local store holds Vigil definitions. It has no chain state.
 `build/store` links the same kernel and scalar checks as `build/langc`.
 The comparison kit has no role in admission.
 
+The [finite library](FINITE.md) uses existing term and conversion
+records. The store checks the evidence inside each `Former` as part
+of its body. A signature query lists definitions at that type. An
+edit to a case, action or observer must still pass the affected proofs
+and the scalar checks. The local identities, file format and snapshot
+rules stay the same.
+
 ## Try an edit
 
 Supply the unmodified SQLite 3.54.1 files under `build/sqlite/` as in

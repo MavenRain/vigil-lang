@@ -1,0 +1,12 @@
+-- A second finite witness must work for every finite product.
+def productWitness : (A B : Type 0) -> Finite A -> Finite B -> Finite (Prod A B) :=
+  productFinite
+def proof_productCodec : (A B : Type 0) -> (a : Finite A) -> (b : Finite B) ->
+  (q : Prod A B) ->
+  Path (Prod A B)
+    (unbits (Prod A B) (productFinite A B a b)
+      (toBits (Prod A B) (productFinite A B a b) q)) q :=
+  fun A B a b => codeLaw (Prod A B) (productFinite A B a b)
+def proof_capacity : Path (Prod Nat (Prod Nat Nat))
+  (pair (second (layout 0)) (pair (second (layout 1)) (second (layout 4))))
+  (pair 1 (pair 2 16)) := refl

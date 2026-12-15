@@ -1,0 +1,4 @@
+def badPlan : Presentation :=
+  pack factWindow (pack Table (pair tableFinite
+    (pair (fun h => encode anyWorld) (pair singleton decode))))
+def falseReturn : Restore badPlan := fun h => refl

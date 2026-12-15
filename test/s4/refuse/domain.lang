@@ -1,0 +1,4 @@
+-- A compatible realization must support every allowed prefix.
+def skipEvents : Domain :=
+  pack (dualSignature Bool Bool) (pack Bool
+    (pack response (pack (fun h s => s) (fun h s => refl))))

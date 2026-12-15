@@ -1,0 +1,22 @@
+-- Two Boolean endomaps run side by side. Function composition is
+-- associative by reduction. The observation ignores the second map.
+def Switch : Type 0 := Bool -> Bool
+def readSwitch : Bits 2 -> Switch := fun bits x => boolIf x (second bits) (first bits)
+def writeSwitch : Switch -> Bits 2 := fun f => pair (f false) (f true)
+def restoreSwitch : (f : Switch) -> Path Switch (readSwitch (writeSwitch f)) f :=
+  fun f i b => at (boolElim (fun x =>
+    Path Bool (readSwitch (writeSwitch f) x) (f x)) refl refl b) i
+def switchFinite : Finite Switch :=
+  pack 2 (pack 4 (pair refl (pack writeSwitch (pack readSwitch restoreSwitch))))
+def Machine : Type 0 := Prod Switch Switch
+def compose : Machine -> Machine -> Machine :=
+  fun a b => pair (fun x => first a (first b x)) (fun x => second a (second b x))
+def machine : Monoid :=
+  pack Machine (pair (productFinite Switch Switch switchFinite switchFinite)
+    (pack (pair (fun x => x) (fun x => x))
+      (pack compose (pair (fun x => refl) (fun a b c => refl)))))
+def sample : Machine -> Bool := fun a => first a false
+def reset : Machine := pair (fun x => false) (fun x => x)
+def hiddenReset : Machine := pair (fun x => false) (fun x => false)
+def flipBit : Machine := pair (fun x => boolIf x false true) (fun x => x)
+def twFinite : Finite (Tw machine) := finiteCarrier (twisted machine)

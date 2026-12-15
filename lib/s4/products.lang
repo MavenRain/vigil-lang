@@ -1,0 +1,54 @@
+-- Finite codes compose through a retraction.
+def toBits : (C : Type 0) -> (f : Finite C) -> C -> Bits (first f) :=
+  fun C f => first (second (second (second f)))
+def unbits : (C : Type 0) -> (f : Finite C) -> Bits (first f) -> C :=
+  fun C f => first (second (second (second (second f))))
+def codeLaw : (C : Type 0) -> (f : Finite C) -> (x : C) ->
+  Path C (unbits C f (toBits C f x)) x :=
+  fun C f => second (second (second (second (second f))))
+def finiteVia : (A B : Type 0) -> (out : A -> B) -> (back : B -> A) ->
+  ((x : A) -> Path A (back (out x)) x) -> Finite B -> Finite A :=
+  fun A B out back law b =>
+    pack (first b) (pack (first (second b)) (pair (first (second (second b)))
+      (pack (fun x => toBits B b (out x))
+        (pack (fun s => back (unbits B b s))
+          (fun x => trans (cong back (codeLaw B b (out x))) (law x))))))
+def allBits : (n : Nat) -> Finite (Bits n) :=
+  fun n => pack n (pack (second (layout n))
+    (pair refl (pack (fun b => b) (pack (fun b => b) (fun b => refl)))))
+def oneUnit : (u : Unit) -> Path Unit unit u :=
+  fun u => unitElim (fun v => Path Unit unit v) refl u
+
+-- There is no trailing Unit in a positive width. Handle width zero
+-- separately, then give the new bit the first position.
+def addBit : (n : Nat) -> Finite (Prod Bool (Bits n)) :=
+  fun n => natRec (fun k => Finite (Prod Bool (Bits k)))
+    (finiteVia (Prod Bool Unit) Bool (fun x => first x) (fun b => pair b unit)
+      (fun x i => pair (first x) (at (oneUnit (second x)) i)) boolFinite)
+    (fun k ih => allBits (suc (suc k))) n
+def moreBits : (A : Type 0) -> Finite A -> Finite (Prod Bool A) :=
+  fun A a => finiteVia (Prod Bool A) (Prod Bool (Bits (first a)))
+    (fun x => pair (first x) (toBits A a (second x)))
+    (fun x => pair (first x) (unbits A a (second x)))
+    (fun x i => pair (first x) (at (codeLaw A a (second x)) i))
+    (addBit (first a))
+def positivePrefix : (A : Type 0) -> Finite A -> (n : Nat) ->
+  Finite (Prod (Bits (suc n)) A) :=
+  fun A a n => natRec (fun k => Finite (Prod (Bits (suc k)) A))
+    (moreBits A a)
+    (fun k ih =>
+      finiteVia (Prod (Bits (suc (suc k))) A) (Prod Bool (Prod (Bits (suc k)) A))
+        (fun x => pair (first (first x)) (pair (second (first x)) (second x)))
+        (fun x => pair (pair (first x) (first (second x))) (second (second x)))
+        (fun x => refl) (moreBits (Prod (Bits (suc k)) A) ih)) n
+def prefixBits : (A : Type 0) -> Finite A -> (n : Nat) -> Finite (Prod (Bits n) A) :=
+  fun A a n => natRec (fun k => Finite (Prod (Bits k) A))
+    (finiteVia (Prod Unit A) A (fun x => second x) (fun y => pair unit y)
+      (fun x i => pair (at (oneUnit (first x)) i) (second x)) a)
+    (fun k ih => positivePrefix A a k) n
+def productFinite : (A B : Type 0) -> Finite A -> Finite B -> Finite (Prod A B) :=
+  fun A B a b => finiteVia (Prod A B) (Prod (Bits (first a)) B)
+    (fun x => pair (toBits A a (first x)) (second x))
+    (fun x => pair (unbits A a (first x)) (second x))
+    (fun x i => pair (at (codeLaw A a (first x)) i) (second x))
+    (prefixBits B b (first a))

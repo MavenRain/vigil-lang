@@ -1,0 +1,4 @@
+def badPlan : Presentation :=
+  pack factWindow (pack Table (pair tableFinite
+    (pair classifyFacts (pair (fun b => nil Fact) decode))))
+def unreachable : Reach badPlan := fun b => refl

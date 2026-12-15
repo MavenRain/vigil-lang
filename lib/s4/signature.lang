@@ -1,0 +1,81 @@
+-- Choose a cell or dual over events E and payloads A. The rules are
+-- fixed. Carry the polymorphic monad or comonad laws with the signature.
+def CofreeLaws : Type 0 -> Type 0 -> Type 0 :=
+  fun E A =>
+    Prod ((o : Observer E A) -> Path (Observer E A)
+      (now E (Observer E A) (duplicate E A o)) o)
+    (Prod ((o : Observer E A) -> Path (Observer E A)
+        (mapObserver E (Observer E A) A (now E A) (duplicate E A o)) o)
+      ((o : Observer E A) -> Path (Observer E (Observer E (Observer E A)))
+        (duplicate E (Observer E A) (duplicate E A o))
+        (mapObserver E (Observer E A) (Observer E (Observer E A))
+          (duplicate E A) (duplicate E A o))))
+def Signature : Type 1 :=
+  Sigma (E : Type 0) (Sigma (A : Type 0) (Sigma (dual : Bool)
+    (Prod
+      (boolElim (fun b => Type 0) Unit Empty dual ->
+        Prod ((X B : Type 0) -> (x : X) -> (k : X -> Cell E B) ->
+          Path (Cell E B) (bindCell E X B (unitCell E X x) k) (k x))
+        (Prod ((X : Type 0) -> (m : Cell E X) ->
+          Path (Cell E X) (bindCell E X X m (unitCell E X)) m)
+          ((X B C : Type 0) -> (m : Cell E X) ->
+            (k : X -> Cell E B) -> (f : B -> Cell E C) ->
+            Path (Cell E C) (bindCell E B C (bindCell E X B m k) f)
+              (bindCell E X C m (fun x => bindCell E B C (k x) f)))))
+      (boolElim (fun b => Type 0) Empty Unit dual -> (X : Type 0) -> CofreeLaws E X))))
+def cellSignature : Type 0 -> Type 0 -> Signature :=
+  fun E A => pack E (pack A (pack false
+    (pair (fun u => pair (leftUnit E) (pair (rightUnit E) (bindAssoc E)))
+      (fun e => absurd ((X : Type 0) -> CofreeLaws E X) e))))
+def dualSignature : Type 0 -> Type 0 -> Signature :=
+  fun E A => pack E (pack A (pack true
+    (pair (fun e => absurd
+        (Prod ((X B : Type 0) -> (x : X) -> (k : X -> Cell E B) ->
+          Path (Cell E B) (bindCell E X B (unitCell E X x) k) (k x))
+        (Prod ((X : Type 0) -> (m : Cell E X) ->
+          Path (Cell E X) (bindCell E X X m (unitCell E X)) m)
+          ((X B C : Type 0) -> (m : Cell E X) ->
+            (k : X -> Cell E B) -> (f : B -> Cell E C) ->
+            Path (Cell E C) (bindCell E B C (bindCell E X B m k) f)
+              (bindCell E X C m (fun x => bindCell E B C (k x) f))))) e)
+      (fun u X => pair (emptyPrefix E X)
+        (pair (fun o i v => at (readAfter E X o v) i) (coassoc E X))))))
+def eventType : Signature -> Type 0 := fun s => first s
+def valueType : Signature -> Type 0 := fun s => first (second s)
+def isDual : Signature -> Bool := fun s => first (second (second s))
+
+-- All two-sided history contexts for the cell. All prefixes for the dual.
+def Moves : Type 0 -> Bool -> Type 0 :=
+  fun E d => boolElim (fun b => Type 0) (Prod (List E) (List E)) (List E) d
+def Source : Type 0 -> Type 0 -> Bool -> Type 0 :=
+  fun E A d => boolElim (fun b => Type 0) (Cell E A) (Observer E A) d
+def Raw : Signature -> Type 0 := fun s => Source (eventType s) (valueType s) (isDual s)
+def actRaw : (s : Signature) -> Moves (eventType s) (isDual s) -> Raw s -> Raw s :=
+  fun s =>
+    boolElim (fun d => Moves (eventType s) d ->
+      Source (eventType s) (valueType s) d -> Source (eventType s) (valueType s) d)
+      (fun c m => bindCell (eventType s) (valueType s) (valueType s)
+        (pair (first c) (second m))
+        (fun a => bindCell (eventType s) (valueType s) (valueType s) (pair (first m) a)
+          (fun x => pair (second c) x)))
+      (after (eventType s) (valueType s)) (isDual s)
+
+-- A state space must realize the chosen action, for every label.
+def Domain : Type 1 :=
+  Sigma (s : Signature) (Sigma (X : Type 0) (Sigma (realize : X -> Raw s)
+    (Sigma (step : Moves (eventType s) (isDual s) -> X -> X)
+      ((l : Moves (eventType s) (isDual s)) -> (x : X) ->
+        Path (Raw s) (realize (step l x)) (actRaw s l (realize x))))))
+def Window : Type 1 :=
+  Sigma (d : Domain) (Sigma (Q : Type 0) (Sigma (Y : Type 0) (Raw (first d) -> Q -> Y)))
+def State : Window -> Type 0 := fun w => first (second (first w))
+def Question : Window -> Type 0 := fun w => first (second w)
+def Reply : Window -> Type 0 := fun w => first (second (second w))
+def Label : Window -> Type 0 :=
+  fun w => Moves (eventType (first (first w))) (isDual (first (first w)))
+def perform : (w : Window) -> Label w -> State w -> State w :=
+  fun w => first (second (second (second (first w))))
+def observe : (w : Window) -> State w -> Question w -> Reply w :=
+  fun w x => second (second (second w)) (first (second (second (first w))) x)
+def Same : (w : Window) -> State w -> State w -> Type 0 :=
+  fun w x y => Path (Question w -> Reply w) (observe w x) (observe w y)

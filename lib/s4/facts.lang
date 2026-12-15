@@ -1,0 +1,73 @@
+-- N88-145. Weather is the fixed pair of conditions in this window.
+def Weather : Type 0 := Prod Bool Bool
+def Fact : Type 0 := Weather -> Bool
+def anyWorld : Fact := fun w => true
+def conjunction : Fact -> Fact -> Fact := fun f g w => boolAnd (f w) (g w)
+def know : List Fact -> Fact :=
+  listInd Fact (fun h => Fact) anyWorld (fun e h k => conjunction e k)
+
+def andRight : (a : Bool) -> Path Bool (boolAnd a true) a :=
+  fun a => boolElim (fun b => Path Bool (boolAnd b true) b) refl refl a
+def andAssoc : (a b c : Bool) -> Path Bool (boolAnd a (boolAnd b c)) (boolAnd (boolAnd a b) c) :=
+  fun a b c => boolElim (fun x =>
+    Path Bool (boolAnd x (boolAnd b c)) (boolAnd (boolAnd x b) c)) refl refl a
+def conjunctionAssoc : (a b c : Fact) ->
+  Path Fact (conjunction a (conjunction b c)) (conjunction (conjunction a b) c) :=
+  fun a b c i w => at (andAssoc (a w) (b w) (c w)) i
+def merge : (h k : List Fact) ->
+  Path Fact (know (append Fact h k)) (conjunction (know h) (know k)) :=
+  fun h k => listInd Fact (fun t =>
+    Path Fact (know (append Fact t k)) (conjunction (know t) (know k))) refl
+    (fun e t ih => trans (cong (conjunction e) ih)
+      (conjunctionAssoc e (know t) (know k))) h
+
+-- In order 00, 01, 10, 11.
+def Table : Type 0 := Prod Bool (Prod Bool (Prod Bool Bool))
+def encode : Fact -> Table :=
+  fun f => pair (f (pair false false)) (pair (f (pair false true))
+    (pair (f (pair true false)) (f (pair true true))))
+def decode : Table -> Fact :=
+  fun t w => boolIf (first w)
+    (boolIf (second w) (second (second (second t))) (first (second (second t))))
+    (boolIf (second w) (first (second t)) (first t))
+def bitLookup : (f : Fact) -> (x y : Bool) ->
+  Path Bool (decode (encode f) (pair x y)) (f (pair x y)) :=
+  fun f x => boolElim
+    (fun a => (b : Bool) -> Path Bool (decode (encode f) (pair a b)) (f (pair a b)))
+    (fun b => boolElim (fun v =>
+      Path Bool (decode (encode f) (pair false v)) (f (pair false v))) refl refl b)
+    (fun b => boolElim (fun v =>
+      Path Bool (decode (encode f) (pair true v)) (f (pair true v))) refl refl b) x
+def lookupAll : (f : Fact) -> Path Fact (decode (encode f)) f :=
+  fun f i w => at (bitLookup f (first w) (second w)) i
+def tableRoundtrip : (b : Table) -> Path Table (encode (decode b)) b := fun b => refl
+def reachable : (f : Fact) -> Path Fact (know (cons Fact f (nil Fact))) f :=
+  fun f i w => at (andRight (f w)) i
+
+-- N157-175. Transport across the two merge paths in a single box.
+def SameFuture : List Fact -> List Fact -> Type 0 :=
+  fun h k => (t : List Fact) ->
+    Path Fact (know (append Fact h t)) (know (append Fact k t))
+def extendSame : (h k : List Fact) -> Path Fact (know h) (know k) -> SameFuture h k :=
+  fun h k p t i => hcom Fact i1 i0 (conjunction (at p i) (know t))
+    (side (is0 i) (fun j => at (merge h t) j)
+    (side (is1 i) (fun j => at (merge k t) j) end))
+def observeNow : (h k : List Fact) -> SameFuture h k -> Path Fact (know h) (know k) :=
+  fun h k p i => hcom Fact i0 i1 (at (p (nil Fact)) i)
+    (side (is0 i) (fun j => know (at (rightId Fact h) j))
+    (side (is1 i) (fun j => know (at (rightId Fact k) j)) end))
+
+-- N190-201. Respect both path constructors in the observer.
+def andSwap : (a b c : Bool) -> Path Bool (boolAnd a (boolAnd b c)) (boolAnd b (boolAnd a c)) :=
+  fun a b c => boolElim (fun x =>
+    Path Bool (boolAnd x (boolAnd b c)) (boolAnd b (boolAnd x c)))
+    (boolElim (fun y => Path Bool false (boolAnd y false)) refl refl b) refl a
+def andRepeat : (a b : Bool) -> Path Bool (boolAnd a (boolAnd a b)) (boolAnd a b) :=
+  fun a b => boolElim (fun x =>
+    Path Bool (boolAnd x (boolAnd x b)) (boolAnd x b)) refl refl a
+def exchange : (a b : Fact) -> (s : List Fact) ->
+  Path Fact (know (cons Fact a (cons Fact b s))) (know (cons Fact b (cons Fact a s))) :=
+  fun a b s i w => at (andSwap (a w) (b w) (know s w)) i
+def retry : (a : Fact) -> (s : List Fact) ->
+  Path Fact (know (cons Fact a (cons Fact a s))) (know (cons Fact a s)) :=
+  fun a s i w => at (andRepeat (a w) (know s w)) i

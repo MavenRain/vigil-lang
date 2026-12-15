@@ -1,0 +1,5 @@
+def notEnough : (a b : Observer Bool Bool) ->
+  Path Bool (now Bool Bool a) (now Bool Bool b) ->
+  Path Bool (now Bool Bool (after Bool Bool (cons Bool true (nil Bool)) a))
+            (now Bool Bool (after Bool Bool (cons Bool true (nil Bool)) b)) :=
+  fun a b p => p

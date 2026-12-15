@@ -1,0 +1,4 @@
+def swapped : Path (Cell Nat Nat)
+  (bindCell Nat Nat Nat (pair (cons Nat 3 (nil Nat)) 7)
+    (fun x => pair (cons Nat x (nil Nat)) (suc x)))
+  (pair (cons Nat 7 (cons Nat 3 (nil Nat))) 8) := refl

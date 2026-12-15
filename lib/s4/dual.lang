@@ -1,0 +1,29 @@
+-- A finite compatible domain for the dual. The initial answer lasts
+-- until an event arrives. The last event then supplies the answer.
+def advance : List Bool -> Bool -> Bool :=
+  fun h => listInd Bool (fun t => Bool -> Bool)
+    (fun s => s) (fun b t k s => k b) h
+def advanceAppend : (u v : List Bool) -> (s : Bool) ->
+  Path Bool (advance (append Bool u v) s) (advance v (advance u s)) :=
+  fun u v => listInd Bool
+    (fun t => (s : Bool) -> Path Bool
+      (advance (append Bool t v) s) (advance v (advance t s)))
+    (fun s => refl) (fun b t ih s => ih b) u
+def response : Bool -> Observer Bool Bool := fun s h => advance h s
+def responds : (s : Bool) -> (h : List Bool) ->
+  Path (Observer Bool Bool) (response (advance h s)) (after Bool Bool h (response s)) :=
+  fun s h i v => at (inv (advanceAppend h v s)) i
+def prefixDomain : Domain :=
+  pack (dualSignature Bool Bool) (pack Bool
+    (pack response (pack advance (fun h s => responds s h))))
+def prefixWindow : Window :=
+  pack prefixDomain (pack Unit (pack Bool (fun o q => now Bool Bool o)))
+def prefixPlan : Presentation :=
+  pack prefixWindow (pack Bool (pair boolFinite
+    (pair (fun b => b) (pair (fun b => b) (fun b q => b)))))
+def prefixObserver : Former :=
+  pack prefixPlan (pair (fun c => refl)
+    (pair (fun s => refl)
+      (pair (fun x y p i => at p i unit)
+        (pair (fun h x y p i q => advance h (at p i unit))
+          (fun x => refl)))))

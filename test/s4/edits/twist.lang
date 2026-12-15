@@ -1,0 +1,2 @@
+def twMul : (m : Monoid) -> Tw m -> Tw m -> Tw m :=
+  fun m u v => pair (mul m (first u) (first v)) (mul m (second u) (second v))

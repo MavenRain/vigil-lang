@@ -1,0 +1,2 @@
+def noReach : Former := pack factPlan
+  (pair unit (pair restoreFacts (pair exactFacts (pair stableFacts factorFacts))))

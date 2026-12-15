@@ -1,0 +1,4 @@
+def maskAt : Bool -> Bool -> Bool -> Bool -> Bool -> Bool -> Bool :=
+  fun a b c d x y =>
+    askCode fourWorlds (classOf fourWorlds
+      (represent fourWorlds (pair a (pair b (pair c d))))) (pair x y)

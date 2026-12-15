@@ -1,0 +1,29 @@
+-- N190-201 at the finite image. Apply a one-letter prefix through
+-- the certified action. There is no quotient rule for the source list.
+def noneCode : Table := classOf fourWorlds (nil Fact)
+def addLabel : Fact -> Label factWindow :=
+  fun a => pair (cons Fact a (nil Fact)) (nil Fact)
+def addCode : Fact -> Table -> Table := fun a => actCode fourWorlds (addLabel a)
+def addClass : (a : Fact) -> (h : List Fact) ->
+  Path Table (addCode a (classOf fourWorlds h)) (classOf fourWorlds (cons Fact a h)) :=
+  fun a h => trans (descends fourWorlds (addLabel a) h)
+    (cong (fun (t : List Fact) => classifyFacts (cons Fact a t)) (rightId Fact h))
+def meaningAdd : (a : Fact) -> (c : Table) ->
+  Path Fact (decode (addCode a c)) (conjunction a (decode c)) :=
+  fun a c => trans (lookupAll (know (cons Fact a (singleton c))))
+    (cong (conjunction a) (reachable (decode c)))
+def twiceMeaning : (a b : Fact) -> (c : Table) ->
+  Path Fact (decode (addCode a (addCode b c))) (conjunction a (conjunction b (decode c))) :=
+  fun a b c => trans (meaningAdd a (addCode b c)) (cong (conjunction a) (meaningAdd b c))
+def exchangeCode : (a b : Fact) -> (c : Table) ->
+  Path Table (addCode a (addCode b c)) (addCode b (addCode a c)) :=
+  fun a b c i => encode
+    (hcom Fact i1 i0 (fun w => at (andSwap (a w) (b w) (decode c w)) i)
+      (side (is0 i) (fun j => at (twiceMeaning a b c) j)
+      (side (is1 i) (fun j => at (twiceMeaning b a c) j) end)))
+def retryCode : (a : Fact) -> (c : Table) ->
+  Path Table (addCode a (addCode a c)) (addCode a c) :=
+  fun a c i => encode
+    (hcom Fact i1 i0 (fun w => at (andRepeat (a w) (decode c w)) i)
+      (side (is0 i) (fun j => at (twiceMeaning a a c) j)
+      (side (is1 i) (fun j => at (meaningAdd a c) j) end)))

@@ -1,0 +1,1 @@
+def missingCase : Client -> Nat := clientCase (fun c => Nat) 3

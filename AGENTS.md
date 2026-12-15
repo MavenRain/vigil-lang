@@ -1,4 +1,4 @@
-# Working on vigil-lang at S3
+# Working on vigil-lang at S4
 
 Use the [kernel](docs/KERNEL.md) and [entry rules](docs/SAFETY.md)
 for Vigil. The [S1 probes](probe/CAPABILITY.md) describe the seed.
@@ -7,7 +7,7 @@ Start with
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
 
-## Commands at S3
+## Commands at S4
 
 Work from the repository root. Use this checkout's `build/langc`.
 A bare `langc` may run a different language. See [PIN](PIN) for
@@ -26,6 +26,9 @@ versions and the [kit guide](docs/host/README.md) for background.
 | `make check-snapshot` | Optional. Supply the pinned SQLite sources as described in the probe. Expect `PASS`. |
 | `make check-s3` | Use the same SQLite pin. Build the [store](docs/STORE.md) and check reuse, rollback, queries and snapshots. |
 | `make check-store-sanitize` | Optional. Instrument the store tests with Clang and use the system SQLite. |
+| `make check-s4-laws` | Check [finite observations](docs/FINITE.md), the guest suite, the ABI and the Wasm module. Included in `make check`. |
+| `make check-s4 ERRANDC=... INTERP=...` | Use both absolute paths and the S3 SQLite pin. Check the S4 refusals, edits, exports and snapshots. |
+| `make check-s4-sanitize ERRANDC=... INTERP=...` | Repeat the S4 driver with instrumented CLIs and the system SQLite. |
 
 Keep all kit inputs, including its trap cases. Only `make check-kit`
 uses the old compiler under `build/kit/`. For Vigil, any trap fails.
@@ -33,6 +36,10 @@ Report the input, expected result and actual result for a mismatch.
 Add guest laws in `test/s2/` and refusals with their expected diagnostic
 in `test/s2/refuse/` before changing a rule. Use `test/s3/` and
 `test/s3/refuse/` for store laws and failures. Keep both gates.
+For S4, write the guest laws in `test/s4/` before the definitions in
+`lib/s4/`. List positive files in dependency order in the Makefile.
+Record each refusal and failing edit with its code and definition in
+the corresponding `expect.txt`. Keep the SQLite and kit builds separate.
 
 ## Slices
 

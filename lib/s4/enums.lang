@@ -1,0 +1,57 @@
+-- Five closed enumerations. Unit fields keep their types distinct.
+-- Each dependent case rule supplies exactly one branch per alternative.
+
+def fourCases : (P : Prod Bool Bool -> Type 0) ->
+  P (pair false false) -> P (pair false true) -> P (pair true false) ->
+  P (pair true true) -> (a : Prod Bool Bool) -> P a :=
+  fun P x y z w a =>
+    boolElim (fun i => P (pair i (second a)))
+      (boolElim (fun j => P (pair false j)) x y (second a))
+      (boolElim (fun j => P (pair true j)) z w (second a))
+      (first a)
+
+-- P535-536. A world has two bits as well. Only answers carry this Unit.
+def Answer : Type 0 := Prod (Prod Bool Bool) Unit
+def conflict : Answer := pair (pair false false) unit
+def certain : Answer := pair (pair false true) unit
+def impossible : Answer := pair (pair true false) unit
+def mixed : Answer := pair (pair true true) unit
+def answerCase : (P : Answer -> Type 0) -> P conflict -> P certain ->
+  P impossible -> P mixed -> (a : Answer) -> P a :=
+  fun P x y z w a => unitElim (fun u => P (pair (first a) u))
+    (fourCases (fun b => P (pair b unit)) x y z w (first a)) (second a)
+
+-- N234-235.
+def Client : Type 0 := Prod Unit Bool
+def early : Client := pair unit false
+def late : Client := pair unit true
+def clientCase : (P : Client -> Type 0) -> P early -> P late -> (c : Client) -> P c :=
+  fun P x y c => unitElim (fun u => P (pair u (second c)))
+    (boolElim (fun b => P (pair unit b)) x y (second c)) (first c)
+
+-- T27-31. This Run is the recovery enumeration.
+def Run : Type 0 := Prod Unit (Prod Bool Bool)
+def ordinary : Run := pair unit (pair false false)
+def partition : Run := pair unit (pair false true)
+def captured : Run := pair unit (pair true false)
+def restored : Run := pair unit (pair true true)
+def runCase : (P : Run -> Type 0) -> P ordinary -> P partition ->
+  P captured -> P restored -> (r : Run) -> P r :=
+  fun P x y z w r => unitElim (fun u => P (pair u (second r)))
+    (fourCases (fun a => P (pair unit a)) x y z w (second r)) (first r)
+def Notice : Type 0 := Prod Bool Unit
+def authorized : Notice := pair false unit
+def finalX : Notice := pair true unit
+def noticeCase : (P : Notice -> Type 0) -> P authorized -> P finalX -> (n : Notice) -> P n :=
+  fun P x y n => unitElim (fun u => P (pair (first n) u))
+    (boolElim (fun b => P (pair b unit)) x y (first n)) (second n)
+
+-- T207-208.
+def Limit : Type 0 := Prod Bool (Prod Unit Unit)
+def networkGap : Limit := pair false (pair unit unit)
+def valueGap : Limit := pair true (pair unit unit)
+def limitCase : (P : Limit -> Type 0) -> P networkGap -> P valueGap -> (l : Limit) -> P l :=
+  fun P x y l => unitElim (fun u => P (pair (first l) (pair u (second (second l)))))
+    (unitElim (fun v => P (pair (first l) (pair unit v)))
+      (boolElim (fun b => P (pair b (pair unit unit))) x y (first l))
+      (second (second l))) (first (second l))

@@ -1,0 +1,2 @@
+def lossy : Finite Bool :=
+  pack 1 (pair 2 (pair refl (pack (fun b => false) (pack (fun b => b) (fun b => refl)))))

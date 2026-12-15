@@ -1,0 +1,48 @@
+-- Four worlds at one fixed window. Every code denotes a singleton history.
+def proof_masks : Path (Prod Nat Nat)
+  (pair (width fourWorlds) (bound fourWorlds)) (pair 4 16) := refl
+def proof_singleton : (b : Table) ->
+  Path (Prod (List Fact) Table)
+    (pair (represent fourWorlds b) (classOf fourWorlds (cons Fact (decode b) (nil Fact))))
+    (pair (cons Fact (decode b) (nil Fact)) b) :=
+  fun b i => pair (cons Fact (decode b) (nil Fact)) (at (proof_repr fourWorlds b) i)
+def proof_lookup : (f : Fact) -> Path Fact (decode (encode f)) f := lookupAll
+def proof_roundtrip : (b : Table) -> Path Table (encode (decode b)) b := tableRoundtrip
+def proof_reachable : (f : Fact) -> Path Fact (know (cons Fact f (nil Fact))) f :=
+  reachable
+def separateMasks : (a b : Table) -> (Path Table a b -> Empty) ->
+  Sigma (w : Weather) (Path Bool (askCode fourWorlds a w) (askCode fourWorlds b w) -> Empty) :=
+  distinguish
+def proof_combine : (h k : List Fact) ->
+  Path Fact (know (append Fact h k)) (conjunction (know h) (know k)) := merge
+def proof_allTails : (h k : List Fact) -> Path Fact (know h) (know k) ->
+  (tail : List Fact) ->
+  Path Fact (know (append Fact h tail)) (know (append Fact k tail)) :=
+  extendSame
+def proof_emptyTail : (h k : List Fact) -> SameFuture h k ->
+  Path Fact (know h) (know k) := observeNow
+def proof_exchange : (a b : Fact) -> (s : List Fact) ->
+  Path Fact (know (cons Fact a (cons Fact b s))) (know (cons Fact b (cons Fact a s))) :=
+  exchange
+def proof_retry : (a : Fact) -> (s : List Fact) ->
+  Path Fact (know (cons Fact a (cons Fact a s))) (know (cons Fact a s)) :=
+  retry
+def proof_evidence : (F : Fact -> Type 0) -> (report : (f : Fact) -> F f) ->
+  (a b : Fact) -> (s : List Fact) ->
+  PathP (fun i => F (at (exchange a b s) i))
+    (report (know (cons Fact a (cons Fact b s))))
+    (report (know (cons Fact b (cons Fact a s)))) :=
+  fun F report a b s i => report (at (exchange a b s) i)
+def proof_bothSides : (p s h k : List Fact) -> Path Fact (know h) (know k) ->
+  Path Fact (know (append Fact p (append Fact h s)))
+            (know (append Fact p (append Fact k s))) :=
+  fun p s => proof_stable fourWorlds (pair p s)
+
+-- This scalar goes through the assembled package, including the code map.
+def askFirst : Bool -> Bool -> Bool :=
+  fun a b => askCode fourWorlds
+    (classOf fourWorlds (cons Fact (fun w => a) (cons Fact (fun w => b) (nil Fact))))
+    (pair false false)
+def contract_first : (a b : Bool) -> Path Bool (askFirst a b) (boolAnd a (boolAnd b true)) :=
+  fun a b => refl
+def test_retained : Bool := askFirst true true

@@ -1,0 +1,2 @@
+-- An Answer and a world each have four cases. They answer different questions.
+def wrongQuestion : Weather := certain

@@ -1,0 +1,26 @@
+-- Sample after any prefix and suffix. Only the first map is visible.
+def switchWindow : Window :=
+  pack (wordDomain machine) (pack (Tw machine) (pack Bool
+    (fun x c => sample (around machine c (summarize machine (first x))))))
+def switchPlan : Presentation :=
+  pack switchWindow (pack Switch (pair switchFinite
+    (pair (fun h => first (summarize machine h))
+      (pair (fun f => cons Machine (pair f (fun x => x)) (nil Machine))
+        (fun f c => first (first c) (f (first (second c) false)))))))
+
+-- A suffix can force either input. Its second coordinate is irrelevant.
+def switchExact : Exact switchPlan :=
+  fun h k p i b => at p i (pair (identity machine) (pair (fun x => b) (fun x => x)))
+def switchStable : Stable switchPlan :=
+  fun l h k p i c =>
+    hcom Bool i1 i0
+      (at (closedContexts machine Bool sample (summarize machine h) (summarize machine k)
+        (fun a b j => at p j (pair a b))
+        (summarize machine (first l)) (summarize machine (second l)) (first c) (second c)) i)
+      (side (is0 i) (fun j => sample (around machine c
+        (at (summaryContext machine (first l) h (second l)) j)))
+      (side (is1 i) (fun j => sample (around machine c
+        (at (summaryContext machine (first l) k (second l)) j))) end))
+def switches : Former :=
+  pack switchPlan (pair (fun f => refl) (pair (fun h => refl)
+    (pair switchExact (pair switchStable (fun h => refl)))))

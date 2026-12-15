@@ -1,0 +1,30 @@
+-- The same consumer accepts packages whose answers and actions differ.
+def proof_repr : (f : Former) -> (c : Class f) ->
+  Path (Class f) (classOf f (represent f c)) c :=
+  fun f => first (second f)
+def proof_return : (f : Former) -> (x : State (window f)) ->
+  Same (window f) (represent f (classOf f x)) x :=
+  fun f => first (second (second f))
+def proof_exact : (f : Former) -> (x y : State (window f)) ->
+  Same (window f) x y -> Path (Class f) (classOf f x) (classOf f y) :=
+  fun f => first (second (second (second f)))
+def proof_stable : (f : Former) -> (op : Label (window f)) ->
+  (x y : State (window f)) -> Same (window f) x y ->
+  Same (window f) (perform (window f) op x) (perform (window f) op y) :=
+  fun f => first (second (second (second (second f))))
+def proof_factor : (f : Former) -> (x : State (window f)) ->
+  Path (Question (window f) -> Reply (window f))
+    (observe (window f) x) (askCode f (classOf f x)) :=
+  fun f => second (second (second (second (second f))))
+def proof_descend : (f : Former) -> (op : Label (window f)) ->
+  (x : State (window f)) -> Path (Class f)
+    (actCode f op (classOf f x)) (classOf f (perform (window f) op x)) :=
+  descends
+def proof_bits : (f : Former) -> (c : Class f) ->
+  Path (Class f) (readBits f (writeBits f c)) c :=
+  bitsRoundtrip
+def proof_bound : (f : Former) -> Path Nat (second (layout (width f))) (bound f) :=
+  sizeProof
+def proof_signaturePoly : (k : Unit -> Cell Fact Bool) ->
+  Path (Cell Fact Bool) (bindCell Fact Unit Bool (unitCell Fact Unit unit) k) (k unit) :=
+  fun k => first (first (second (second (second (cellSignature Fact Unit)))) unit) Unit Bool unit k

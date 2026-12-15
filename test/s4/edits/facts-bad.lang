@@ -1,0 +1,1 @@
+def anyWorld : Fact := fun w => false

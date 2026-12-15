@@ -1,0 +1,3 @@
+def badMonoid : Monoid :=
+  pack Bool (pair boolFinite (pack false (pack (fun a b => a)
+    (pair (fun x => refl) (fun a b c => refl)))))

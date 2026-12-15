@@ -1,0 +1,5 @@
+-- The empty list and a redundant fact agree. Their lengths differ.
+def sameAnswer : Same factWindow (nil Fact) (cons Fact anyWorld (nil Fact)) :=
+  fun i w => true
+def falseEquality : Path (List Fact) (nil Fact) (cons Fact anyWorld (nil Fact)) :=
+  sameAnswer

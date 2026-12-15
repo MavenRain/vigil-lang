@@ -1,0 +1,17 @@
+-- The allowed responses are the two states of a particular machine.
+def proof_machine : (s : Bool) -> (h : List Bool) ->
+  Path (Observer Bool Bool) (response (advance h s)) (after Bool Bool h (response s)) :=
+  responds
+def proof_observation : (s : Bool) -> Path Bool (now Bool Bool (response s)) s :=
+  fun s => refl
+def proof_prefix : (u v : List Bool) -> (s : Bool) ->
+  Path Bool (advance (append Bool u v) s) (advance v (advance u s)) :=
+  advanceAppend
+def proof_prefixCode : (u : List Bool) -> (s : Bool) ->
+  Path Bool (actCode prefixObserver u s) (now Bool Bool (after Bool Bool u (response s))) :=
+  fun u s => inv (readAfter Bool Bool (response s) u)
+def proof_two : Path (Prod Nat (Prod Bool Bool))
+  (pair (bound prefixObserver)
+    (pair (askCode prefixObserver (actCode prefixObserver (cons Bool false (nil Bool)) true) unit)
+          (askCode prefixObserver (actCode prefixObserver (nil Bool) true) unit)))
+  (pair 2 (pair false true)) := refl

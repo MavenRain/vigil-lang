@@ -1,0 +1,92 @@
+def show : Bytes -> Text := fun b => option "invalid utf8" (fun (s : Text) => s) (bytesToText b)
+def field : List Text -> Nat -> Text := fun xs i => option "" (fun (s : Text) => s) (listGet xs i)
+def filled : Text -> Bool := fun s => intLt 0 (natToInt (textLen s))
+def emptyText : Text -> Bool := fun s => intEq (natToInt (textLen s)) 0
+def oneLine : Text -> Bool := fun s => (fun (ls : List Text) => boolAnd (intEq (natToInt (listLen ls)) 2) (boolAnd (filled (field ls 0)) (emptyText (field ls 1)))) (textSplit "\n" s)
+def twoLines : Text -> Bool := fun s => (fun (ls : List Text) => boolAnd (intEq (natToInt (listLen ls)) 3) (boolAnd (filled (field ls 0)) (boolAnd (filled (field ls 1)) (emptyText (field ls 2))))) (textSplit "\n" s)
+def Check : Type 0 := Nat -> Bytes -> Bytes -> Bool
+def good : Check := fun n out err => boolAnd (intEq (natToInt n) 0) (bytesEq err b"")
+def exact : Text -> Check := fun s n out err => boolAnd (good n out err) (bytesEq out (textToBytes s))
+def refused : Text -> Check := fun s n out err => (fun (e : Text) => boolAnd (intEq (natToInt n) 1) (boolAnd (bytesEq out b"") (boolAnd (oneLine e) (textStartsWith s e)))) (show err)
+def badGuest : Text -> Text -> Check := fun code name => refused "langc: {code}: {name}: "
+def storeHead : Text -> Text -> Text -> Bool := fun code name line => (fun (xs : List Text) => boolAnd (intEq (natToInt (listLen xs)) 4) (boolAnd (textEq "store" (field xs 0)) (boolAnd (textEq code (field xs 1)) (boolAnd (textEq name (field xs 2)) (boolAnd (textStartsWith "t3-" (field xs 3)) (intEq (natToInt (textLen (field xs 3))) 67)))))) (textSplit " " line)
+def badStore : Text -> Text -> Check := fun code name n out err => (fun (e : Text) => boolAnd (intEq (natToInt n) 1) (boolAnd (bytesEq out b"") (boolAnd (twoLines e) (storeHead code name (field (textSplit "\n" e) 0))))) (show err)
+def filename : Text -> Bool := fun s => boolAnd (textEndsWith ".lang" s) (intEq (natToInt (listLen (textSplit "/" s))) 1)
+def validLine : Text -> Bool := fun line => (fun (xs : List Text) => boolAnd (intEq (natToInt (listLen xs)) 3) (boolAnd (filename (field xs 0)) (boolAnd (filled (field xs 1)) (filled (field xs 2))))) (textSplit " " line)
+def positive : Text -> Text -> Bool := fun label s => (fun (parts : List Text) => boolAnd (intEq (natToInt (listLen parts)) 2) (boolAnd (textEq label (field parts 0)) (option false (fun (n : Int) => intLt 0 n) (textToInt (field parts 1))))) (textSplit "=" s)
+def statusOk : (List Text -> Bool) -> Check := fun pred n out err => (fun (s : Text) => boolAnd (good n out err) (boolAnd (oneLine s) ((fun (xs : List Text) => boolAnd (intEq (natToInt (listLen xs)) 8) (boolAnd (textEq "ok" (field xs 0)) (pred xs))) (textSplit " " (field (textSplit "\n" s) 0))))) (show out)
+def admitted : Check := statusOk (fun xs => boolAnd (positive "checked" (field xs 1)) (boolAnd (positive "tests" (field xs 4)) (boolAnd (positive "contracts" (field xs 5)) (boolAnd (positive "proofs" (field xs 6)) (positive "entries" (field xs 7))))))
+def reused : Check := statusOk (fun xs => boolAnd (positive "checked" (field xs 1)) (boolAnd (positive "reused" (field xs 2)) (boolAnd (positive "replayed" (field xs 3)) (positive "entries" (field xs 7)))))
+
+def exactLaw : Path (Prod Bool (Prod Bool Bool)) (pair (exact "ok\n" 0 b"ok\n" b"") (pair (exact "ok\n" 0 b"trap\n" b"") (exact "ok\n" 0 b"ok\n" b"warning"))) (pair true (pair false false)) := refl
+
+def sampleId : Text := "t3-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+
+def compilerLaw : Path (Prod Bool (Prod Bool (Prod Bool (Prod Bool (Prod Bool Bool))))) (pair (badGuest "PATH_REFL" "p" 1 b"" b"langc: PATH_REFL: p: bad\n") (pair (badGuest "PATH_REFL" "p" 0 b"" b"langc: PATH_REFL: p: bad\n") (pair (badGuest "PATH_REFL" "p" 1 b"trap" b"langc: PATH_REFL: p: bad\n") (pair (badGuest "PATH_REFL" "p" 1 b"" b"langc: PATH_REFL: p2: bad\n") (pair (badGuest "PATH_REFL" "p" 1 b"" b"langc: PATH_REFL: p: bad") (badGuest "PATH_REFL" "p" 1 b"" b"langc: PATH_REFL: p: bad\nSUMMARY: UBSan\n")))))) (pair true (pair false (pair false (pair false (pair false false))))) := refl
+
+def storeLaw : Path (Prod Bool (Prod Bool (Prod Bool (Prod Bool (Prod Bool Bool))))) (pair (badStore "PROOF_TYPE" "p" 1 b"" (textToBytes "store PROOF_TYPE p {sampleId}\nreason\n")) (pair (badStore "STALE" "" 1 b"" (textToBytes "store STALE  {sampleId}\nstale\n")) (pair (badStore "PROOF_TYPE" "p" 1 b"" (textToBytes "store PROOF_TYPE q {sampleId}\nreason\n")) (pair (badStore "PROOF_TYPE" "p" 1 b"" b"store PROOF_TYPE p t3-42\nreason\n") (pair (badStore "PROOF_TYPE" "p" 1 b"" (textToBytes "store PROOF_TYPE p {sampleId}\n")) (badStore "PROOF_TYPE" "p" 1 b"" (textToBytes "store PROOF_TYPE p {sampleId}\nreason\nextra\n"))))))) (pair true (pair true (pair false (pair false (pair false false))))) := refl
+
+def manifestLaw : Path (Prod Bool (Prod Bool (Prod Bool Bool))) (pair (validLine "p.lang PATH_REFL p") (pair (validLine "../p.lang PATH_REFL p") (pair (validLine "p.lang PATH_REFL") (validLine "p.lang  p")))) (pair true (pair false (pair false false))) := refl
+
+def replayLaw : Path (Prod Bool (Prod Bool (Prod Bool (Prod Bool Bool)))) (pair (reused 0 b"ok checked=3 reused=2 replayed=49 tests=1 contracts=1 proofs=0 entries=7\n" b"") (pair (reused 0 b"ok checked=0 reused=2 replayed=49 tests=1 contracts=1 proofs=0 entries=7\n" b"") (pair (reused 0 b"ok checked=3 reused=0 replayed=49 tests=1 contracts=1 proofs=0 entries=7\n" b"") (pair (reused 0 b"ok checked=3 reused=2 replayed=0 tests=1 contracts=1 proofs=0 entries=7\n" b"") (reused 0 b"ok checked=3 reused=2 replayed=49 tests=1 contracts=1 proofs=0 entries=0\n" b""))))) (pair true (pair false (pair false (pair false false)))) := refl
+
+def admittedLaw : Path (Prod Bool (Prod Bool (Prod Bool Bool))) (pair (admitted 0 b"ok checked=333 reused=0 replayed=0 tests=3 contracts=3 proofs=142 entries=7\n" b"") (pair (admitted 0 b"ok checked=0 reused=0 replayed=0 tests=3 contracts=3 proofs=142 entries=7\n" b"") (pair (admitted 0 b"ok checked=333 reused=0 replayed=0 tests=3 contracts=3 proofs=142 entries=0\n" b"") (admitted 0 b"ok checked=333=extra reused=0 replayed=0 tests=3 contracts=3 proofs=142 entries=7\n" b"")))) (pair true (pair false (pair false false))) := refl
+
+def fileOf : Text -> Text := fun line => field (textSplit " " line) 0
+def covers : Text -> List Text -> Bool := fun names lines => boolAnd (filled names) (textEq names (textJoin " " (map fileOf lines)))
+def badInput : Check := fun n out err => (fun (e : Text) => boolAnd (intEq (natToInt n) 2) (boolAnd (bytesEq out b"") (boolAnd (oneLine e) (textStartsWith "langc: EVAL_ARGS: askFirst: " e)))) (show err)
+def reran : Check := statusOk (fun xs => boolAnd (positive "checked" (field xs 1)) (boolAnd (positive "reused" (field xs 2)) (boolAnd (positive "replayed" (field xs 3)) (boolAnd (positive "tests" (field xs 4)) (boolAnd (positive "contracts" (field xs 5)) (boolAnd (positive "proofs" (field xs 6)) (positive "entries" (field xs 7))))))))
+
+def listLaw : Path (Prod Bool (Prod Bool Bool)) (pair (covers "a.lang b.lang" ["a.lang X a", "b.lang Y b"]) (pair (covers "a.lang b.lang" ["a.lang X a", "a.lang X a"]) (covers "" []))) (pair true (pair false false)) := refl
+
+def guardLaw : Path (Prod Bool (Prod Bool Bool)) (pair (badInput 2 b"" b"langc: EVAL_ARGS: askFirst: bad\n") (pair (badInput 1 b"" b"langc: EVAL_ARGS: askFirst: bad\n") (badInput 2 b"" b"langc: EVAL_ARGS: askFirst: bad\nextra\n"))) (pair true (pair false false)) := refl
+
+def updateLaw : Path (Prod Bool (Prod Bool Bool)) (pair (reran 0 b"ok checked=46 reused=5 replayed=153 tests=1 contracts=2 proofs=33 entries=7\n" b"") (pair (reran 0 b"ok checked=46 reused=5 replayed=153 tests=1 contracts=2 proofs=0 entries=7\n" b"") (reran 0 b"ok checked=46 reused=5 replayed=153 tests=1 contracts=2 proofs=33 entries=0\n" b""))) (pair true (pair false false)) := refl
+
+def stop : Interrupt -> Script ExitCode := fun (_ : Interrupt) => exit ExitCode (exitCodeOf 130)
+def report : Text -> Int -> Script Int := fun s faults => scriptBind (Result StdioErr Unit) Int (writeStdout (textToBytes "{s}\n")) (fun r => resultCase StdioErr Unit (Script Int) (fun _ => exit Int (exitCodeOf 2)) (fun _ => scriptPure Int faults) r)
+def fault : Text -> Script Int := fun s => report "FAIL {s}" 1
+def record : Text -> Check -> Nat -> Bytes -> Bytes -> Script Int := fun tag check n out err => (fun (s : Text) => boolIf (check n out err) (report "ok {s}" 0) (fault s)) "{tag} exit {intToText (natToInt n)} [{textTrim (show out)}] [{textTrim (show err)}]"
+def outcome : Text -> Check -> ProcResult -> Script Int := fun tag check r => fold (record tag check) (fun (sig : Nat) (out err : Bytes) => fault "{tag} signal {intToText (natToInt sig)} [{textTrim (show out)}] [{textTrim (show err)}]") (fun (_ : FsErr) => fault "{tag} spawn") (fun (_ _ : Bytes) => fault "{tag} timeout") (fault "{tag} cap") r
+def run : Text -> List Bytes -> Check -> Script Int := fun tag args check => option (fault "{tag} command") (fun (cmd : CmdSpec) => scriptBind ProcResult Int (procRun cmd b"") (outcome tag check)) (cmdSpec args (durationOf 30000000000) 1024 32768)
+def sequence : Script Int -> Script Int -> Script Int := fun a b => scriptBind Int Int a (fun x => scriptMap Int Int (fun y => intAdd x y) b)
+def checks : List (Script Int) -> Script Int := fun runs => fold sequence (scriptPure Int 0) runs
+def sentinelBytes : Bytes := b"vigil-s4-sentinel\n"
+def writeSentinel : Text -> Script Int := fun file => option (fault "sentinel path") (fun (p : FsPath) => scriptBind (Result FsErr Unit) Int (fsWrite p sentinelBytes) (fun r => resultCase FsErr Unit (Script Int) (fun _ => fault "sentinel write") (fun _ => report "ok sentinel write" 0) r)) (fsPath (textToBytes file))
+def checkSentinel : Text -> Script Int := fun file => option (fault "sentinel path") (fun (p : FsPath) => scriptBind (Capped FsErr Bytes) Int (fsRead p 64) (fun r => fold (fun (b : Bytes) => boolIf (bytesEq b sentinelBytes) (report "ok sentinel unchanged" 0) (fault "sentinel changed")) (fault "sentinel cap") (fun (_ : FsErr) => fault "sentinel read") r)) (fsPath (textToBytes file))
+def Args : Type 0 := List Bytes
+def arg : Args -> Nat -> Bytes := fun args i => option b"" (fun (x : Bytes) => x) (listGet args i)
+def root : Args -> Text := fun a => show (arg a 3)
+def suite : Args -> Bytes := fun a => textToBytes "{root a}/build/s4/suite.lang"
+def wasm : Args -> Bytes := fun a => textToBytes "{root a}/build/s4/suite.wasm"
+def store : Args -> Text -> Text -> List Bytes -> Check -> Script Int := fun a db verb args check => run "store {verb} {textJoin " " (map show args)}" (cons (arg a 1) (cons (textToBytes verb) (cons (textToBytes db) args))) check
+def edit : Args -> Text -> Text -> Check -> Script Int := fun a db file => store a db "put" [textToBytes "{root a}/test/s4/{file}"]
+def denied : Args -> Text -> Text -> Text -> Text -> Text -> Script Int := fun a db sentinel name code who => (fun (file : Bytes) (check : Check) => checks [run "check {name}" [arg a 0, b"check", file] check, run "build {name}" [arg a 0, b"build", file, b"-o", textToBytes sentinel] check, edit a db "refuse/{name}" (badStore code who)]) (textToBytes "{root a}/build/s4/refuse/{name}") (badGuest code who)
+def row : Args -> Text -> Text -> Bool -> Text -> Script Int := fun a db sentinel standalone line => (fun (xs : List Text) => boolIf (validLine line) (boolIf standalone (denied a db sentinel (field xs 0) (field xs 1) (field xs 2)) (edit a db "edits/{field xs 0}" (badStore (field xs 1) (field xs 2)))) (fault "bad manifest row {line}")) (textSplit " " line)
+def manifest : Args -> Text -> Text -> Bool -> Text -> List Text -> Script Int := fun a db sentinel standalone names lines => boolIf (covers names lines) (checks (map (row a db sentinel standalone) lines)) (fault "manifest does not match files {names}")
+def readTable : Args -> Text -> Text -> Bool -> Text -> Text -> Script Int := fun a db sentinel standalone dir names => option (fault "manifest path") (fun (p : FsPath) => scriptBind (Capped FsErr Bytes) Int (fsRead p 8192) (fun r => fold (fun (b : Bytes) => manifest a db sentinel standalone names (textLines (textTrim (show b)))) (fault "manifest cap") (fun (_ : FsErr) => fault "manifest read") r)) (fsPath (textToBytes "{root a}/test/s4/{dir}/expect.txt"))
+
+def word : Text -> Text := fun n => "i64:{n}"
+def words : List Text -> Text := fun xs => textJoin ", " (map word xs)
+def lineFor : Text -> List Text -> List Text -> Text := fun name xs ys => "{name}({words xs}) => {words ys}\n"
+def exportLaw : Path (Prod Text Text) (pair (lineFor "test" [] ["1"]) (lineFor "pick" ["1", "0"] ["1", "0"])) (pair "test() => i64:1\n" "pick(i64:1, i64:0) => i64:1, i64:0\n") := refl
+def callHost : Args -> Text -> List Text -> Check -> Script Int := fun a name xs => run "eval {name} {words xs}" (listAppend [arg a 0, b"eval", suite a, textToBytes name] (map textToBytes xs))
+def callWasm : Args -> Text -> List Text -> List Text -> Script Int := fun a name xs ys => run "wasm {name} {words xs}" (listAppend [arg a 2, wasm a, b"-r", textToBytes name] (fold (fun (x : Text) (rest : List Bytes) => cons b"-a" (cons (textToBytes (word x)) rest)) nil xs)) (exact (lineFor name xs ys))
+def compare : Args -> Text -> List Text -> Text -> List Text -> Script Int := fun a name xs value ys => sequence (callHost a name xs (exact "{value}\n")) (callWasm a name xs ys)
+def flag : Args -> Text -> List Text -> Text -> Script Int := fun a name xs result => compare a name xs result ["1", result]
+def eachBit : (Text -> Script Int) -> Script Int := fun f => sequence (f "0") (f "1")
+def fourQueries : Args -> Text -> Text -> Text -> Text -> Script Int := fun args a b c d => (fun (q : Text -> Text -> Text -> Script Int) => checks [q "0" "0" a, q "0" "1" b, q "1" "0" c, q "1" "1" d]) (fun x y => flag args "maskAt" [a, b, c, d, x, y])
+def masks : Args -> Script Int := fun args => eachBit (fun a => eachBit (fun b => eachBit (fun c => eachBit (fourQueries args a b c))))
+def maxWord : Text := "18446744073709551615"
+def arithmetic : Args -> Script Int := fun a => checks [compare a "charge" [maxWord] "18446744073709551616" ["0", "1"], compare a "bill" ["0"] "2" ["2", "0"], compare a "bill" [maxWord] "18446744073709551617" ["1", "1"]]
+def calls : Args -> Script Int := fun a => checks [arithmetic a, flag a "askFirst" ["0", "0"] "0", flag a "askFirst" ["0", "1"] "0", flag a "askFirst" ["1", "0"] "0", flag a "askFirst" ["1", "1"] "1", masks a, compare a "test_bill" [] "1" ["1"], compare a "test_retained" [] "1" ["1"], compare a "test_actionOrder" [] "1" ["1"], callHost a "askFirst" ["2", "1"] badInput, callWasm a "askFirst" ["2", "1"] ["0", "0"], callHost a "proof_order" [] (badGuest "EVAL_ENTRY" "proof_order")]
+
+def initOk : Check := exact "ok checked=0 reused=0 replayed=0 tests=0 contracts=0 proofs=0 entries=0\n"
+def setup : Args -> Text -> Script Int := fun a db => checks [store a db "init" [] initOk, store a db "put" [suite a] admitted, store a db "query" [b"type", b"fourWorlds"] (exact "Former\n"), store a db "query" [b"signature", b"Former"] (exact "fourWorlds\nprefixObserver\nspare\nswitches\n"), store a db "query" [b"role", b"proof_singleton"] (exact "proof\n"), store a db "query" [b"role", b"contract_mask"] (exact "contract\n"), store a db "query" [b"callers", b"charge"] (exact "auditTrail\n")]
+def snapshot : Args -> Text -> Text -> Script Int := fun a db file => checks [store a db "snapshot" [textToBytes file] admitted, store a file "audit" [] admitted, store a db "verify" [textToBytes file] admitted]
+def update : Args -> Text -> Text -> Script Int := fun a db old => checks [snapshot a db old, edit a db "edits/equal.lang" reused, edit a db "edits/facts-equal.lang" reran, store a old "audit" [] admitted, store a db "verify" [textToBytes old] (badStore "STALE" "")]
+def rollback : Args -> Text -> Text -> Text -> Script Int := fun a db saved sentinel => checks [snapshot a db saved, writeSentinel sentinel, readTable a db sentinel true "refuse" (show (arg a 4)), checkSentinel sentinel, store a db "verify" [textToBytes saved] admitted, readTable a db sentinel false "edits" (show (arg a 5)), store a db "verify" [textToBytes saved] admitted, store a saved "audit" [] admitted]
+def transactions : Args -> Text -> Script Int := fun a dir => (fun (db : Text) => checks [setup a db, update a db "{dir}/before.db", rollback a db "{dir}/after.db" "{dir}/protected.wasm"]) "{dir}/live.db"
+def start : Args -> Script Int := fun a => boolIf (intEq (natToInt (listLen a)) 6) (scriptBind (Result FsErr FsPath) Int fsTempdir (fun res => resultCase FsErr FsPath (Script Int) (fun _ => fault "temporary directory") (fun path => sequence (transactions a (show (fsPathBytes path))) (calls a)) res)) (fault "expected compiler, store, interpreter, root and two file lists")
+def finish : Int -> Script ExitCode := fun n => scriptMap Int ExitCode (fun k => boolIf (intEq k 0) (exitCodeOf 0) (exitCodeOf 1)) (report "S4 checks, {intToText n} failures" n)
+def main : Entry := entryOf 16777216 0 (scriptBind Int ExitCode (scriptBind Args Int argv start) finish) stop

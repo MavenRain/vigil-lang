@@ -1,0 +1,1 @@
+def charge : Nat -> Nat := fun n => natAdd n 2

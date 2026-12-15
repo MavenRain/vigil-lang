@@ -1,0 +1,4 @@
+-- Equal current answers do not license an operation that reads provenance.
+def provenance : (x y : List Fact) -> Same factWindow x y ->
+  Path Nat (length Fact x) (length Fact y) :=
+  fun x y same => refl

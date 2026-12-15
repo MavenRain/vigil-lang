@@ -1,0 +1,11 @@
+-- Round trips for all reachable strings. A layout may have spare space.
+def proof_decodeImage : (f : Former) -> (b : Bits (width f)) -> Encoded f b ->
+  Path (Bits (width f)) (writeBits f (readBits f b)) b := encodeAgain
+def imageProof : (f : Former) -> (c : Class f) -> Encoded f (writeBits f c) :=
+  encodesClass
+def masksCover : (b : Bits 4) -> Encoded fourWorlds b :=
+  fun b => encodesClass fourWorlds b
+def proof_spare : Path (Prod Nat Bool) (pair (bound spare) (writeBits spare unit))
+  (pair 2 false) := refl
+def unused : Encoded spare true -> Empty :=
+  fun e => coe (fun i => IsTrue (at (second e) i)) i1 i0 unit

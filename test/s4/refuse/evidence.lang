@@ -1,0 +1,3 @@
+def forgetTail : (a b : Fact) -> (h : List Fact) ->
+  Path Fact (know (cons Fact a (cons Fact b h))) (know (cons Fact a h)) :=
+  fun a b h => refl

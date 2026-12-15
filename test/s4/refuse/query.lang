@@ -1,0 +1,5 @@
+def changedQuestion : (f : Former) -> (x : State (window f)) ->
+  (other : State (window f) -> Question (window f) -> Reply (window f)) ->
+  Path (Question (window f) -> Reply (window f))
+    (other x) (askCode f (classOf f x)) :=
+  fun f x other => proof_factor f x

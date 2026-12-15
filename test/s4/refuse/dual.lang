@@ -1,0 +1,3 @@
+def falseDomain : (s : Bool) -> (u : List Bool) ->
+  Path (Observer Bool Bool) (response s) (after Bool Bool u (response s)) :=
+  fun s u => refl

@@ -1,0 +1,4 @@
+def badPlan : Presentation :=
+  pack factWindow (pack Table (pair tableFinite
+    (pair classifyFacts (pair singleton (fun b => anyWorld)))))
+def forged : Factors badPlan := fun h => refl

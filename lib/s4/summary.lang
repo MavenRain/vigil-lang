@@ -1,0 +1,47 @@
+-- Map the free history of elements to their product. This supplies
+-- a cell derivation for any checked finite monoid, including Tw.
+def summarize : (m : Monoid) -> List (Carrier m) -> Carrier m :=
+  fun m => listInd (Carrier m) (fun t => Carrier m) (identity m)
+    (fun x t acc => mul m x acc)
+def summaryAppend : (m : Monoid) -> (u v : List (Carrier m)) ->
+  Path (Carrier m) (summarize m (append (Carrier m) u v))
+    (mul m (summarize m u) (summarize m v)) :=
+  fun m u v => listInd (Carrier m)
+    (fun t => Path (Carrier m) (summarize m (append (Carrier m) t v))
+      (mul m (summarize m t) (summarize m v)))
+    (inv (leftOne m (summarize m v)))
+    (fun x t ih => trans (cong (mul m x) ih)
+      (inv (reassoc m x (summarize m t) (summarize m v)))) u
+def summaryContext : (m : Monoid) -> (p h s : List (Carrier m)) ->
+  Path (Carrier m) (summarize m (append (Carrier m) p (append (Carrier m) h s)))
+    (around m (pair (summarize m p) (summarize m s)) (summarize m h)) :=
+  fun m p h s =>
+    trans (summaryAppend m p (append (Carrier m) h s))
+      (trans (cong (mul m (summarize m p)) (summaryAppend m h s))
+        (inv (reassoc m (summarize m p) (summarize m h) (summarize m s))))
+def twoLetters : (m : Monoid) -> (u v : Carrier m) ->
+  Path (Carrier m)
+    (summarize m (cons (Carrier m) u (cons (Carrier m) v (nil (Carrier m))))) (mul m u v) :=
+  fun m u v => cong (mul m u) (rightOne m v)
+
+def wordDomain : Monoid -> Domain :=
+  fun m => pack (cellSignature (Carrier m) Unit)
+    (pack (List (Carrier m)) (pack (fun h => pair h unit)
+      (pack (fun c h => append (Carrier m) (first c) (append (Carrier m) h (second c)))
+        (fun c h => refl))))
+def wordWindow : Monoid -> Window :=
+  fun m => pack (wordDomain m) (pack Unit (pack (Carrier m) (fun x q => summarize m (first x))))
+def wordPlan : Monoid -> Presentation :=
+  fun m => pack (wordWindow m) (pack (Carrier m) (pair (finiteCarrier m)
+    (pair (summarize m) (pair (fun x => cons (Carrier m) x (nil (Carrier m))) (fun x q => x)))))
+def wordStable : (m : Monoid) -> Stable (wordPlan m) :=
+  fun m c h k p i q =>
+    hcom (Carrier m) i1 i0
+      (around m (pair (summarize m (first c)) (summarize m (second c))) (at p i unit))
+      (side (is0 i) (fun j => at (summaryContext m (first c) h (second c)) j)
+      (side (is1 i) (fun j => at (summaryContext m (first c) k (second c)) j) end))
+def wordFormer : Monoid -> Former :=
+  fun m => pack (wordPlan m) (pair (rightOne m)
+    (pair (fun h i q => at (rightOne m (summarize m h)) i)
+      (pair (fun h k p i => at p i unit) (pair (wordStable m) (fun h => refl)))))
+def twistFormer : Monoid -> Former := fun m => wordFormer (twisted m)

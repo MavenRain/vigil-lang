@@ -1,0 +1,26 @@
+-- All contexts can probe the first switch. None can see the other.
+def proof_exactlyFour : Path (Prod Nat Nat)
+  (pair (width switches) (bound switches)) (pair 2 4) := refl
+def proof_equiv : (h k : List Machine) ->
+  Related machine Bool sample (summarize machine h) (summarize machine k) ->
+  Path Switch (classOf switches h) (classOf switches k) :=
+  fun h k p => proof_exact switches h k (fun i c => at (p (first c) (second c)) i)
+def proof_allContexts : (h k : List Machine) ->
+  Path Switch (classOf switches h) (classOf switches k) ->
+  Related machine Bool sample (summarize machine h) (summarize machine k) :=
+  fun h k p a b i => first a (at p i (first b false))
+def proof_collapse : Path Switch
+  (classOf switches (cons Machine reset (nil Machine)))
+  (classOf switches (cons Machine hiddenReset (nil Machine))) := refl
+def proof_contextual : (p s h k : List Machine) ->
+  Related machine Bool sample (summarize machine h) (summarize machine k) ->
+  Related machine Bool sample (summarize machine (append Machine p (append Machine h s)))
+                              (summarize machine (append Machine p (append Machine k s))) :=
+  fun p s h k r a b i =>
+    at (proof_stable switches (pair p s) h k
+      (fun j c => at (r (first c) (second c)) j)) i (pair a b)
+def test_actionOrder : Bool :=
+  askCode switches
+    (actCode switches (pair (cons Machine flipBit (nil Machine)) (nil Machine))
+      (classOf switches (cons Machine reset (nil Machine))))
+    (twOne machine)
