@@ -6,6 +6,7 @@ S3 uses both in the [checked codebase](docs/STORE.md).
 S4 checks [finite observations](docs/FINITE.md) as guest definitions.
 S5 checks [logs, chains and receipt transport](docs/LEDGER.md).
 S6 checks [questions, forecasts and the slot 42 model](docs/FORECAST.md).
+S7 checks [conditional service, restart and timed diagnosis](docs/SERVICE.md).
 [Status](docs/STATUS.md) lists what runs. The
 [decision record](docs/PLAN.md#12-questions-for-s1) numbers the rulings
 Q1 to Q14. R1 to R9 are the fixed requirements in the same plan.
@@ -156,6 +157,9 @@ from a Boolean and an indexed payload. It derives
 The sole additional higher inductive type is `Evidence` for the
 four-world facts. Its [eliminator](docs/KERNEL.md#evidence) requires
 both path branches. No general family declaration is available.
+S7 uses the same pairs and functions for service records and
+reuses the S6 indexed `Gap`. The [slot search](lib/s7/slots.lang)
+uses structural recursion on the upper bound.
 
 ### Two kinds of dimension
 
@@ -304,6 +308,20 @@ or a value of `Evidence` has this same finite meaning. Each action
 of adding facts must preserve agreement under the chosen observation.
 These bounds say nothing about storage for a full history or proof.
 
+### Service observations in S7
+
+The [eight observations](docs/SERVICE.md#fixed-observations) use the
+S6 fixed dual observation under the S4 `Former` rules. For fixed n, a position through n takes n
+unary bits. Restrict the lower bound to t for a window ending at
+`t + delta`. Search retains the evidence for both bounds. No fixed
+width covers arbitrary endpoints.
+
+The recovery model uses two bits for a run and one each for a notice
+and a reason. One bit answers Low for a single valid quote. In the
+first window any warning is at slot 1. A reason then takes one bit.
+The report with a clear case takes two. It cannot distinguish a
+persistent capture from a later restart.
+
 ## 5. Core types
 
 Use `A -> B` for functions, `Pi x:A. B x` for a dependent function,
@@ -357,6 +375,7 @@ deadline `d`. In the module, supply a delay such that `d = t + delay`.
 | `Economy World Excess` | Naturals `p < q`, value V, positive baseline V* indexed by world and slot, and `loss : Excess -> Low` at each point. | P243-274 |
 | `Low`, `High` | `q * V <= p * V*` and its refutation. Equality is low. | P264-268, T162-188 |
 | `Service` | For chain, request and delay delta, a payment test, `pending`, `Excess`, `Ready` and the service theorem. | P276-292, P302-307 |
+| `pending w x t` | Admission and eligibility predicate for request x at slot t. | P280, P287-289, P306-307 |
 | `Good`, `Delivers w t` | Readiness and no excess faults. Delivery requires final payment for every request pending at t and every client by `t + delta`. | P284-292 |
 | `Restart f r` | `f <= r`, a handoff between the logs at f and r, and Good at all slots from r. | P316-344 |
 | `Through n`, `Slot t delta` | A natural with evidence it is at most n. A slot is through `t + delta` with lower bound t. | P573-596 |
@@ -486,6 +505,42 @@ report and its dependent paths remain checked terms.
 | `live`, `backlog` | With Restart, `r <= t -> Delivers w t`. With an eligible frozen request and a witness carrying admission to r, deliver to each client by `r + delta`. | P326-344 |
 | `slots`, `checkGap`, `scan` | Search the inclusive window. Decide Gap at a slot and Warning over the window. | P563-596, P606-621 |
 | `clear`, `diagnose` | Under the audit premises, `Not (Warning t) -> Delivers w t`. Given a pending request and a client's proof of a missed deadline, return `Warning t`. | P600-632, T210-228 |
+
+The [S7 implementation](lib/s7/) uses checked pairs and functions.
+`Workload` bundles the chain, request type, delay, payment test,
+separate `admitted` and `eligible` predicates (whose product defines
+`pending`), excess faults and readiness; `Due` names the Final
+receipt at the deadline. `horizon` adds one successor per tick by
+structural recursion over delay. It proves that the deadline is at
+least t, and aligns definitionally with S6 `Outlook.by` (`natAdd`)
+on closed inputs within the kernel recursion and height bounds and
+at delay zero for open t. Open-slot alignment for positive delays
+awaits arithmetic peeling. The search tests the allowed slots in
+increasing order. At each slot it uses the indexed S6 `Gap`. A
+readiness failure takes priority if both reasons hold there.
+`Samples` (following P558-560) gives a bounded-window readiness
+decision or marks it missing while keeping the public quote total.
+`completeWindow` checks every slot in the window before recovering
+`WindowReady`, allowing `partialScan`, `partialClear` and
+`partialDiagnose` to certify outcomes without a global readiness
+decider over slots outside the window. Missing evidence or resource
+exhaustion supplies neither a warning nor a proof of its absence.
+
+`preserve` carries an earlier Final receipt to any synchronized
+client through the common checkpoint. It keeps the original index.
+`backlog` separately requires pending evidence at the freeze and a
+`Requeue` witness (eligibility throughout the closed interval plus
+retention or readmission at r, following P321-323, P340-344). Its
+deadline starts at restoration.
+
+The [scalar observations](docs/SERVICE.md#checked-execution) include
+the exact product, quote comparison, first report, receipt indices,
+receipt test, stage waiting test and two forecast headlines. The
+quote comparison returns 0 for an invalid ratio or zero baseline, 1
+for Low and 2 for High. Guest proofs connect all three quote codes,
+all three first-warning codes, the waiting test and the receipt test
+to the ledger and audit predicates. No entry authenticates a
+recovery notice.
 
 **Economic liveness.** Use public parameters p, q, V and V* only (Q8).
 The optional loss premise relates the service fault threshold to Low.
@@ -626,9 +681,9 @@ remain open.
 | Item | Evidence still required |
 |---|---|
 | O1. Kernel | S2 checks the rules above and bounds each scalar entry. A formal metatheory and a machine-checked proof of the C implementation remain open. Extend the same checks before admitting each later former or entry shape. |
-| O2. Finite formers | S4 checks the cell and dual interface, four worlds and twisted finite monoids. S5 adds confirmation. S6 adds fixed observations of sums, runs, outlooks and evidence. Each new window still needs its own derivation, bound and laws. |
+| O2. Finite formers | S4 checks the cell and dual interface, four worlds and twisted finite monoids. S5 adds confirmation. S6 adds fixed observations of sums, runs, outlooks and evidence. S7 adds bounded slots, a public comparison and recovery observations. Each new window still needs its own derivation, bound and laws. |
 | O3. Protocol | Fix the voting and fault model, prove uniqueness, service and coverage, select the SLH-DSA parameters and check recovery authorization, old-authority retirement and handoff together. |
-| O4. Store | S3 checks reuse, atomic updates and snapshot freshness. S4 through S6 replay guest definitions. S6 appends the Evidence term tags. Each new rule still needs a checked record. Select concrete hashes only with Q10 measurements. |
+| O4. Store | S3 checks reuse, atomic updates and snapshot freshness. S4 through S7 replay guest definitions. S6 appends the Evidence term tags. S7 uses the existing records. Each new rule still needs a checked record. Select concrete hashes only with Q10 measurements. |
 | O5. Targets | Pin encodings and import contracts. Prove erasure and target resource bounds, including gas. Demonstrate both proof systems with the same relation. |
 | O6. Agent adoption | Supply S13 canonical formatting, structured JSON diagnostics with counts and fix hints, `SKILL.md` with graded examples, TinyCC MCP server and Python/Rust token comparison. Deliver S14 discovery, funding files, x402 pricing (provisional per Q14) and traffic measurements. |
 
@@ -639,8 +694,8 @@ the kernel and totality checks. S3 covers the checked store. S4 covers
 finite formers. S5 checks conditional ledger and receipt laws.
 S6 checks conditional forecasts and repairs for slot 42.
 Work on the chain is parameterized by n and k from the outset.
-S7 covers service, recovery and timed diagnosis. S8 implements the
-protocol. S9 through S12
+S7 checks service, recovery and timed diagnosis on the ledger.
+S8 will implement the protocol. S9 through S12
 cover Wasm, STARK with FRI, EVM verification and Ligero in that order.
 
 S13 supplies the canonical printer, structured diagnostics, agent

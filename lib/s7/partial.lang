@@ -1,0 +1,46 @@
+-- First check completeness. Even a visible gap cannot complete an
+-- audit if another slot is missing. Only the right side has evidence.
+def Partial : Type 0 -> Type 0 := fun A => Either Unit A
+def missing : (A : Type 0) -> Partial A := fun A => left Unit A unit
+def arrived : (A : Type 0) -> A -> Partial A := fun A => right Unit A
+def Absent : (A : Type 0) -> Partial A -> Type 0 := fun A a => Holds (neg (first a))
+def recoverSample : (A : Type 0) -> (a : Partial A) -> Not (Absent A a) -> A :=
+  fun A => eitherCase Unit A (fun a => Not (Absent A a) -> A)
+    (fun u n => absurd A (n unit)) (fun a n => a)
+def Reading : (m : Workload) -> World m -> (t : Nat) -> Slot t (delay m) -> Type 0 :=
+  fun m w t i => Dec (Ready m w (moment t (delay m) i))
+def Samples : (m : Workload) -> World m -> Nat -> Type 0 :=
+  fun m w t => (i : Slot t (delay m)) -> Partial (Reading m w t i)
+def AbsentAt : (m : Workload) -> (w : World m) -> (t : Nat) ->
+  Samples m w t -> Slot t (delay m) -> Type 0 :=
+  fun m w t samples i => Absent (Reading m w t i) (samples i)
+def partialMap : (A B : Type 0) -> (A -> B) -> Partial A -> Partial B :=
+  fun A B f => eitherFold Unit A (Partial B) (fun u => missing B) (fun a => arrived B (f a))
+def completeWindow : (m : Workload) -> (w : World m) -> (t : Nat) ->
+  Samples m w t -> Partial (WindowReady m w t) :=
+  fun m w t samples =>
+    decideCase (May (Slot t (delay m)) (AbsentAt m w t samples))
+      (Partial (WindowReady m w t))
+      (fun complete => arrived (WindowReady m w t)
+        (fun i => recoverSample (Reading m w t i) (samples i) (fun f => complete (pack i f))))
+      (fun hole => missing (WindowReady m w t))
+      (slots t (delay m) (AbsentAt m w t samples)
+        (fun i => decHolds (neg (first (samples i)))))
+def partialScan : (m : Workload) -> (e : Market m) -> (w : World m) ->
+  (t : Nat) -> Samples m w t -> Partial (Dec (Warning m e w t)) :=
+  fun m e w t samples =>
+    partialMap (WindowReady m w t) (Dec (Warning m e w t)) (scanWindow m e w t)
+      (completeWindow m w t samples)
+def partialClear : (S : Service) -> (e : Market (model S)) -> (w : World (model S)) ->
+  (t : Nat) -> Samples (model S) w t -> Not (Warning (model S) e w t) ->
+  Partial (Delivers (model S) w t) :=
+  fun S e w t samples clean =>
+    partialMap (WindowReady (model S) w t) (Delivers (model S) w t)
+      (fun d => clearWindow S e w t d clean) (completeWindow (model S) w t samples)
+def partialDiagnose : (S : Service) -> (e : Market (model S)) -> (w : World (model S)) ->
+  (t : Nat) -> Samples (model S) w t -> (x : Request (model S)) ->
+  pending (model S) w x t -> (c : Clients (model S)) ->
+  Not (Due (model S) w x t c) -> Partial (Warning (model S) e w t) :=
+  fun S e w t samples x a c miss =>
+    partialMap (WindowReady (model S) w t) (Warning (model S) e w t)
+      (fun d => diagnoseWindow S e w t d x a c miss) (completeWindow (model S) w t samples)

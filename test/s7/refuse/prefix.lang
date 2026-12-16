@@ -1,0 +1,2 @@
+def futureAtTwo : Path (List Notice) (seen Notice Bool Run Unit (trace Unit) restored unit 2)
+  (traceHistory 2) := refl

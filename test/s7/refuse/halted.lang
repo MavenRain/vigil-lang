@@ -1,0 +1,2 @@
+def stillCaptured : Restart (traceModel Unit) captured 1 2 :=
+  restart (traceModel Unit) captured 1 2 unit (traceBridge Unit) (resumed Unit)

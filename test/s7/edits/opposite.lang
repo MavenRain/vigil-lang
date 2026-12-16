@@ -1,0 +1,1 @@
+def recoveryForecast : Bool -> Nat := fun r => 3

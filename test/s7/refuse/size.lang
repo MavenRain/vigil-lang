@@ -1,0 +1,1 @@
+def oneClass : Path Nat (bound warningWindow) 1 := refl

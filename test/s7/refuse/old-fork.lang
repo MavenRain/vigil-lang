@@ -1,0 +1,4 @@
+def badAnchor : Handoff Bool Unit (serviceLog (traceModel Unit) restored 1)
+  (serviceLog (traceModel Unit) restored 2) :=
+  pack (cut Bool 1 (fun i p => true))
+    (pair (fun c => pair unit (fun k p q => refl)) (fun c => pair unit (fun k p q => refl)))

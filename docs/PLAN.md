@@ -9,7 +9,7 @@ repairs. It must refuse a forecast that claims to finalize a block.
 
 **S1 sets the scope. S2 checks proofs and scalar entries. S3 checks edits.**
 **S4 checks finite observations. S5 checks logs and receipts.**
-**S6 checks forecasts and repairs.**
+**S6 checks forecasts and repairs. S7 checks service and recovery.**
 [Status](STATUS.md) and [validation](VALIDATION.md) describe them.
 Sections 2 and 12 record decisions. The remaining implementation
 plans are proposals unless marked USER. The S numbers track
@@ -167,6 +167,10 @@ base. Each quotient fixes its window before comparing states.
   on histories and their codes. S6 checks the [eliminator](KERNEL.md#evidence)
   and transports the [full report](../lib/s6/evidence.lang) along
   both paths. A code can answer membership. It cannot name the source.
+- S7 checks [bounded positions and recovery observations](SERVICE.md#fixed-observations).
+  The service records use functions and dependent pairs. Search keeps
+  the indexed evidence. The small first-window report alone cannot
+  identify the future run or prove a deadline miss.
 
 Pass the signature, observer, finite image and its evidence together
 as a first-class value. For each quotient require a bound and an
@@ -302,7 +306,7 @@ choosing separate functions (Q10).
 | S4 | Implemented for [cells, duals, finite observational quotients and twisted finite monoids](FINITE.md). |
 | S5 | Implemented for [observers, histories, logs, chains, the safety law and receipt transport](LEDGER.md) (P79-226). |
 | S6 | Implemented for [questions, outlooks, May and Must, four verdicts, blockers, repairs and information requests](FORECAST.md) (P353-547). Checks the slot 42 example (N) under its stated assumptions. |
-| S7 | Service, the optional value premise, recovery, timed diagnosis (P254-344, P563-632). The recovery model (T). |
+| S7 | Implemented for [conditional service, the optional loss premise, restart and timed diagnosis](SERVICE.md) (P238-344, P563-632). Checks the recovery model (T) on the ledger. |
 | S8 | Implement the n-validator protocol specified from the start, including SLH-DSA votes, certificates and checked recovery (Q4, Q7, Q9). |
 | S9 | Wasm module: node, validator, light client. |
 | S10 | Execution proofs with a hash-based STARK and FRI. |

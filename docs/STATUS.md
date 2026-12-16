@@ -1,8 +1,9 @@
 # Vigil status
 
-S6 checks [forecasts for slot 42](FORECAST.md) on the
-[S5 ledger](LEDGER.md). It uses the TinyCC proof checker,
-[finite observations](FINITE.md), bounded scalar execution and the
+S7 checks [service, recovery and timed diagnosis](SERVICE.md) on the
+[S5 ledger](LEDGER.md). It uses the [S6 forecasts](FORECAST.md),
+the TinyCC proof checker, [finite observations](FINITE.md),
+bounded scalar execution and the
 [SQLite codebase](STORE.md).
 It follows the [14 decisions](PLAN.md#12-questions-for-s1) and the
 [specification](../SPEC.md). The node, validator, light client and
@@ -47,13 +48,22 @@ execution verifier do not exist yet.
   The proofs cover every strict subplan and every successful repair.
   The [client](../test/s6/client.lang) checks a joint question,
   refinement at one deadline and partial search results.
+- The [service library](../lib/s7/) checks delivery to every client
+  under named premises at every slot through the deadline. It checks
+  a separate route through the public loss premise. A warning retains
+  its slot and reason. A missing sample leaves the audit incomplete.
+- The [recovery trace](SERVICE.md#the-four-runs) distinguishes a
+  partition at full value from capture at 20 out of 100. With checked
+  restoration at slot 2, the old receipt survives. The retained
+  request has a receipt by slot 3 while value stays low. At slot 1
+  the forecast for slot 3 still has a hit and a miss.
 - [Validation](VALIDATION.md) gives the results and limits. The frozen
   design links to three external Agda modules. Their relative links
   remain unresolved here by decision.
 
 ## What remains
 
-**S7 covers service, recovery and timed diagnosis.** The compiler checks one file
+**S8 covers the validator protocol.** The compiler checks one file
 at a time. The store also accepts edits against a checked database.
 Large or unresolved computations may be refused. Only Nat, Bool
 and Unit have a runtime ABI. A formal proof
@@ -65,8 +75,10 @@ require SLH-DSA. Recovery requires checked k-of-n hash authorization.
 The only public value parameters are p, q, V and V*.
 The slot 42 example fixes four validators and three votes. It assumes
 the locking rule and client delivery times. Coverage of real futures
-remains an external premise. The recovery trace has yet to run in
-Vigil. S8 must check the protocol and its changes of authority.
+remains an external premise. The recovery model assumes authorization
+and synchronized delivery. S8 must check the authority change, the
+quorum evidence and retirement of the old authority. There is no
+bound on obtaining restoration.
 
 Each new observation still needs its own proof. Execution proofs,
 Wasm for all three roles and EVM verification remain planned. Choose

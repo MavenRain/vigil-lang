@@ -1,0 +1,3 @@
+def Low : (W : Type 0) -> Prices W -> W -> Nat -> Type 0 :=
+  fun W a w t => lt (natMul (denominator W a) (value W a w t))
+    (natMul (numerator W a) (baseline W a w t))

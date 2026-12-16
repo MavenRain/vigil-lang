@@ -1,0 +1,1 @@
+def wrapped : Path Nat (priceBand 1 2 9223372036854775808 1) 1 := refl

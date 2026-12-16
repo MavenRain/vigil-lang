@@ -1,0 +1,35 @@
+-- T194-245. The tag is an observation of the actual diagnosis.
+def proof_clearOrdinary : (C : Type 0) -> (c : C) ->
+  Path (Final Bool acceptsX (serviceLog (traceModel C) ordinary 1 c))
+    (clear (traceService C) (traceMarket C) ordinary (checkNetwork C ordinary)
+      0 (ordinaryClear C) unit (pair unit unit) c) (ordinaryReceipt C c) :=
+  fun C c => refl
+def proof_warnings : (C : Type 0) -> (c : C) -> Path (List (Prod Nat Limit))
+  (warnings C c)
+  (cons (Prod Nat Limit) (pair 1 networkGap)
+    (cons (Prod Nat Limit) (pair 1 valueGap)
+      (cons (Prod Nat Limit) (pair 1 valueGap) (nil (Prod Nat Limit))))) :=
+  fun C c => refl
+def proof_indistinguishable : (C : Type 0) -> (c d : C) ->
+  Path (Prod (List Notice) (Prod Nat (Log Bool)))
+    (pair (seen Notice Bool Run C (trace C) captured c 1)
+      (pair (price captured 1) (serviceLog (traceModel C) captured 1 c)))
+    (pair (seen Notice Bool Run C (trace C) restored d 1)
+      (pair (price restored 1) (serviceLog (traceModel C) restored 1 d))) := fun C c d => refl
+def proof_deadlineLogs : (C : Type 0) -> (c : C) ->
+  Path (Prod (Log Bool) (Prod (Log Bool) (Log Bool)))
+    (pair (serviceLog (traceModel C) partition 1 c)
+      (pair (serviceLog (traceModel C) captured 1 c) (serviceLog (traceModel C) restored 1 c)))
+    (pair (traceLedger (nil Notice))
+      (pair (traceLedger (nil Notice)) (traceLedger (nil Notice)))) := fun C c => refl
+def proof_sameGap : (C : Type 0) -> (c : C) ->
+  Path (Warning (traceModel C) (traceMarket C) restored 0)
+    (explain C restored (pair unit unit) c notYet)
+    (pack (slotAt 0 1 1 unit unit)
+      (lowGap (Ready (traceModel C) restored) (Low Run (first (traceMarket C)) restored) 1 unit)) :=
+  fun C c => refl
+def proof_shifted : Path (Prod AuditSummary (Prod AuditSummary AuditSummary))
+  (pair (auditTrace partition 2) (pair (auditTrace captured 2) (auditTrace restored 2)))
+  (pair (alert 2 networkGap) (pair (alert 2 valueGap) (alert 2 valueGap))) := refl
+def proof_clean : Path (Prod AuditSummary AuditSummary)
+  (pair (auditTrace ordinary 0) (auditTrace ordinary 2)) (pair noAlert noAlert) := refl

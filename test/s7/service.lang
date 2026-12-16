@@ -1,0 +1,42 @@
+-- Each constructor must check all the fields. Rebuild each package.
+def proof_workload : (m : Workload) -> Path Workload
+  (workload (Events m) (Block m) (World m) (Clients m) (Request m) (chainOf m)
+    (delay m) (paid m) (admitted m) (eligible m) (Excess m) (Ready m)) m :=
+  fun m => refl
+def proof_service : (m : Workload) -> (proof : Serve m) ->
+  Path Service (pack (model (service m proof)) (serve (service m proof)))
+    (pack m proof) := fun m proof => refl
+def proof_premises : (m : Workload) -> (w : World m) -> (x : Request m) -> (t : Nat) ->
+  Path (Prod (Type 0) (Type 0))
+    (pair (pending m w x t) (Good m w t))
+    (pair (Prod (admitted m w x t) (eligible m w x t))
+      (Prod (Ready m w t) (Not (Excess m w t)))) := fun m w x t => refl
+def proof_delivers : (m : Workload) -> (w : World m) -> (t : Nat) ->
+  Path (Type 0) (Delivers m w t)
+    ((x : Request m) -> pending m w x t -> (c : Clients m) ->
+      Final (Block m) (paid m x)
+        (atLog (Events m) (Block m) (World m) (Clients m) (chainOf m) w c
+          (first (horizon t (delay m))))) := fun m w t => refl
+
+def proof_prices : (W : Type 0) -> (a : Prices W) -> Path (Prices W)
+  (prices W (numerator W a) (denominator W a) (proper W a)
+    (value W a) (baseline W a) (positiveBase W a)) a := fun W a => refl
+def proof_economy : (W : Type 0) -> (bad : W -> Nat -> Type 0) ->
+  (e : Economy W bad) -> Path (Economy W bad)
+    (economy W bad (first e) (loss W bad e)) e := fun W bad e => refl
+def proof_threshold : (W : Type 0) -> (a : Prices W) -> (w : W) -> (t : Nat) ->
+  Path (Prod (Type 0) (Type 0)) (pair (Low W a w t) (High W a w t))
+    (pair (le (natMul (denominator W a) (value W a w t))
+              (natMul (numerator W a) (baseline W a w t))) (Not (Low W a w t))) :=
+  fun W a w t => refl
+def proof_exclusion : (W : Type 0) -> (bad : W -> Nat -> Type 0) ->
+  (e : Economy W bad) -> (w : W) -> (s : Nat) -> (h : High W (first e) w s) ->
+  Path (Not (bad w s)) (exclude W bad e w s h)
+    (fun b => h (loss W bad e w s b)) := fun W bad e w s h => refl
+def proof_economic : (S : Service) -> (e : Market (model S)) -> (w : World (model S)) ->
+  (t : Nat) -> (r : During t (delay (model S)) (Ready (model S) w)) ->
+  (h : During t (delay (model S)) (High (World (model S)) (first e) w)) ->
+  Path (Delivers (model S) w t) (economic S e w t r h)
+    (serve S w t (fun s lo hi => pair (r s lo hi)
+      (exclude (World (model S)) (Excess (model S)) e w s (h s lo hi)))) :=
+  fun S e w t r h => refl

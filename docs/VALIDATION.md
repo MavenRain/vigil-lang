@@ -1,5 +1,71 @@
 # Validation
 
+## S7 on AArch64 Darwin
+
+Use [PIN](../PIN), both absolute paths and the S3 SQLite files.
+Keep the earlier gates below. The [service guide](SERVICE.md)
+describes the premises and the four runs.
+
+```text
+make check-s7 ERRANDC=/path/to/errand-langc INTERP=/path/to/wasm-interp
+make check-s7-sanitize ERRANDC=/path/to/errand-langc INTERP=/path/to/wasm-interp
+```
+
+`make check` includes `check-s7-laws`. It checks the [library](../lib/s7/),
+[suite](../test/s7/) and separate [client](../test/s7/client.lang).
+It computes the bounds, builds and validates all three Wasm modules
+and compares the suite and client modules byte for byte. Unlisted
+sources fail this gate. The [driver](../tools/s7.lang) adds exact
+checks of the [library ABI](../test/s7/library.abi) and the
+[additional exports](../test/s7/extra.abi) of both larger modules.
+
+| Program in the store | Definitions | Proofs | Tests | Contracts | Entries |
+|---|---:|---:|---:|---:|---:|
+| S7 library including S4 through S6 | 808 | 117 | 0 | 0 | 16 |
+| With the S7 suite | 945 | 198 | 5 | 7 | 22 |
+| With the client after replay | 950 | 201 | 5 | 7 | 22 |
+
+| Guest checks | Required result |
+|---|---|
+| [Slots](../test/s7/slots.lang) and [audit](../test/s7/audit.lang) | Include both endpoints, a singleton and interior hits. Retain the bounds and the indexed Gap. Check both decisions, diagnosis and bounded `partialClear`/`partialDiagnose` over an abstract type outside the window. |
+| [Service](../test/s7/service.lang) and [restart](../test/s7/restart.lang) | Check the record fields, the whole window, exact products, retention, readmission and receipt transport. |
+| [Trace](../test/s7/trace.lang) and [runs](../test/s7/runs.lang) | Check the ordered histories, the four cases at every slot and agreement for any two clients. |
+| [Warnings](../test/s7/warnings.lang), [interruption model](../test/s7/interrupt.lang) and [counterexample](../test/s7/counter.lang) | Distinguish full-value partition from low-value capture. Verify a payment despite an interior warning. Refuse a decision if a later sample is missing. |
+| [Recovery](../test/s7/recovery.lang) | Preserve index 0 through the handoff. Obtain index 1 by slot 3 with no rebound. Check both full forecasts against that deadline. |
+| [Observations](../test/s7/windows.lang) and [execution](../test/s7/runtime.lang) | Check the eight bounds, loss of run identity in both warning and report windows, three-way quote proofs, pinned warning words, payment and stage contracts, forecast words and both directions of the receipt test. |
+
+The driver checks 55 [refusals](../test/s7/refuse/expect.txt) by
+diagnostic and definition in `check`, `build` and stored `put`.
+The build output sentinel stays intact. The 19
+[failed edits](../test/s7/edits/expect.txt) cover invalidated
+dependents, a false test and a product outside the width bound.
+The manifest counts and sorted names must match. Each group leaves
+the pinned transaction unchanged.
+
+| Equivalent edit | Checked | Reused | Replayed | Tests | Contracts | Proofs |
+|---|---:|---:|---:|---:|---:|---:|
+| [Deadline](../test/s7/edits/same-clock.lang) | 125 | 9 | 400 | 3 | 2 | 44 |
+| [Payment](../test/s7/edits/same-payment.lang) | 106 | 10 | 630 | 3 | 2 | 36 |
+| [Product](../test/s7/edits/same-product.lang) | 99 | 11 | 619 | 3 | 3 | 36 |
+
+The driver checks types, callers, signatures and roles. The original
+snapshot still audits after these edits. Verification against the
+live database returns `STALE`. After the failed edits the client
+adds five definitions, including three proofs. Its submission also
+makes the preceding snapshot stale. A fresh reader audits a copy of
+each new snapshot and checks it against the selected transaction.
+
+Host evaluation and Wasm agree on all four runs at slots 0, 1,
+2, 3 and the largest input word. The gate checks the two forecasts,
+receipt indices, payment tests, stage test, every extra export and
+representative smoke cases (including invalid Booleans and oversized
+naturals) on the six inherited S6 exports in the S7 suite module.
+Price cases include a zero baseline, invalid ratios, equality and
+products one apart near the two-word limit. Check word order and
+validity tags. A trap, missing output or timeout fails the run.
+The sanitizer gate uses Clang and system SQLite. It compares all
+three emitted modules with the TinyCC results and repeats the driver.
+
 ## S6 on AArch64 Darwin
 
 Use the tools in [PIN](../PIN) and the S3 SQLite files. Run the

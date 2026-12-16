@@ -1,0 +1,30 @@
+-- T194-245. Preserve the evidence in Warning. Only the summary
+-- projects a slot and the reason why the guarantee does not apply.
+def warningSummary : (m : Workload) -> (e : Market m) -> (w : World m) ->
+  (t : Nat) -> Warning m e w t -> Prod Nat Limit :=
+  fun m e w t z => pair (moment t (delay m) (first z))
+    (boolIf (first (second z)) valueGap networkGap)
+def AuditSummary : Type 0 := Either Unit (Prod Nat Limit)
+def noAlert : AuditSummary := left Unit (Prod Nat Limit) unit
+def alert : Nat -> Limit -> AuditSummary :=
+  fun s l => right Unit (Prod Nat Limit) (pair s l)
+def auditTrace : Run -> Nat -> AuditSummary :=
+  fun w t => decideCase (Warning (traceModel Unit) (traceMarket Unit) w t) AuditSummary
+    (fun clean => noAlert)
+    (fun hit => right Unit (Prod Nat Limit)
+      (warningSummary (traceModel Unit) (traceMarket Unit) w t hit))
+    (scan (traceModel Unit) (traceMarket Unit) w (checkNetwork Unit w) t)
+def ordinaryClear : (C : Type 0) -> Not (Warning (traceModel C) (traceMarket C) ordinary 0) :=
+  fun C => second (scan (traceModel C) (traceMarket C) ordinary (checkNetwork C ordinary) 0)
+def explain : (C : Type 0) -> (w : Run) -> pending (traceModel C) w unit 0 ->
+  (c : C) -> Not (Due (traceModel C) w unit 0 c) ->
+  Warning (traceModel C) (traceMarket C) w 0 :=
+  fun C w => diagnose (traceService C) (traceMarket C) w (checkNetwork C w) 0 unit
+def warnings : (C : Type 0) -> C -> List (Prod Nat Limit) :=
+  fun C c =>
+    cons (Prod Nat Limit) (warningSummary (traceModel C) (traceMarket C) partition 0
+      (explain C partition (pair unit unit) c notYet))
+    (cons (Prod Nat Limit) (warningSummary (traceModel C) (traceMarket C) captured 0
+      (explain C captured (pair unit unit) c notYet))
+    (cons (Prod Nat Limit) (warningSummary (traceModel C) (traceMarket C) restored 0
+      (explain C restored (pair unit unit) c notYet)) (nil (Prod Nat Limit))))

@@ -1,0 +1,35 @@
+-- P316-339. The restoration slot is the synchronized cut.
+-- There is no promise of when a restart can be obtained.
+def Bridge : (m : Workload) -> World m -> Nat -> Nat -> Type 0 :=
+  fun m w f r => Handoff (Block m) (Clients m) (serviceLog m w f) (serviceLog m w r)
+def FromSlot : (m : Workload) -> World m -> Nat -> Type 0 :=
+  fun m w r => (s : Nat) -> le r s -> Good m w s
+def Restart : (m : Workload) -> World m -> Nat -> Nat -> Type 0 :=
+  fun m w f r => Prod (le f r) (Prod (Bridge m w f r) (FromSlot m w r))
+def restart : (m : Workload) -> (w : World m) -> (f r : Nat) ->
+  le f r -> Bridge m w f r -> FromSlot m w r -> Restart m w f r :=
+  fun m w f r p a g => pair p (pair a g)
+def ordered : (m : Workload) -> (w : World m) -> (f r : Nat) ->
+  Restart m w f r -> le f r := fun m w f r a => first a
+def bridgeAt : (m : Workload) -> (w : World m) -> (f r : Nat) ->
+  Restart m w f r -> Bridge m w f r := fun m w f r a => first (second a)
+def continuing : (m : Workload) -> (w : World m) -> (f r : Nat) ->
+  Restart m w f r -> FromSlot m w r := fun m w f r a => second (second a)
+def live : (S : Service) -> (w : World (model S)) -> (f r : Nat) ->
+  Restart (model S) w f r -> (t : Nat) -> le r t -> Delivers (model S) w t :=
+  fun S w f r a t later => serve S w t (fun s lo hi =>
+    continuing (model S) w f r a s (transLe r t s later lo))
+
+-- Transport from any earlier log, across the common checkpoint,
+-- and on to any later synchronized client. Do not search again.
+def preserve : (m : Workload) -> (w : World m) -> (f r : Nat) ->
+  Restart m w f r -> (test : Block m -> Bool) -> (c d : Clients m) ->
+  (s t : Nat) -> le s f -> le r t ->
+  Final (Block m) test (serviceLog m w s c) -> Final (Block m) test (serviceLog m w t d) :=
+  fun m w f r a test c d s t lo hi old =>
+    carry (Block m) test (serviceLog m w r d) (serviceLog m w t d)
+      (stable (Events m) (Block m) (World m) (Clients m) (chainOf m) w d r t hi)
+      (preserved (Block m) (Clients m) (serviceLog m w f) (serviceLog m w r)
+        (bridgeAt m w f r a) test c d
+        (carry (Block m) test (serviceLog m w s c) (serviceLog m w f c)
+          (stable (Events m) (Block m) (World m) (Clients m) (chainOf m) w c s f lo) old))

@@ -1,0 +1,1 @@
+def openSearch : Nat -> Nat := fun n => first (horizon 1 n)

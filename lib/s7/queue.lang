@@ -1,0 +1,26 @@
+-- P320-344. Make the two possible sources of renewed admission
+-- explicit. Both need continued eligibility through synchronization.
+def EligibleUntil : (m : Workload) -> World m -> Request m -> Nat -> Nat -> Type 0 :=
+  fun m w x f r => (s : Nat) -> le f s -> le s r -> eligible m w x s
+def Retained : (m : Workload) -> World m -> Request m -> Nat -> Nat -> Type 0 :=
+  fun m w x f r => admitted m w x f -> (s : Nat) -> le f s -> le s r -> admitted m w x s
+def Requeue : (m : Workload) -> World m -> Request m -> Nat -> Nat -> Type 0 :=
+  fun m w x f r => Prod (EligibleUntil m w x f r)
+    (Either (Retained m w x f r) (admitted m w x r))
+def retainRequest : (m : Workload) -> (w : World m) -> (x : Request m) -> (f r : Nat) ->
+  EligibleUntil m w x f r -> Retained m w x f r -> Requeue m w x f r :=
+  fun m w x f r valid keep => pair valid (left (Retained m w x f r) (admitted m w x r) keep)
+def readmit : (m : Workload) -> (w : World m) -> (x : Request m) -> (f r : Nat) ->
+  EligibleUntil m w x f r -> admitted m w x r -> Requeue m w x f r :=
+  fun m w x f r valid a => pair valid (right (Retained m w x f r) (admitted m w x r) a)
+def requeue : (m : Workload) -> (w : World m) -> (x : Request m) -> (f r : Nat) ->
+  le f r -> pending m w x f -> Requeue m w x f r -> pending m w x r :=
+  fun m w x f r p before q => pair
+    (eitherFold (Retained m w x f r) (admitted m w x r) (admitted m w x r)
+      (fun keep => keep (first before) r p (leSelf r)) (fun a => a) (second q))
+    (first q r p (leSelf r))
+def backlog : (S : Service) -> (w : World (model S)) -> (f r : Nat) ->
+  Restart (model S) w f r -> (x : Request (model S)) -> pending (model S) w x f ->
+  Requeue (model S) w x f r -> (c : Clients (model S)) -> Due (model S) w x r c :=
+  fun S w f r a x before q => live S w f r a r (leSelf r) x
+    (requeue (model S) w x f r (ordered (model S) w f r a) before q)

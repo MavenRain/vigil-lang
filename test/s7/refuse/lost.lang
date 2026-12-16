@@ -1,0 +1,3 @@
+def lostFromQueue : (m : Workload) -> (w : World m) -> (x : Request m) ->
+  EligibleUntil m w x 1 3 -> Requeue m w x 1 3 :=
+  fun m w x p => retainRequest m w x 1 3 p (fun old s lo hi => old)

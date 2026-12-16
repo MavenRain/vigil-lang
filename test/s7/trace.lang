@@ -1,0 +1,37 @@
+-- T1-106. The two bits of Run select rows in the given order.
+def Stages : Type 0 := Prod Nat (Prod Nat (Prod Nat Nat))
+def stages : Run -> Stages :=
+  fun w => pair (stage w 0) (pair (stage w 1) (pair (stage w 2) (stage w 3)))
+def proof_stages : Path (Prod Stages (Prod Stages (Prod Stages Stages)))
+  (pair (stages ordinary) (pair (stages partition) (pair (stages captured) (stages restored))))
+  (pair (pair 0 (pair 2 (pair 2 2))) (pair (pair 0 (pair 0 (pair 0 0)))
+    (pair (pair 0 (pair 0 (pair 0 0))) (pair 0 (pair 0 (pair 1 2)))))) := refl
+def proof_tail : (n : Nat) -> Path Stages
+  (pair (stage ordinary (suc n)) (pair (stage partition n)
+    (pair (stage captured n) (stage restored (suc (suc (suc n)))))))
+  (pair 2 (pair 0 (pair 0 2))) := fun n => refl
+def proof_notices : (n : Nat) ->
+  Path (Prod (List Notice) (Prod (List Notice) (List Notice)))
+    (pair (traceHistory 0) (pair (traceHistory 1) (traceHistory (suc (suc n)))))
+    (pair (nil Notice) (pair (cons Notice authorized (nil Notice))
+      (cons Notice authorized (cons Notice finalX (nil Notice))))) := fun n => refl
+def proof_depth : (a b c : Notice) -> (h : List Notice) ->
+  Path (Prod Nat (Prod Nat (Prod Nat Nat)))
+    (pair (traceDepth (nil Notice)) (pair (traceDepth (cons Notice a (nil Notice)))
+      (pair (traceDepth (cons Notice a (cons Notice b (nil Notice))))
+        (traceDepth (cons Notice a (cons Notice b (cons Notice c h)))))))
+    (pair 1 (pair 1 (pair (boolIf (boolAnd (neg (first a)) (first b)) 2 1) 1))) :=
+  fun a b c h => refl
+def proof_ledgerTrace : (C : Type 0) -> (c : C) -> (w : Run) -> (t : Nat) ->
+  Path (Log Bool) (serviceLog (traceModel C) w t c)
+    (cut Bool (traceDepth (traceHistory (stage w t))) (fun k p => natLt 0 k)) :=
+  fun C c w t => refl
+def proof_traceOrder : (C : Type 0) -> (w : Run) -> (c : C) -> (s t : Nat) ->
+  (p : le s t) -> Path (List Notice)
+    (append Notice (traceHistory (stage w s))
+      (first (chronological Notice Bool Run C (trace C) w c s t p)))
+    (traceHistory (stage w t)) :=
+  fun C w c s t p => second (chronological Notice Bool Run C (trace C) w c s t p)
+def proof_clients : (C : Type 0) -> (w : Run) -> (c d : C) -> (t : Nat) ->
+  Path (Log Bool) (serviceLog (traceModel C) w t c) (serviceLog (traceModel C) w t d) :=
+  fun C w c d t => refl

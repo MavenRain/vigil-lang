@@ -1,0 +1,1 @@
+def skippedEnd : Path Bool (first (seek 3 2 5)) false := refl

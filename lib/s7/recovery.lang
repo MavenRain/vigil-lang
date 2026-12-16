@@ -1,0 +1,33 @@
+-- T247-280. Authentication is assumed here. The handoff checks
+-- every synchronized view against the original confirmed block.
+def traceBridge : (C : Type 0) -> Bridge (traceModel C) restored 1 2 :=
+  fun C => handoff Bool C (serviceLog (traceModel C) restored 1)
+    (serviceLog (traceModel C) restored 2) (traceLedger (nil Notice))
+    (fun c => pair unit (fun k i j => refl)) (fun c => pair unit (fun k i j => refl))
+def resumed : (C : Type 0) -> FromSlot (traceModel C) restored 2 :=
+  fun C => fromTwo (Good (traceModel C) restored) (fun n => pair unit (fun e => e))
+def traceRestart : (C : Type 0) -> Restart (traceModel C) restored 1 2 :=
+  fun C => restart (traceModel C) restored 1 2 unit (traceBridge C) (resumed C)
+def waitingUntilTwo : (s : Nat) -> le s 2 -> Holds (waiting (stage restored s)) :=
+  natCases (fun s => le s 2 -> Holds (waiting (stage restored s))) (fun p => unit)
+    (natCases (fun n => le n 1 -> Holds (waiting (stage restored (suc n)))) (fun p => unit)
+      (natCases (fun n => le n 0 -> Holds (waiting (stage restored (suc (suc n)))))
+        (fun p => unit) (fun n p => p)))
+def traceQueue : (C : Type 0) -> Requeue (traceModel C) restored unit 1 2 :=
+  fun C => retainRequest (traceModel C) restored unit 1 2 (fun s lo hi => unit)
+    (fun before s lo hi => waitingUntilTwo s hi)
+def oldPayment : Bool -> Bool := neg
+def oldSurvives : (C : Type 0) -> (c d : C) ->
+  Final Bool oldPayment (serviceLog (traceModel C) restored 2 d) :=
+  fun C c d => preserved Bool C (serviceLog (traceModel C) restored 1)
+    (serviceLog (traceModel C) restored 2)
+    (bridgeAt (traceModel C) restored 1 2 (traceRestart C)) oldPayment c d
+    (pack 0 (pack unit unit))
+def newReceipt : (C : Type 0) -> (c : C) ->
+  Final Bool acceptsX (serviceLog (traceModel C) restored 3 c) :=
+  fun C => backlog (traceService C) restored 1 2 (traceRestart C)
+    unit (pair unit unit) (traceQueue C)
+def lowAndLive : (C : Type 0) -> (c : C) ->
+  Prod (Low Run (first (traceMarket C)) restored 3)
+    (Final Bool acceptsX (serviceLog (traceModel C) restored 3 c)) :=
+  fun C c => pair unit (newReceipt C c)

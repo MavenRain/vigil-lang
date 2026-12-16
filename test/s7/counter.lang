@@ -1,0 +1,29 @@
+-- A missing premise is compatible with actual payment. This model
+-- keeps the ordinary history and has one problem at the interior slot.
+def exampleObligation : Serve briefFault := despiteInterruption
+def examplePremises : (l : Limit) -> pending briefFault l unit 0 :=
+  fun l => pair unit unit
+def exampleFaults :
+  Prod (Prod (Not (Ready briefFault networkGap 1)) (High Limit samplePrices networkGap 1))
+    (Prod (Ready briefFault valueGap 1) (Excess briefFault valueGap 1)) :=
+  pair (pair (fun e => e) (fun e => e)) (pair unit unit)
+def proof_paidWithWarning : (c : Client) -> (l : Limit) ->
+  Path (PaidWarning l c) (warningAndReceipt l c)
+    (pair (pair 1 l) (pack 1 (pack unit unit))) :=
+  fun c => limitCase (fun l => Path (PaidWarning l c) (warningAndReceipt l c)
+    (pair (pair 1 l) (pack 1 (pack unit unit)))) refl refl
+def proof_missingAfterHit : (l : Limit) ->
+  Path (Partial (Dec (Warning briefFault sampleMarket l 0)))
+    (partialScan briefFault sampleMarket l 0 (lateHole l))
+    (missing (Dec (Warning briefFault sampleMarket l 0))) := fun l => refl
+def proof_clearEnds : (l : Limit) ->
+  Path (Prod (Dec (Ready briefFault l 0)) (Dec (Ready briefFault l 2)))
+    (pair (sampleReady l 0) (sampleReady l 2))
+    (pair (yes (Ready briefFault l 0) (endsReady l 0 (left (le 1 0 -> Empty) (le 2 0)
+      (fun e => e)))) (yes (Ready briefFault l 2) (endsReady l 2
+        (right (le 1 2 -> Empty) (le 2 2) unit)))) :=
+  limitCase (fun l => Path (Prod (Dec (Ready briefFault l 0)) (Dec (Ready briefFault l 2)))
+    (pair (sampleReady l 0) (sampleReady l 2))
+    (pair (yes (Ready briefFault l 0) (endsReady l 0 (left (le 1 0 -> Empty) (le 2 0)
+      (fun e => e)))) (yes (Ready briefFault l 2) (endsReady l 2
+        (right (le 1 2 -> Empty) (le 2 2) unit))))) refl refl

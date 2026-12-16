@@ -1,0 +1,2 @@
+def changeWindow : Slot 2 1 :=
+  represent (slotWindow 2 1) (classOf (slotWindow 1 2) (slotAt 1 2 1 unit unit))

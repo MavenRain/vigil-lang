@@ -1,0 +1,24 @@
+-- T282-300. Both questions ask about the same absolute deadline.
+-- At one the two futures fit. At two restrict to authenticated
+-- recovery with the checked handoff, queue and continuing service.
+def forkOfPossibilities : Bool -> Run := fun b => boolIf b restored captured
+def beforeOutlook : (C : Type 0) -> (c : C) ->
+  Outlook Notice Bool Run C (trace C) Unit Bool c 1 (nil Notice) :=
+  fun C c => pair unit (pack (fun plan b => forkOfPossibilities b)
+    (pair (fun plan b => boolElim (fun z => Path (List Notice)
+      (traceHistory (stage (forkOfPossibilities z) 1)) (nil Notice)) refl refl b)
+      (fun a b u d s p => refl)))
+def afterOutlook : (C : Type 0) -> (c : C) ->
+  Outlook Notice Bool Run C (trace C) Unit Unit c 2 (traceHistory 1) :=
+  fun C c => pair unit (pack (fun plan u => restored)
+    (pair (fun plan u => refl) (fun a b u d s p => refl)))
+def byThree : (C : Type 0) -> C -> Bool -> Type 0 :=
+  fun C c b => Final Bool acceptsX (serviceLog (traceModel C) (forkOfPossibilities b) 3 c)
+def decideThree : (C : Type 0) -> (c : C) -> Decisions Bool (byThree C c) :=
+  fun C c b => boolElim (fun z => Dec (byThree C c z))
+    (no (byThree C c false) notYet) (yes (byThree C c true) (newReceipt C c)) b
+def beforeAnnouncement : (C : Type 0) -> (c : C) -> Verdict Bool (byThree C c) :=
+  fun C c => classify Bool searchBool (byThree C c) (decideThree C c)
+def afterAnnouncement : (C : Type 0) -> (c : C) -> Verdict Unit (fun u => byThree C c true) :=
+  fun C c => classify Unit searchUnit (fun u => byThree C c true)
+    (fun u => decideThree C c true)

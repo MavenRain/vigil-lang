@@ -1,0 +1,36 @@
+-- T144-159. Inspect the window, even when the first quote is high.
+-- Slots after finalization carry no new pending request.
+def TraceServe : Type 0 -> Run -> Nat -> Type 0 :=
+  fun C w t => During t 1 (Good (traceModel C) w) -> Delivers (traceModel C) w t
+def ordinaryService : (C : Type 0) -> (t : Nat) -> TraceServe C ordinary t :=
+  fun C => natCases (TraceServe C ordinary)
+    (fun good x accepted c => pack 1 (pack unit unit))
+    (fun n good x accepted c =>
+      absurd (Due (traceModel C) ordinary x (suc n) c) (first accepted))
+def partitionService : (C : Type 0) -> (t : Nat) -> TraceServe C partition t :=
+  fun C => natCases (TraceServe C partition)
+    (fun good => absurd (Delivers (traceModel C) partition 0) (first (good 1 unit unit)))
+    (fun n good => absurd (Delivers (traceModel C) partition (suc n))
+      (first (good (suc n) (leSelf (suc n)) (oneLater (suc n)))))
+def capturedService : (C : Type 0) -> (t : Nat) -> TraceServe C captured t :=
+  fun C => natCases (TraceServe C captured)
+    (fun good => absurd (Delivers (traceModel C) captured 0) (second (good 1 unit unit) unit))
+    (fun n good => absurd (Delivers (traceModel C) captured (suc n))
+      (second (good (suc n) (leSelf (suc n)) (oneLater (suc n))) unit))
+def restoredService : (C : Type 0) -> (t : Nat) -> TraceServe C restored t :=
+  fun C => natCases (TraceServe C restored)
+    (fun good => absurd (Delivers (traceModel C) restored 0) (second (good 1 unit unit) unit))
+    (natCases (fun n => TraceServe C restored (suc n))
+      (fun good => absurd (Delivers (traceModel C) restored 1) (second (good 1 unit unit) unit))
+      (natCases (fun n => TraceServe C restored (suc (suc n)))
+        (fun good x accepted c => pack 1 (pack unit unit))
+        (fun n good x accepted c =>
+          absurd (Due (traceModel C) restored x (suc (suc (suc n))) c) (first accepted))))
+def traceService : Type 0 -> Service :=
+  fun C => service (traceModel C) (runCase (fun w => (t : Nat) -> TraceServe C w t)
+    (ordinaryService C) (partitionService C) (capturedService C) (restoredService C))
+
+-- T203-205. At the old log, index zero fails the test. Later indices have no bound.
+def notYet : Not (Final Bool acceptsX (traceLedger (nil Notice))) :=
+  fun r => natCases (fun k => (p : lt k 1) -> Holds (natLt 0 k) -> Empty)
+    (fun p e => e) (fun n p e => p) (first r) (first (second r)) (second (second r))

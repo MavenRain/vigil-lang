@@ -1,0 +1,1 @@
+def test_before : Bool := natEq (recoveryForecast true) 3

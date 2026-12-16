@@ -1,0 +1,2 @@
+def horizon : (t : Nat) -> Nat -> Sigma (u : Nat) (le t u) :=
+  fun t d => pack t (leSelf t)

@@ -1,0 +1,3 @@
+def noContinuation : (m : Workload) -> (w : World m) -> (x : Request m) ->
+  (p : pending m w x 1) -> admitted m w x 3 -> Requeue m w x 1 3 :=
+  fun m w x p a => readmit m w x 1 3 (fun s lo hi => second p) a

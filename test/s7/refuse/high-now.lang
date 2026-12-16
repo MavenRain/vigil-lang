@@ -1,0 +1,2 @@
+def onlyNow : During 0 1 (High Run (first (traceMarket Unit)) captured) :=
+  fun s lo hi => fun low => low

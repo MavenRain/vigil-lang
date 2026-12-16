@@ -1,0 +1,3 @@
+def priceBand : Nat -> Nat -> Nat -> Nat -> Nat :=
+  fun p q v b => boolIf (boolAnd (natLt p q) (natLt 0 b))
+    (boolIf (natLt (natMul q v) (natMul p b)) 1 2) 0

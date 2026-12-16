@@ -1,0 +1,1 @@
+def firstWarning : Bool -> Bool -> Nat := fun a b => 0

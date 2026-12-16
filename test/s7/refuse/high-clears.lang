@@ -1,0 +1,2 @@
+def highClears : Not (Warning (traceModel Unit) (traceMarket Unit) partition 0) :=
+  ordinaryClear Unit

@@ -1,0 +1,29 @@
+-- Submit this file after the edits. A schedule must decide readiness
+-- at every bounded slot before the audit can certify either outcome.
+def visit : (w : Run) -> (n : Nat) -> Samples (traceModel Unit) w 0 :=
+  fun w n i => boolIf (natEq (first (first i)) n)
+    (missing (Dec (Ready (traceModel Unit) w (first (first i)))))
+    (arrived (Dec (Ready (traceModel Unit) w (first (first i))))
+      (checkNetwork Unit w (first (first i))))
+def incompleteCheck : (w : Run) -> (n : Nat) ->
+  Partial (Dec (Warning (traceModel Unit) (traceMarket Unit) w 0)) :=
+  fun w n => partialScan (traceModel Unit) (traceMarket Unit) w 0 (visit w n)
+def proof_incomplete : (w : Run) ->
+  Path (Prod (Partial (Dec (Warning (traceModel Unit) (traceMarket Unit) w 0)))
+             (Partial (Dec (Warning (traceModel Unit) (traceMarket Unit) w 0))))
+    (pair (incompleteCheck w 0) (incompleteCheck w 1))
+    (pair (missing (Dec (Warning (traceModel Unit) (traceMarket Unit) w 0)))
+      (missing (Dec (Warning (traceModel Unit) (traceMarket Unit) w 0)))) :=
+  fun w => refl
+def proof_completeSamples : (w : Run) ->
+  Path (Partial (Dec (Warning (traceModel Unit) (traceMarket Unit) w 0)))
+    (incompleteCheck w 2)
+    (arrived (Dec (Warning (traceModel Unit) (traceMarket Unit) w 0))
+      (scan (traceModel Unit) (traceMarket Unit) w (checkNetwork Unit w) 0)) :=
+  fun w => refl
+def proof_noErasure : (C : Type 0) -> (old new : C) ->
+  Path (Prod (Final Bool oldPayment (serviceLog (traceModel C) restored 3 new))
+    (Final Bool acceptsX (serviceLog (traceModel C) restored 3 new)))
+    (pair (preserve (traceModel C) restored 1 2 (traceRestart C) oldPayment old new
+      0 3 unit unit (pack 0 (pack unit unit))) (newReceipt C new))
+    (pair (pack 0 (pack unit unit)) (pack 1 (pack unit unit))) := fun C old new => refl

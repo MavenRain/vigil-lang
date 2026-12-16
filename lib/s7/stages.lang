@@ -1,0 +1,39 @@
+-- T33-58. Slot 2 changes the authority only on the restored run.
+def natCases : (P : Nat -> Type 0) -> P 0 -> ((n : Nat) -> P (suc n)) ->
+  (t : Nat) -> P t := fun P z f t => natRec P z (fun n ih => f n) t
+def fromSuc : (k : Nat) -> (P : Nat -> Type 0) ->
+  ((n : Nat) -> le k n -> P (suc n)) -> (t : Nat) -> le (suc k) t -> P t :=
+  fun k P f => natCases (fun t => le (suc k) t -> P t)
+    (fun bad => absurd (P 0) bad) f
+def fromTwo : (P : Nat -> Type 0) -> ((n : Nat) -> P (suc (suc n))) ->
+  (t : Nat) -> le 2 t -> P t :=
+  fun P f => fromSuc 1 P (fromSuc 0 (fun j => P (suc j)) (fun j p => f j))
+def fromThree : (P : Nat -> Type 0) -> ((n : Nat) -> P (suc (suc (suc n)))) ->
+  (t : Nat) -> le 3 t -> P t :=
+  fun P f => fromSuc 2 P (fromTwo (fun j => P (suc j)) f)
+def stage : Run -> Nat -> Nat :=
+  runCase (fun w => Nat -> Nat)
+    (natCases (fun t => Nat) 0 (fun n => 2))
+    (fun t => 0) (fun t => 0)
+    (natCases (fun t => Nat) 0 (natCases (fun t => Nat) 0
+      (natCases (fun t => Nat) 1 (fun n => 2))))
+def StageOrder : Run -> Type 0 :=
+  fun w => (s t : Nat) -> le s t -> le (stage w s) (stage w t)
+def ordinaryOrder : StageOrder ordinary :=
+  natCases (fun s => (t : Nat) -> le s t -> le (stage ordinary s) (stage ordinary t))
+    (fun t p => unit)
+    (fun n => fromSuc n (fun t => le 2 (stage ordinary t)) (fun j p => unit))
+def restoredOrder : StageOrder restored :=
+  natCases (fun s => (t : Nat) -> le s t -> le (stage restored s) (stage restored t))
+    (fun t p => unit)
+    (natCases (fun s => (t : Nat) -> le (suc s) t ->
+        le (stage restored (suc s)) (stage restored t))
+      (fun t p => unit)
+      (natCases (fun s => (t : Nat) -> le (suc (suc s)) t ->
+          le (stage restored (suc (suc s))) (stage restored t))
+        (fromTwo (fun t => le 1 (stage restored t))
+          (natCases (fun j => le 1 (stage restored (suc (suc j)))) unit (fun j => unit)))
+        (fun n t p => fromThree (fun u => le 2 (stage restored u)) (fun j => unit)
+          t (transLe 3 (suc (suc (suc n))) t unit p))))
+def monotone : (w : Run) -> StageOrder w :=
+  runCase StageOrder ordinaryOrder (fun s t p => unit) (fun s t p => unit) restoredOrder

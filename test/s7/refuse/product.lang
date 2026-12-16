@@ -1,0 +1,2 @@
+def unsafeProduct : Nat -> Nat := fun n =>
+  publicProduct n (natMul (natMul n n) (natMul n n))

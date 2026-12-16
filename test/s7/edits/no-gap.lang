@@ -1,0 +1,1 @@
+def network : Run -> Nat -> Bool := fun w t => true

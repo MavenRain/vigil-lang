@@ -1,0 +1,2 @@
+def bareNotice : Final Bool acceptsX (traceLedger (cons Notice authorized (nil Notice))) :=
+  pack 1 (pack unit unit)

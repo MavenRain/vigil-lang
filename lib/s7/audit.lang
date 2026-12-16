@@ -1,0 +1,62 @@
+-- P600-621. Both alternatives of the S6 Gap live at the same slot.
+def checkGap : (R L : Nat -> Type 0) -> (s : Nat) ->
+  Dec (R s) -> Dec (L s) -> Dec (Gap R L s) :=
+  fun R L s ready low => decideCase (R s) (Dec (Gap R L s))
+    (fun bad => yes (Gap R L s) (unready R L s bad))
+    (fun ok => decideCase (L s) (Dec (Gap R L s))
+      (fun high => no (Gap R L s)
+        (eitherFold (Not (R s)) (L s) Empty (fun f => f ok) high))
+      (fun l => yes (Gap R L s) (lowGap R L s l)) low) ready
+def CheckReady : (m : Workload) -> World m -> Type 0 :=
+  fun m w => (s : Nat) -> Dec (Ready m w s)
+def WindowReady : (m : Workload) -> World m -> Nat -> Type 0 :=
+  fun m w t => (i : Slot t (delay m)) -> Dec (Ready m w (moment t (delay m) i))
+def issue : (m : Workload) -> Market m -> World m -> (t : Nat) ->
+  Slot t (delay m) -> Type 0 :=
+  fun m e w t i => Gap (Ready m w) (Low (World m) (first e) w) (moment t (delay m) i)
+def Warning : (m : Workload) -> Market m -> World m -> Nat -> Type 0 :=
+  fun m e w t => May (Slot t (delay m)) (issue m e w t)
+def gapAt : (m : Workload) -> (e : Market m) -> (w : World m) -> (t : Nat) ->
+  (i : Slot t (delay m)) -> Dec (Ready m w (moment t (delay m) i)) -> Dec (issue m e w t i) :=
+  fun m e w t i d => checkGap (Ready m w) (Low (World m) (first e) w)
+    (moment t (delay m) i) d (decLow (World m) (first e) w (moment t (delay m) i))
+def scanWindow : (m : Workload) -> (e : Market m) -> (w : World m) ->
+  (t : Nat) -> WindowReady m w t -> Dec (Warning m e w t) :=
+  fun m e w t d => slots t (delay m) (issue m e w t) (fun i => gapAt m e w t i (d i))
+def scan : (m : Workload) -> (e : Market m) -> (w : World m) ->
+  CheckReady m w -> (t : Nat) -> Dec (Warning m e w t) :=
+  fun m e w d t => scanWindow m e w t (fun i => d (moment t (delay m) i))
+
+-- P623-632. A refutation of every warning supplies both premises.
+def readyDuringWindow : (m : Workload) -> (e : Market m) -> (w : World m) ->
+  (t : Nat) -> WindowReady m w t -> Not (Warning m e w t) -> During t (delay m) (Ready m w) :=
+  fun m e w t d clean s lo hi => choose (Ready m w s) (d (slotAt t (delay m) s lo hi))
+    (fun f => clean (pack (slotAt t (delay m) s lo hi)
+      (unready (Ready m w) (Low (World m) (first e) w) s f)))
+def readyDuring : (m : Workload) -> (e : Market m) -> (w : World m) ->
+  CheckReady m w -> (t : Nat) -> Not (Warning m e w t) -> During t (delay m) (Ready m w) :=
+  fun m e w d t => readyDuringWindow m e w t (fun i => d (moment t (delay m) i))
+def highDuring : (m : Workload) -> (e : Market m) -> (w : World m) ->
+  (t : Nat) -> Not (Warning m e w t) -> During t (delay m) (High (World m) (first e) w) :=
+  fun m e w t clean s lo hi low => clean (pack (slotAt t (delay m) s lo hi)
+    (lowGap (Ready m w) (Low (World m) (first e) w) s low))
+def clearWindow : (S : Service) -> (e : Market (model S)) -> (w : World (model S)) ->
+  (t : Nat) -> WindowReady (model S) w t -> Not (Warning (model S) e w t) ->
+  Delivers (model S) w t :=
+  fun S e w t d clean => economic S e w t (readyDuringWindow (model S) e w t d clean)
+    (highDuring (model S) e w t clean)
+def clear : (S : Service) -> (e : Market (model S)) -> (w : World (model S)) ->
+  CheckReady (model S) w -> (t : Nat) -> Not (Warning (model S) e w t) -> Delivers (model S) w t :=
+  fun S e w d t => clearWindow S e w t (fun i => d (moment t (delay (model S)) i))
+def diagnoseWindow : (S : Service) -> (e : Market (model S)) -> (w : World (model S)) ->
+  (t : Nat) -> WindowReady (model S) w t -> (x : Request (model S)) ->
+  pending (model S) w x t -> (c : Clients (model S)) ->
+  Not (Due (model S) w x t c) -> Warning (model S) e w t :=
+  fun S e w t d x a c miss =>
+    choose (Warning (model S) e w t) (scanWindow (model S) e w t d)
+      (fun clean => miss (clearWindow S e w t d clean x a c))
+def diagnose : (S : Service) -> (e : Market (model S)) -> (w : World (model S)) ->
+  CheckReady (model S) w -> (t : Nat) -> (x : Request (model S)) ->
+  pending (model S) w x t -> (c : Clients (model S)) ->
+  Not (Due (model S) w x t c) -> Warning (model S) e w t :=
+  fun S e w d t => diagnoseWindow S e w t (fun i => d (moment t (delay (model S)) i))

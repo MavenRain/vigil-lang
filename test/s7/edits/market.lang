@@ -1,0 +1,1 @@
+def price : Run -> Nat -> Nat := fun w t => 100

@@ -1,0 +1,19 @@
+-- P284-292. In particular, neither Good nor pending uses Final.
+def pending : (m : Workload) -> World m -> Request m -> Nat -> Type 0 :=
+  fun m w x t => Prod (admitted m w x t) (eligible m w x t)
+def Good : (m : Workload) -> World m -> Nat -> Type 0 :=
+  fun m w s => Prod (Ready m w s) (Not (Excess m w s))
+def serviceLog : (m : Workload) -> World m -> Nat -> Clients m -> Log (Block m) :=
+  fun m w t c => atLog (Events m) (Block m) (World m) (Clients m) (chainOf m) w c t
+def Due : (m : Workload) -> World m -> Request m -> Nat -> Clients m -> Type 0 :=
+  fun m w x t c => Final (Block m) (paid m x) (serviceLog m w (first (horizon t (delay m))) c)
+def Delivers : (m : Workload) -> World m -> Nat -> Type 0 :=
+  fun m w t => (x : Request m) -> pending m w x t -> (c : Clients m) -> Due m w x t c
+def Serve : Workload -> Type 0 :=
+  fun m => (w : World m) -> (t : Nat) -> During t (delay m) (Good m w) -> Delivers m w t
+
+-- Service is a model with its proof, independent of the optional loss law.
+def Service : Type 1 := Sigma (m : Workload) (Serve m)
+def service : (m : Workload) -> Serve m -> Service := fun m proof => pack m proof
+def model : Service -> Workload := fun S => first S
+def serve : (S : Service) -> Serve (model S) := fun S => second S

@@ -1,0 +1,6 @@
+func test_boundary () -> bool words=1 tag=0 max=1 decode=0 ir=1 host=9914 wasm=8 stack=3 locals=11 bytes=16
+func test_stillLow () -> bool words=1 tag=0 max=1 decode=0 ir=1 host=9914 wasm=8 stack=3 locals=11 bytes=16
+func test_partition () -> bool words=1 tag=0 max=1 decode=0 ir=1 host=9914 wasm=8 stack=3 locals=11 bytes=16
+func test_before () -> bool words=1 tag=0 max=1 decode=0 ir=1 host=9914 wasm=8 stack=3 locals=11 bytes=16
+func test_after () -> bool words=1 tag=0 max=1 decode=0 ir=1 host=9914 wasm=8 stack=3 locals=11 bytes=16
+func stressQuote (nat) -> nat words=2 tag=0 max=340282366920938463426481119284349108225 decode=21 ir=2 host=10016 wasm=611 stack=4 locals=20 bytes=1186

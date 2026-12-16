@@ -1,0 +1,1 @@
+def notProper : Prices Run := prices Run 5 5 unit price (fun w t => 100) (fun w t => unit)

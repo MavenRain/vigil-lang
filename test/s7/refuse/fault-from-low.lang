@@ -1,0 +1,2 @@
+def valueIsCapture : Low Run (first (traceMarket Unit)) restored 3 ->
+  Excess (traceModel Unit) restored 3 := fun low => low

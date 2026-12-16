@@ -1,0 +1,2 @@
+def swappedNotices : Path Nat (traceDepth
+  (cons Notice finalX (cons Notice authorized (nil Notice)))) 2 := refl

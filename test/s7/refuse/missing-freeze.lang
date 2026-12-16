@@ -1,0 +1,4 @@
+def noPriorAdmission : (S : Service) -> (w : World (model S)) -> (f r : Nat) ->
+  Restart (model S) w f r -> (x : Request (model S)) -> eligible (model S) w x f ->
+  Requeue (model S) w x f r -> (c : Clients (model S)) -> Due (model S) w x r c :=
+  fun S w f r a x e q c => backlog S w f r a x e q c

@@ -1,0 +1,47 @@
+-- P276-307. Package the event, validated block, world and client
+-- types with one checked chain. The request type fixes the workload.
+def Setting : Type 1 :=
+  Sigma (E : Type 0) (Sigma (B : Type 0) (Sigma (W : Type 0) (Sigma (C : Type 0)
+    (Prod (Type 0) (Chain E B W C)))))
+def setting : (E B W C X : Type 0) -> Chain E B W C -> Setting :=
+  fun E B W C X l => pack E (pack B (pack W (pack C (pair X l))))
+def evOf : Setting -> Type 0 := fun a => first a
+def blockOf : Setting -> Type 0 := fun a => first (second a)
+def worldOf : Setting -> Type 0 := fun a => first (second (second a))
+def clientsOf : Setting -> Type 0 := fun a => first (second (second (second a)))
+def requestOf : Setting -> Type 0 := fun a => first (second (second (second (second a))))
+def onChain : (a : Setting) -> Chain (evOf a) (blockOf a) (worldOf a) (clientsOf a) :=
+  fun a => second (second (second (second (second a))))
+
+-- Admission and eligibility are independent of the payment test.
+-- Ready names the technical premises. Excess uses the service threshold.
+def Workload : Type 1 :=
+  Sigma (a : Setting)
+    (Prod Nat (Prod (requestOf a -> blockOf a -> Bool)
+      (Prod (worldOf a -> requestOf a -> Nat -> Type 0)
+        (Prod (worldOf a -> requestOf a -> Nat -> Type 0)
+          (Prod (worldOf a -> Nat -> Type 0) (worldOf a -> Nat -> Type 0))))))
+def workload : (E B W C X : Type 0) -> Chain E B W C -> Nat ->
+  (X -> B -> Bool) -> (W -> X -> Nat -> Type 0) -> (W -> X -> Nat -> Type 0) ->
+  (W -> Nat -> Type 0) -> (W -> Nat -> Type 0) -> Workload :=
+  fun E B W C X l d pay admit valid bad ready =>
+    pack (setting E B W C X l)
+      (pair d (pair pay (pair admit (pair valid (pair bad ready)))))
+def Events : Workload -> Type 0 := fun m => evOf (first m)
+def Block : Workload -> Type 0 := fun m => blockOf (first m)
+def World : Workload -> Type 0 := fun m => worldOf (first m)
+def Clients : Workload -> Type 0 := fun m => clientsOf (first m)
+def Request : Workload -> Type 0 := fun m => requestOf (first m)
+def chainOf : (m : Workload) -> Chain (Events m) (Block m) (World m) (Clients m) :=
+  fun m => onChain (first m)
+def delay : Workload -> Nat := fun m => first (second m)
+def paid : (m : Workload) -> Request m -> Block m -> Bool :=
+  fun m => first (second (second m))
+def admitted : (m : Workload) -> World m -> Request m -> Nat -> Type 0 :=
+  fun m => first (second (second (second m)))
+def eligible : (m : Workload) -> World m -> Request m -> Nat -> Type 0 :=
+  fun m => first (second (second (second (second m))))
+def Excess : (m : Workload) -> World m -> Nat -> Type 0 :=
+  fun m => first (second (second (second (second (second m)))))
+def Ready : (m : Workload) -> World m -> Nat -> Type 0 :=
+  fun m => second (second (second (second (second (second m)))))

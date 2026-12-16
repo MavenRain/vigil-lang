@@ -1,0 +1,42 @@
+-- Each question has an S4 derivation. In particular, arbitrary bounds
+-- on slots do not give a uniform bound on the slot number.
+def proof_throughCode : (n : Nat) -> (s : Through n) ->
+  Path (Through n) (readBits (throughWindow n)
+    (writeBits (throughWindow n) (classOf (throughWindow n) s))) s :=
+  fun n s => bitsRoundtrip (throughWindow n) s
+def proof_slotCode : (t d : Nat) -> (s : Slot t d) ->
+  Path (Slot t d) (readBits (slotWindow t d)
+    (writeBits (slotWindow t d) (classOf (slotWindow t d) s))) s :=
+  fun t d s => bitsRoundtrip (slotWindow t d) s
+def proof_slotWidth : (t d : Nat) ->
+  Path (Prod Nat Nat) (pair (width (throughWindow t)) (width (slotWindow t d)))
+    (pair t (first (horizon t d))) := fun t d => refl
+def proof_frame : (w : Run) -> (n : Notice) -> (l : Limit) ->
+  Path (Prod Run (Prod Notice Limit))
+    (pair (classOf traceRuns w) (pair (classOf traceNotices n) (classOf traceLimits l)))
+    (pair w (pair n l)) := fun w n l => refl
+def proof_observedWarning : (record : FirstWarning) ->
+  Path (Prod Nat Limit) (warningSummary (traceModel Unit) (traceMarket Unit)
+    (first record) 0 (second record))
+    (pair 1 (classOf warningWindow record)) :=
+  fun record i => pair (at (warningTime record) i) (classOf warningWindow record)
+def proof_losesRun : Path Limit
+  (classOf warningWindow (pack captured (explain Unit captured (pair unit unit) unit notYet)))
+  (classOf warningWindow (pack restored (explain Unit restored (pair unit unit) unit notYet))) :=
+  refl
+def proof_report : (w : Run) -> Path AuditSummary
+  (expandReport (classOf reportWindow w)) (auditTrace w 0) := reportFactors
+def proof_reportLosesRun : Path FirstReport
+  (classOf reportWindow captured) (classOf reportWindow restored) := refl
+def proof_noRestartFromReport : (A : Type 0) -> (f : FirstReport -> A) ->
+  Path A (f (classOf reportWindow captured)) (f (classOf reportWindow restored)) :=
+  fun A f => refl
+def proof_lossObservation : (a : Prices Unit) ->
+  Path Bool (classOf lowWindow a) (first (decLow Unit a unit 0)) := fun a => refl
+def proof_windowBounds : Path
+  (Prod (Prod Nat (Prod Nat (Prod Nat Nat))) (Prod Nat (Prod Nat (Prod Nat Nat))))
+  (pair (pair (bound traceRuns) (pair (bound traceNotices)
+    (pair (bound traceLimits) (bound lowWindow))))
+    (pair (bound warningWindow) (pair (bound reportWindow)
+      (pair (bound (throughWindow 0)) (bound (slotWindow 2 1))))))
+  (pair (pair 4 (pair 2 (pair 2 2))) (pair 2 (pair 4 (pair 1 8)))) := refl

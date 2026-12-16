@@ -1,0 +1,1 @@
+def traceDepth : List Notice -> Nat := fun h => 1

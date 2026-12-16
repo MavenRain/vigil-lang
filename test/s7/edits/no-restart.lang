@@ -1,0 +1,3 @@
+def excess : Run -> Nat -> Bool :=
+  runCase (fun w => Nat -> Bool) (fun s => false) (fun s => false)
+    (fun s => natLt 0 s) (fun s => natLt 0 s)

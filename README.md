@@ -9,7 +9,14 @@ available guarantees a block. For the payment, timely delivery of x is
 also needed. Securing D instead of C is the other minimal repair. The
 forecast never gets the authority to finalize anything.
 
-**S6 forecasts.** The [slot 42 example](docs/FORECAST.md) now checks
+**S7 service and recovery.** The [recovery trace](docs/SERVICE.md)
+checks why a payment can miss its deadline at full value. A network
+partition and a capture give different warnings. After a checked
+restart at slot 2, every client has the retained payment by slot 3.
+The value stays at 20 out of 100. The forecast assumes that service
+continues from the restart.
+
+**S6 forecasts.** The [slot 42 example](docs/FORECAST.md) checks
 both minimal repairs. Each guarantee includes a compatible future and
 a proof for every such future. A request for help can be refused.
 Contradictory evidence gives a conflict even with all three levers.
@@ -45,6 +52,7 @@ lattice assumptions.
 | Check a path or run a bounded program | This checkout | Compare `addPrice` in the evaluator and Wasm. |
 | Check that a receipt survives a handoff | [Ledger example](docs/LEDGER.md) | Transfer a receipt from a two-block log through a checkpoint to a four-block log. |
 | Ask what can stop the next confirmation | [Forecast example](docs/FORECAST.md) | Check which futures allow a receipt and which commitments suffice in all of them. |
+| Diagnose a missed deadline | [Recovery trace](docs/SERVICE.md) | Check the slot and failed premise. Test what delivery requires after a restart. |
 | Automate files, processes or HTTP today | errand-lang | Run a check and collect diagnostics. |
 
 ## Try the sample
@@ -101,6 +109,19 @@ The second secures C and the data. The answer is `1` (certain).
 The last bit selects payment. Set it to zero for growth.
 The [guest proofs](test/s6/) check the reasons behind the numbers.
 
+Try the same low quote and two different futures.
+
+```text
+make check-s7-laws
+build/langc eval build/s7/library.lang priceBand 1 5 20 100
+build/langc eval build/s7/library.lang receiptSeen 1 0 3
+build/langc eval build/s7/library.lang receiptSeen 1 1 3
+```
+
+The results are 1 for Low, 0 for no receipt under continuing capture
+and 1 for the receipt after the assumed restart. The two leading
+bits name a [run](docs/SERVICE.md#the-four-runs).
+
 ## Files
 
 - [AGENTS.md](AGENTS.md) lists working commands and planned slices.
@@ -111,6 +132,7 @@ The [guest proofs](test/s6/) check the reasons behind the numbers.
 - [Finite observations](docs/FINITE.md) explains the laws for a new window.
 - [Ledger laws](docs/LEDGER.md) covers observers, logs, safety and receipts.
 - [Forecasts](docs/FORECAST.md) covers evidence, questions and repairs.
+- [Service](docs/SERVICE.md) covers deadlines, warnings and restart.
 - [The design](design/DESIGN.md) gives the meaning, the interface and
   the three laws. The three Cubical Agda modules stay external, so
   the design's relative links to them do not resolve here.

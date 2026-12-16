@@ -1,0 +1,47 @@
+-- This is a separate example. Both branches have the ordinary log.
+-- They lose different premises at slot 1. Neither loses the receipt.
+def exampleChain : Chain Notice Bool Limit Client :=
+  chain Notice Bool Limit Client traceLedger
+    (fun l c t => traceHistory (stage ordinary t))
+    (fun l c s t p => first (traceStep ordinary s t p))
+    (fun l c s t p => pair (second (traceStep ordinary s t p)) (fun k i j => refl))
+    (fun l c d s t k i j => refl)
+def sampleUp : Limit -> Nat -> Bool :=
+  fun l => natCases (fun n => Bool) true
+    (natCases (fun n => Bool) (first l) (fun k => true))
+def sampleFault : Limit -> Nat -> Bool :=
+  fun l s => boolAnd (first l) (natEq s 1)
+def briefFault : Workload :=
+  workload Notice Bool Limit Client Unit exampleChain 2 (fun x => acceptsX)
+    (fun l x s => Holds (natEq s 0)) (fun l x s => Unit)
+    (fun l s => Holds (sampleFault l s)) (fun l s => Holds (sampleUp l s))
+def despiteInterruption : Serve briefFault :=
+  fun l t good x a c => pack 1 (pack unit unit)
+def samplePrices : Prices Limit :=
+  prices Limit 1 5 unit (fun l s => boolIf (sampleFault l s) 20 100)
+    (fun l s => 100) (fun l s => unit)
+def sampleMarket : Market briefFault :=
+  economy Limit (Excess briefFault) samplePrices
+    (fun l s => boolElim (fun b => Holds b -> le (publicProduct 5 (boolIf b 20 100)) 100)
+      (fun e => e) (fun u => unit) (sampleFault l s))
+def sampleReady : (l : Limit) -> CheckReady briefFault l :=
+  fun l s => decHolds (sampleUp l s)
+def OutsideOne : Nat -> Type 0 := fun s => Either (Not (le 1 s)) (le 2 s)
+def endsReady : (l : Limit) -> (s : Nat) -> OutsideOne s -> Ready briefFault l s :=
+  fun l => natCases (fun s => OutsideOne s -> Ready briefFault l s)
+    (fun away => unit) (natCases (fun k => OutsideOne (suc k) -> Ready briefFault l (suc k))
+      (fun away => absurd (Ready briefFault l 1)
+        (eitherFold (Not (le 1 1)) (le 2 1) Empty (fun f => f unit) (fun e => e) away))
+      (fun n away => unit))
+def sampleHit : (l : Limit) -> Warning briefFault sampleMarket l 0 :=
+  limitCase (fun l => Warning briefFault sampleMarket l 0)
+    (second (scan briefFault sampleMarket networkGap (sampleReady networkGap) 0))
+    (second (scan briefFault sampleMarket valueGap (sampleReady valueGap) 0))
+def PaidWarning : Limit -> Client -> Type 0 :=
+  fun l c => Prod (Prod Nat Limit) (Due briefFault l unit 0 c)
+def warningAndReceipt : (l : Limit) -> (c : Client) -> PaidWarning l c :=
+  fun l c => pair (warningSummary briefFault sampleMarket l 0 (sampleHit l))
+    (pack 1 (pack unit unit))
+def lateHole : (l : Limit) -> Samples briefFault l 0 :=
+  fun l i => boolIf (natEq (moment 0 2 i) 2) (missing (Reading briefFault l 0 i))
+    (arrived (Reading briefFault l 0 i) (sampleReady l (moment 0 2 i)))

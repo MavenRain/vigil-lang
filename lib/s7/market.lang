@@ -1,0 +1,20 @@
+-- T162-193. The pointwise loss premise is a theorem of these four
+-- stipulated runs. Restoration does not change the low quote.
+def price : Run -> Nat -> Nat :=
+  runCase (fun w => Nat -> Nat) (fun s => 100) (fun s => 100)
+    (fun s => boolIf (natLt 0 s) 20 100) (fun s => boolIf (natLt 0 s) 20 100)
+def tracePrices : Prices Run :=
+  prices Run 1 5 unit price (fun w s => 100) (fun w s => unit)
+def TraceLoss : Run -> Nat -> Type 0 :=
+  fun w s => Holds (excess w s) -> Low Run tracePrices w s
+def traceLoss : (w : Run) -> (s : Nat) -> TraceLoss w s :=
+  runCase (fun w => (s : Nat) -> TraceLoss w s)
+    (fun s e => e) (fun s e => e)
+    (natCases (TraceLoss captured) (fun e => e) (fun n bad => unit))
+    (natCases (TraceLoss restored) (fun e => e) (fun n bad => unit))
+def traceMarket : (C : Type 0) -> Market (traceModel C) :=
+  fun C => economy Run (Excess (traceModel C)) tracePrices traceLoss
+def ordinaryReceipt : (C : Type 0) -> (c : C) ->
+  Final Bool acceptsX (serviceLog (traceModel C) ordinary 1 c) :=
+  fun C => economic (traceService C) (traceMarket C) ordinary 0
+    (fun s lo hi => unit) (fun s lo hi low => low) unit (pair unit unit)

@@ -1,0 +1,4 @@
+def waitingUntilTwo : (s : Nat) -> le s 1 -> Holds (waiting (stage restored s)) :=
+  natCases (fun s => le s 1 -> Holds (waiting (stage restored s))) (fun p => unit)
+    (natCases (fun n => le n 0 -> Holds (waiting (stage restored (suc n)))) (fun p => unit)
+      (fun n p => absurd (Holds (waiting (stage restored (suc (suc n))))) p))

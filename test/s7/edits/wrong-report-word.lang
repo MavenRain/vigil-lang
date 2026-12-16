@@ -1,0 +1,2 @@
+def reportWord : FirstReport -> Nat :=
+  eitherFold Unit Limit Nat (fun u => 2) (fun l => boolIf (first l) 0 1)

@@ -1,0 +1,1 @@
+def noCapture : Run -> Bool := runCase (fun w => Bool) true false true

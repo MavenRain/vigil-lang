@@ -1,0 +1,4 @@
+def warningIdentifiesRun : Path Run
+  (first (represent warningWindow
+    (classOf warningWindow (pack restored (explain Unit restored (pair unit unit) unit notYet)))))
+  restored := refl

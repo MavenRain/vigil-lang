@@ -1,0 +1,3 @@
+def missingReport : Dec (Warning (traceModel Unit) (traceMarket Unit) ordinary 0) :=
+  partialScan (traceModel Unit) (traceMarket Unit) ordinary 0
+    (fun i => missing (Dec (Ready (traceModel Unit) ordinary (first (first i)))))

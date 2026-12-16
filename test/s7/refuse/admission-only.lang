@@ -1,0 +1,2 @@
+def omitEligibility : (m : Workload) -> (w : World m) -> (x : Request m) ->
+  (t : Nat) -> admitted m w x t -> pending m w x t := fun m w x t a => a

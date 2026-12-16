@@ -1,0 +1,2 @@
+def publicProduct : Nat -> Nat -> Nat :=
+  fun a b => natAdd 0 (natMul a b)

@@ -1,0 +1,39 @@
+-- T246-300. The new receipt follows from the retained queue.
+def proof_bridge : (C : Type 0) ->
+  Path (Handoff Bool C (serviceLog (traceModel C) restored 1) (serviceLog (traceModel C) restored 2))
+    (bridgeAt (traceModel C) restored 1 2 (traceRestart C))
+    (handoff Bool C (serviceLog (traceModel C) restored 1) (serviceLog (traceModel C) restored 2)
+      (traceLedger (nil Notice)) (fun c => pair unit (fun k p q => refl))
+      (fun c => pair unit (fun k p q => refl))) := fun C => refl
+def proof_transferred : (C : Type 0) -> (c d : C) ->
+  Path (Prod (Final Bool oldPayment (serviceLog (traceModel C) restored 2 d))
+             (Final Bool acceptsX (serviceLog (traceModel C) restored 3 d)))
+    (pair (oldSurvives C c d) (newReceipt C d))
+    (pair (pack 0 (pack unit unit)) (pack 1 (pack unit unit))) := fun C c d => refl
+def proof_readmission : (C : Type 0) -> (d : C) ->
+  Path (Final Bool acceptsX (serviceLog (traceModel C) restored 3 d))
+    (backlog (traceService C) restored 1 2 (traceRestart C) unit (pair unit unit)
+      (readmit (traceModel C) restored unit 1 2 (fun s lo hi => unit) unit) d)
+    (newReceipt C d) := fun C d => refl
+def proof_stillLow : (C : Type 0) -> (c : C) ->
+  Path (Prod (Low Run (first (traceMarket C)) restored 3)
+    (Final Bool acceptsX (serviceLog (traceModel C) restored 3 c)))
+    (lowAndLive C c) (pair unit (newReceipt C c)) := fun C c => refl
+def originalMiss : (C : Type 0) -> (c : C) ->
+  Prod (Not (Due (traceModel C) restored unit 0 c))
+       (Not (Due (traceModel C) restored unit 1 c)) := fun C c => pair notYet notYet
+def proof_before : (C : Type 0) -> (c : C) ->
+  Path (Verdict Bool (byThree C c)) (beforeAnnouncement C c)
+    (contingent Bool (byThree C c) (pack true (newReceipt C c)) (pack false notYet)) :=
+  fun C c => refl
+def proof_after : (C : Type 0) -> (c : C) ->
+  Path (Verdict Unit (fun u => byThree C c true)) (afterAnnouncement C c)
+    (guaranteed Unit (fun u => byThree C c true) (pair unit (fun u => newReceipt C c))) :=
+  fun C c => refl
+def proof_outlooks : (C : Type 0) -> (c : C) -> (b : Bool) ->
+  Path (Prod (Type 0) (Type 0))
+    (pair (by Notice Bool Run C (trace C) Unit Bool c 1 (nil Notice)
+      (beforeOutlook C c) acceptsX 2 unit b)
+      (by Notice Bool Run C (trace C) Unit Unit c 2 (traceHistory 1)
+        (afterOutlook C c) acceptsX 1 unit unit))
+    (pair (byThree C c b) (byThree C c true)) := fun C c b => refl

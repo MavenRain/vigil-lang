@@ -1,0 +1,2 @@
+def backwardsCut : Restart (traceModel Unit) restored 2 1 :=
+  restart (traceModel Unit) restored 2 1 unit (traceBridge Unit) (resumed Unit)

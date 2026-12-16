@@ -1,0 +1,2 @@
+def noBaseline : Prices Unit :=
+  prices Unit 0 1 unit (fun w t => 0) (fun w t => 0) (fun w t => unit)

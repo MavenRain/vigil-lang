@@ -1,0 +1,2 @@
+def blindScan : Dec (Warning (traceModel Unit) (traceMarket Unit) partition 0) :=
+  scan (traceModel Unit) (traceMarket Unit) partition (fun s => yes Unit unit) 0

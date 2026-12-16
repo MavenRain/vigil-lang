@@ -1,0 +1,1 @@
+def timedOut : (A : Type 0) -> Dec A := fun A => missing (Dec A)

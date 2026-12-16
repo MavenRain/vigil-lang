@@ -1,4 +1,4 @@
-# Working on vigil-lang at S6
+# Working on vigil-lang at S7
 
 Use the [kernel](docs/KERNEL.md) and [entry rules](docs/SAFETY.md)
 for Vigil. The [S1 probes](probe/CAPABILITY.md) describe the seed.
@@ -7,7 +7,7 @@ Start with
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
 
-## Commands at S6
+## Commands at S7
 
 Work from the repository root. Use this checkout's `build/langc`.
 A bare `langc` may run a different language. See [PIN](PIN) for
@@ -35,6 +35,9 @@ versions and the [kit guide](docs/host/README.md) for background.
 | `make check-s6-laws` | Check [forecasts](docs/FORECAST.md), the guest client, scalar bounds and Wasm. Included in `make check`. |
 | `make check-s6 ERRANDC=... INTERP=...` | Use both absolute paths and the S3 SQLite pin. Check refusals, replay, snapshots and execution. |
 | `make check-s6-sanitize ERRANDC=... INTERP=...` | Repeat with instrumented CLIs and the system SQLite. |
+| `make check-s7-laws` | Check [service and recovery](docs/SERVICE.md), guest proofs, scalar bounds and Wasm. Included in `make check`. |
+| `make check-s7 ERRANDC=... INTERP=...` | Use both absolute paths and the S3 SQLite pin. Check the trace, diagnostics, edits, replay, portable snapshots and execution. |
+| `make check-s7-sanitize ERRANDC=... INTERP=...` | Repeat with instrumented CLIs and the system SQLite. |
 
 Keep all kit inputs, including its trap cases. Only `make check-kit`
 uses the old compiler under `build/kit/`. For Vigil, any trap fails.
@@ -52,6 +55,10 @@ The entry is `s5Main`. Keep `tools/s4.lang` independently runnable.
 For S6, start with `test/s6/` and then write `lib/s6/`. Keep the
 client as a separate submission after the edits. The driver combines
 the two earlier files with `tools/s6.lang` and runs `s6Main`.
+For S7, write the guest laws and refusals in `test/s7/` first.
+Use the S6 library in `lib/s7/`. The driver adds `tools/s7.lang`
+and runs `s7Main`. Check the client again after replay. Keep the
+recovery notice separate from S8 authorization.
 
 ## Slices
 

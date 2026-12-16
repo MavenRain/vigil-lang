@@ -1,0 +1,2 @@
+def premature : Final Bool acceptsX (serviceLog (traceModel Unit) restored 2 unit) :=
+  newReceipt Unit unit

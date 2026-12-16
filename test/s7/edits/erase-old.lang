@@ -1,0 +1,1 @@
+def oldPayment : Bool -> Bool := fun b => b

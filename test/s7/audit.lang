@@ -1,0 +1,95 @@
+-- Give technical evidence priority when both premises fail.
+def proof_gapPriority : (R L : Nat -> Type 0) -> (s : Nat) ->
+  (bad : Not (R s)) -> (valueTest : Dec (L s)) ->
+  Path (Dec (Gap R L s)) (checkGap R L s (no (R s) bad) valueTest)
+    (yes (Gap R L s) (unready R L s bad)) := fun R L s bad valueTest => refl
+def proof_gapLow : (R L : Nat -> Type 0) -> (s : Nat) -> (ok : R s) -> (l : L s) ->
+  Path (Dec (Gap R L s)) (checkGap R L s (yes (R s) ok) (yes (L s) l))
+    (yes (Gap R L s) (lowGap R L s l)) := fun R L s ok l => refl
+def proof_gapAbsent : (R L : Nat -> Type 0) -> (s : Nat) ->
+  (ok : R s) -> (high : Not (L s)) ->
+  Path (Dec (Gap R L s)) (checkGap R L s (yes (R s) ok) (no (L s) high))
+    (no (Gap R L s) (eitherFold (Not (R s)) (L s) Empty (fun f => f ok) high)) :=
+  fun R L s ok high => refl
+def proof_warning : (m : Workload) -> (e : Market m) -> (w : World m) -> (t : Nat) ->
+  Path (Type 0) (Warning m e w t)
+    (May (Slot t (delay m)) (fun i => Gap (Ready m w) (Low (World m) (first e) w)
+      (first (first i)))) := fun m e w t => refl
+def proof_fullScan : (m : Workload) -> (e : Market m) -> (w : World m) ->
+  (d : CheckReady m w) -> (t : Nat) ->
+  Path (Dec (Warning m e w t)) (scan m e w d t)
+    (slots t (delay m) (issue m e w t)
+      (fun i => checkGap (Ready m w) (Low (World m) (first e) w) (first (first i))
+        (d (first (first i))) (decLow (World m) (first e) w (first (first i))))) :=
+  fun m e w d t => refl
+def proof_clear : (S : Service) -> (e : Market (model S)) -> (w : World (model S)) ->
+  (d : CheckReady (model S) w) -> (t : Nat) -> (clean : Not (Warning (model S) e w t)) ->
+  Path (Delivers (model S) w t) (clear S e w d t clean)
+    (economic S e w t (readyDuring (model S) e w d t clean)
+      (highDuring (model S) e w t clean)) := fun S e w d t clean => refl
+def proof_diagnose : (S : Service) -> (e : Market (model S)) -> (w : World (model S)) ->
+  (d : CheckReady (model S) w) -> (t : Nat) -> (x : Request (model S)) ->
+  (a : pending (model S) w x t) -> (c : Clients (model S)) ->
+  (miss : Not (Due (model S) w x t c)) ->
+  Path (Warning (model S) e w t) (diagnose S e w d t x a c miss)
+    (choose (Warning (model S) e w t) (scan (model S) e w d t)
+      (fun clean => miss (clear S e w d t clean x a c))) :=
+  fun S e w d t x a c miss => refl
+
+-- Bounded telemetry over an abstract U outside [0, 1] certifies clear
+-- and diagnose without any global CheckReady over all slots.
+def boundedModel : Type 0 -> Workload :=
+  fun U => workload Notice Bool Run Unit Unit (trace Unit) 1 (fun x => acceptsX)
+    (fun w x t => Holds (natLe t 0)) (fun w x t => Unit)
+    (fun w s => Holds (excess w s)) (fun w s => Side U (Holds (network w s)) (natLe s 1))
+def BoundedServe : Type 0 -> Run -> Nat -> Type 0 :=
+  fun U w t => During t 1 (Good (boundedModel U) w) -> Delivers (boundedModel U) w t
+def boundedServe : (U : Type 0) -> (w : Run) -> (t : Nat) -> BoundedServe U w t :=
+  fun U => runCase (fun w => (t : Nat) -> BoundedServe U w t)
+    (natCases (BoundedServe U ordinary)
+      (fun good x accepted c => pack 1 (pack unit unit))
+      (fun n good x accepted c =>
+        absurd (Due (boundedModel U) ordinary x (suc n) c) (first accepted)))
+    (natCases (BoundedServe U partition)
+      (fun good => absurd (Delivers (boundedModel U) partition 0) (first (good 1 unit unit)))
+      (fun n good x accepted c =>
+        absurd (Due (boundedModel U) partition x (suc n) c) (first accepted)))
+    (natCases (BoundedServe U captured)
+      (fun good => absurd (Delivers (boundedModel U) captured 0) (second (good 1 unit unit) unit))
+      (fun n good x accepted c =>
+        absurd (Due (boundedModel U) captured x (suc n) c) (first accepted)))
+    (natCases (BoundedServe U restored)
+      (fun good => absurd (Delivers (boundedModel U) restored 0) (second (good 1 unit unit) unit))
+      (fun n good x accepted c =>
+        absurd (Due (boundedModel U) restored x (suc n) c) (first accepted)))
+def boundedService : Type 0 -> Service :=
+  fun U => service (boundedModel U) (boundedServe U)
+def boundedMarket : (U : Type 0) -> Market (boundedModel U) :=
+  fun U => economy Run (Excess (boundedModel U)) tracePrices traceLoss
+def boundedWindowReady : (U : Type 0) -> (w : Run) -> WindowReady (boundedModel U) w 0 :=
+  fun U w i =>
+    boolElim (fun b => Holds b -> Dec (Side U (Holds (network w (first (first i)))) b))
+      (fun e => absurd (Dec U) e) (fun u => decHolds (network w (first (first i))))
+      (natLe (first (first i)) 1) (second (first i))
+def boundedSamples : (U : Type 0) -> (w : Run) -> Samples (boundedModel U) w 0 :=
+  fun U w i => arrived (Reading (boundedModel U) w 0 i) (boundedWindowReady U w i)
+def boundedOrdinaryClear : (U : Type 0) ->
+  Not (Warning (boundedModel U) (boundedMarket U) ordinary 0) :=
+  fun U => second (scanWindow (boundedModel U) (boundedMarket U) ordinary 0
+    (boundedWindowReady U ordinary))
+def proof_partialClear : (U : Type 0) ->
+  Path (Partial (Delivers (boundedModel U) ordinary 0))
+    (partialClear (boundedService U) (boundedMarket U) ordinary 0
+      (boundedSamples U ordinary) (boundedOrdinaryClear U))
+    (arrived (Delivers (boundedModel U) ordinary 0)
+      (clearWindow (boundedService U) (boundedMarket U) ordinary 0
+        (boundedWindowReady U ordinary) (boundedOrdinaryClear U))) :=
+  fun U => refl
+def proof_partialDiagnose : (U : Type 0) ->
+  Path (Partial (Warning (boundedModel U) (boundedMarket U) captured 0))
+    (partialDiagnose (boundedService U) (boundedMarket U) captured 0
+      (boundedSamples U captured) unit (pair unit unit) unit notYet)
+    (arrived (Warning (boundedModel U) (boundedMarket U) captured 0)
+      (pack (slotAt 0 1 1 unit unit)
+        (lowGap (Ready (boundedModel U) captured) (Low Run tracePrices captured) 1 unit))) :=
+  fun U => refl

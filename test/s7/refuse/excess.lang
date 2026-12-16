@@ -1,0 +1,1 @@
+def noFaults : Good (traceModel Unit) captured 1 := pair unit (fun e => e)

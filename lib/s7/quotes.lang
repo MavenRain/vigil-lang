@@ -1,0 +1,72 @@
+-- The public word distinguishes invalid input, Low and High.
+-- Raw tuples give both directions of all three codes.
+def priceBand : Nat -> Nat -> Nat -> Nat -> Nat :=
+  fun p q v b => boolIf (boolAnd (natLt p q) (natLt 0 b))
+    (boolIf (natLe (publicProduct q v) (publicProduct p b)) 1 2) 0
+def bandAt : (W : Type 0) -> Prices W -> W -> Nat -> Nat :=
+  fun W a w s => priceBand (numerator W a) (denominator W a)
+    (value W a w s) (baseline W a w s)
+def ValidTuple : Nat -> Nat -> Nat -> Type 0 :=
+  fun p q b => Prod (lt p q) (lt 0 b)
+def RawBand : Bool -> Bool -> Bool -> Type 0 :=
+  fun ok1 ok2 low =>
+    Prod (BothWays (Holds (natEq (boolIf (boolAnd ok1 ok2) (boolIf low 1 2) 0) 0))
+           (Not (Prod (Holds ok1) (Holds ok2))))
+      (Prod (BothWays (Holds (natEq (boolIf (boolAnd ok1 ok2) (boolIf low 1 2) 0) 1))
+              (Prod (Prod (Holds ok1) (Holds ok2)) (Holds low)))
+            (BothWays (Holds (natEq (boolIf (boolAnd ok1 ok2) (boolIf low 1 2) 0) 2))
+              (Prod (Prod (Holds ok1) (Holds ok2)) (Not (Holds low)))))
+def rawBandMeaning : (ok1 ok2 low : Bool) -> RawBand ok1 ok2 low :=
+  fun ok1 ok2 low =>
+    boolElim (fun a => RawBand a ok2 low)
+      (pair (pair (fun u z => first z) (fun n => unit))
+        (pair (pair (fun e => absurd (Prod (Prod Empty (Holds ok2)) (Holds low)) e)
+                (fun z => first (first z)))
+              (pair (fun e => absurd (Prod (Prod Empty (Holds ok2)) (Not (Holds low))) e)
+                (fun z => first (first z)))))
+      (boolElim (fun c => RawBand true c low)
+        (pair (pair (fun u z => second z) (fun n => unit))
+          (pair (pair (fun e => absurd (Prod (Prod Unit Empty) (Holds low)) e)
+                  (fun z => second (first z)))
+                (pair (fun e => absurd (Prod (Prod Unit Empty) (Not (Holds low))) e)
+                  (fun z => second (first z)))))
+        (boolElim (fun l => RawBand true true l)
+          (pair (pair (fun e z => e) (fun n => n (pair unit unit)))
+            (pair (pair (fun e => absurd (Prod (Prod Unit Unit) Empty) e) (fun z => second z))
+                  (pair (fun u => pair (pair unit unit) (fun e => e)) (fun z => unit))))
+          (pair (pair (fun e z => e) (fun n => n (pair unit unit)))
+            (pair (pair (fun u => pair (pair unit unit) unit) (fun z => unit))
+                  (pair (fun e => absurd (Prod (Prod Unit Unit) (Not Unit)) e)
+                    (fun z => second z unit)))) low) ok2) ok1
+def RawQuoteMeaning : Nat -> Nat -> Nat -> Nat -> Type 0 :=
+  fun p q v b =>
+    Prod (BothWays (Holds (natEq (priceBand p q v b) 0)) (Not (ValidTuple p q b)))
+      (Prod (BothWays (Holds (natEq (priceBand p q v b) 1))
+              (Prod (ValidTuple p q b) (le (publicProduct q v) (publicProduct p b))))
+            (BothWays (Holds (natEq (priceBand p q v b) 2))
+              (Prod (ValidTuple p q b) (Not (le (publicProduct q v) (publicProduct p b))))))
+def priceBandMeaning : (p q v b : Nat) -> RawQuoteMeaning p q v b :=
+  fun p q v b => rawBandMeaning (natLt p q) (natLt 0 b)
+    (natLe (publicProduct q v) (publicProduct p b))
+def projectBand : (p q v b : Nat) -> ValidTuple p q b -> RawQuoteMeaning p q v b ->
+  Prod (BothWays (Holds (natEq (priceBand p q v b) 1)) (le (publicProduct q v) (publicProduct p b)))
+       (BothWays (Holds (natEq (priceBand p q v b) 2))
+         (Not (le (publicProduct q v) (publicProduct p b)))) :=
+  fun p q v b ok m =>
+    pair
+      (pair (fun h => second (first (first (second m)) h))
+            (fun l => second (first (second m)) (pair ok l)))
+      (pair (fun h => second (first (second (second m)) h))
+            (fun hi => second (second (second m)) (pair ok hi)))
+def bandMeaning : (W : Type 0) -> (a : Prices W) -> (w : W) -> (s : Nat) ->
+  Prod (BothWays (Holds (natEq (bandAt W a w s) 1)) (Low W a w s))
+       (BothWays (Holds (natEq (bandAt W a w s) 2)) (High W a w s)) :=
+  fun W a w s => projectBand (numerator W a) (denominator W a) (value W a w s) (baseline W a w s)
+    (pair (proper W a) (positiveBase W a w s))
+    (priceBandMeaning (numerator W a) (denominator W a) (value W a w s) (baseline W a w s))
+def bandValid : (W : Type 0) -> (a : Prices W) -> (w : W) -> (s : Nat) ->
+  Not (Holds (natEq (bandAt W a w s) 0)) :=
+  fun W a w s h =>
+    first (first (priceBandMeaning (numerator W a) (denominator W a)
+      (value W a w s) (baseline W a w s))) h
+      (pair (proper W a) (positiveBase W a w s))

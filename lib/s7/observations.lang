@@ -1,0 +1,84 @@
+-- The two bits are S4's run code. The scalar report is the first
+-- audit question only. There is no general decoder for evidence.
+def reportWord : FirstReport -> Nat :=
+  eitherFold Unit Limit Nat (fun u => 0) (fun l => boolIf (first l) 2 1)
+def firstWarning : Bool -> Bool -> Nat :=
+  fun a b => boolIf a
+    (boolIf b (reportWord (classOf reportWindow restored))
+      (reportWord (classOf reportWindow captured)))
+    (boolIf b (reportWord (classOf reportWindow partition))
+      (reportWord (classOf reportWindow ordinary)))
+def firstWarningMeaning : (w : Run) ->
+  Path Nat (firstWarning (first (second w)) (second (second w)))
+    (reportWord (classOf reportWindow w)) :=
+  runCase (fun w => Path Nat (firstWarning (first (second w)) (second (second w)))
+    (reportWord (classOf reportWindow w))) refl refl refl refl
+def reportWords : Path (Prod Nat (Prod Nat Nat))
+  (pair (reportWord quiet)
+    (pair (reportWord (flagged networkGap)) (reportWord (flagged valueGap))))
+  (pair 0 (pair 1 2)) := refl
+def WarningWordMeaning : Type 0 -> Run -> Type 0 :=
+  fun C w =>
+    Prod (BothWays (Holds (natEq (firstWarning (first (second w)) (second (second w))) 0))
+           (Not (Warning (traceModel C) (traceMarket C) w 0)))
+      (Prod (BothWays (Holds (natEq (firstWarning (first (second w)) (second (second w))) 1))
+              (Not (Ready (traceModel C) w 1)))
+            (BothWays (Holds (natEq (firstWarning (first (second w)) (second (second w))) 2))
+              (Prod (Ready (traceModel C) w 1) (Low Run (first (traceMarket C)) w 1))))
+def warningWordMeaning : (C : Type 0) -> (w : Run) -> WarningWordMeaning C w :=
+  fun C => runCase (WarningWordMeaning C)
+    (pair (pair (fun u => ordinaryClear C) (fun n => unit))
+      (pair (pair (fun e => absurd (Not Unit) e) (fun f => f unit))
+            (pair (fun e => absurd (Prod Unit Empty) e) (fun p => second p))))
+    (pair (pair (fun e => absurd (Not (Warning (traceModel C) (traceMarket C) partition 0)) e)
+            (fun clean => clean (pack (slotAt 0 1 1 unit unit)
+              (unready (Ready (traceModel C) partition) (Low Run (first (traceMarket C)) partition)
+                1 (fun e => e)))))
+      (pair (pair (fun u e => e) (fun f => unit))
+            (pair (fun e => absurd (Prod Empty Empty) e) (fun p => first p))))
+    (pair (pair (fun e => absurd (Not (Warning (traceModel C) (traceMarket C) captured 0)) e)
+            (fun clean => clean (pack (slotAt 0 1 1 unit unit)
+              (lowGap (Ready (traceModel C) captured) (Low Run (first (traceMarket C)) captured)
+                1 unit))))
+      (pair (pair (fun e => absurd (Not Unit) e) (fun f => f unit))
+            (pair (fun u => pair unit unit) (fun p => unit))))
+    (pair (pair (fun e => absurd (Not (Warning (traceModel C) (traceMarket C) restored 0)) e)
+            (fun clean => clean (pack (slotAt 0 1 1 unit unit)
+              (lowGap (Ready (traceModel C) restored) (Low Run (first (traceMarket C)) restored)
+                1 unit))))
+      (pair (pair (fun e => absurd (Not Unit) e) (fun f => f unit))
+            (pair (fun u => pair unit unit) (fun p => unit))))
+def recoveryForecast : Bool -> Nat :=
+  fun r => boolIf r (answerWord (first (afterAnnouncement Unit unit)))
+    (answerWord (first (beforeAnnouncement Unit unit)))
+def carriedIndex : Nat := first (oldSurvives Unit unit unit)
+def retainedIndex : Nat := first (newReceipt Unit unit)
+
+-- On every slot, for every client, relate the bit to an S5 receipt.
+def receiptSeen : Bool -> Bool -> Nat -> Bool :=
+  fun a b s => boolIf a (boolIf b (natLt 2 s) false) (boolIf b false (natLt 0 s))
+def ReceiptMeaning : Run -> Nat -> Type 0 :=
+  fun w s => BothWays (Holds (receiptSeen (first (second w)) (second (second w)) s))
+    (Final Bool acceptsX (traceLedger (traceHistory (stage w s))))
+def noReceipt : BothWays Empty (Final Bool acceptsX (traceLedger (traceHistory 0))) :=
+  pair (fun e => absurd (Final Bool acceptsX (traceLedger (traceHistory 0))) e) notYet
+def hasReceipt : BothWays Unit (Final Bool acceptsX (traceLedger (traceHistory 2))) :=
+  pair (fun u => pack 1 (pack unit unit)) (fun r => unit)
+def receiptAt : (w : Run) -> (s : Nat) -> ReceiptMeaning w s :=
+  runCase (fun w => (s : Nat) -> ReceiptMeaning w s)
+    (natCases (ReceiptMeaning ordinary) noReceipt (fun n => hasReceipt))
+    (fun s => noReceipt) (fun s => noReceipt)
+    (natCases (ReceiptMeaning restored) noReceipt
+      (natCases (fun n => ReceiptMeaning restored (suc n)) noReceipt
+        (natCases (fun n => ReceiptMeaning restored (suc (suc n))) noReceipt
+          (fun n => hasReceipt))))
+def receiptMeaning : (C : Type 0) -> (w : Run) -> (c : C) -> (s : Nat) ->
+  BothWays (Holds (receiptSeen (first (second w)) (second (second w)) s))
+    (Final Bool acceptsX (serviceLog (traceModel C) w s c)) :=
+  fun C w c => receiptAt w
+def WaitingMeaning : Nat -> Type 0 :=
+  fun s => BothWays (Holds (waiting s)) (Not (Final Bool acceptsX (traceLedger (traceHistory s))))
+def waitingMeaning : (s : Nat) -> WaitingMeaning s :=
+  natCases WaitingMeaning (pair (fun u => notYet) (fun n => unit))
+    (natCases (fun n => WaitingMeaning (suc n)) (pair (fun u => notYet) (fun n => unit))
+      (fun n => pair (fun e r => e) (fun f => f (pack 1 (pack unit unit)))))

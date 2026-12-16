@@ -1,0 +1,2 @@
+def oneClient : Delivers (traceModel Client) ordinary 0 :=
+  fun x pendingX => ordinaryReceipt Client early

@@ -1,0 +1,2 @@
+def retireOnNotice : (m : Workload) -> (w : World m) -> Notice ->
+  Restart m w 1 2 := fun m w n => n

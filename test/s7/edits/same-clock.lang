@@ -1,0 +1,5 @@
+def horizon : (t : Nat) -> Nat -> Sigma (u : Nat) (le t u) :=
+  fun t d => natRec (fun n => Sigma (u : Nat) (le t u))
+    (pack t (leSelf t))
+    (fun n p => pack (suc (first p))
+      (transLe t (first p) (suc (first p)) (second p) (oneLater (first p)))) d

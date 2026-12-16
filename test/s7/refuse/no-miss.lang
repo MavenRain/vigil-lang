@@ -1,0 +1,2 @@
+def withoutMiss : Warning (traceModel Unit) (traceMarket Unit) partition 0 :=
+  explain Unit partition (pair unit unit) unit unit

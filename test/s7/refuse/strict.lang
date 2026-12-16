@@ -1,0 +1,1 @@
+def strictLow : Path Nat (priceBand 1 5 20 100) 2 := refl

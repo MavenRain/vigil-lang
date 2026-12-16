@@ -1,0 +1,2 @@
+def sameFuture : Path (Log Bool) (serviceLog (traceModel Unit) captured 3 unit)
+  (serviceLog (traceModel Unit) restored 3 unit) := refl

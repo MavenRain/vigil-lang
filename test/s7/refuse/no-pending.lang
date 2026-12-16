@@ -1,0 +1,4 @@
+def withoutPending : (S : Service) -> (e : Market (model S)) -> (w : World (model S)) ->
+  CheckReady (model S) w -> (x : Request (model S)) -> (c : Clients (model S)) ->
+  Not (Due (model S) w x 0 c) -> Warning (model S) e w 0 :=
+  fun S e w d x c miss => diagnose S e w d 0 x unit c miss

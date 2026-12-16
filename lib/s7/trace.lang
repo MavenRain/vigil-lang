@@ -1,0 +1,41 @@
+-- T60-106. Only the exact two-notice history includes x.
+-- The authorization notice describes a model premise.
+def traceHistory : Nat -> List Notice :=
+  natCases (fun t => List Notice) (nil Notice)
+    (natCases (fun t => List Notice) (cons Notice authorized (nil Notice))
+      (fun n => cons Notice authorized (cons Notice finalX (nil Notice))))
+def traceDepth : List Notice -> Nat :=
+  listInd Notice (fun h => Nat) 1
+    (fun a h ih => listInd Notice (fun t => Nat) 1
+      (fun b t prev => listInd Notice (fun u => Nat)
+        (boolIf (boolAnd (neg (first a)) (first b)) 2 1) (fun c u rest => 1) t) h)
+def traceLedger : Observer Notice (Log Bool) :=
+  fun h => cut Bool (traceDepth h) (fun k p => natLt 0 k)
+def Change : Nat -> Nat -> Type 0 :=
+  fun s t => Prod (Suffix Notice (traceHistory s) (traceHistory t))
+    (le (traceDepth (traceHistory s)) (traceDepth (traceHistory t)))
+def changeZero : (t : Nat) -> Change 0 t :=
+  natCases (fun t => Change 0 t) (pair (pack (nil Notice) refl) unit)
+    (natCases (fun n => Change 0 (suc n)) (pair (pack (traceHistory 1) refl) unit)
+      (fun n => pair (pack (traceHistory 2) refl) unit))
+def changeOne : (t : Nat) -> le 1 t -> Change 1 t :=
+  fromSuc 0 (Change 1) (natCases (fun n => le 0 n -> Change 1 (suc n))
+    (fun p => pair (pack (nil Notice) refl) unit)
+    (fun n p => pair (pack (cons Notice finalX (nil Notice)) refl) unit))
+def stageChange : (s t : Nat) -> le s t -> Change s t :=
+  natCases (fun s => (t : Nat) -> le s t -> Change s t)
+    (fun t p => changeZero t)
+    (natCases (fun n => (t : Nat) -> le (suc n) t -> Change (suc n) t) changeOne
+      (fun n t p => fromTwo (Change (suc (suc n)))
+        (fun j => pair (pack (nil Notice) refl) unit)
+        t (transLe 2 (suc (suc n)) t unit p)))
+def traceStep : (w : Run) -> (s t : Nat) -> le s t -> Change (stage w s) (stage w t) :=
+  fun w s t p => stageChange (stage w s) (stage w t) (monotone w s t p)
+
+-- Unit specializes to T. Any number of synchronized clients can read
+-- the same notices. Separate executions need not share their histories.
+def trace : (C : Type 0) -> Chain Notice Bool Run C :=
+  fun C => chain Notice Bool Run C traceLedger (fun w c t => traceHistory (stage w t))
+    (fun w c s t p => first (traceStep w s t p))
+    (fun w c s t p => pair (second (traceStep w s t p)) (fun k i j => refl))
+    (fun w c d s t k i j => refl)

@@ -1,0 +1,45 @@
+-- T108-193. An admitted request remains eligible in this workload.
+def Conditions : Type 0 := Prod Bool (Prod Bool (Prod Bool Nat))
+def observed : Run -> Nat -> Conditions :=
+  fun w t => pair (waiting (stage w t)) (pair (network w t) (pair (excess w t) (price w t)))
+def proof_initial : (w : Run) ->
+  Path Conditions (observed w 0) (pair true (pair true (pair false 100))) :=
+  runCase (fun w => Path Conditions (observed w 0) (pair true (pair true (pair false 100))))
+    refl refl refl refl
+def proof_scenarios : (t : Nat) -> Path (Prod Conditions (Prod Conditions Conditions))
+  (pair (observed ordinary (suc t))
+    (pair (observed partition (suc t)) (observed captured (suc t))))
+  (pair (pair false (pair true (pair false 100)))
+    (pair (pair true (pair false (pair false 100))) (pair true (pair true (pair true 20))))) :=
+  fun t => refl
+def proof_recoveryTimes : (t : Nat) -> Path (Prod Conditions (Prod Conditions Conditions))
+  (pair (observed restored 1) (pair (observed restored 2)
+    (observed restored (suc (suc (suc t))))))
+  (pair (pair true (pair true (pair true 20)))
+    (pair (pair true (pair true (pair false 20))) (pair false (pair true (pair false 20))))) :=
+  fun t => refl
+def proof_publicModel : (C : Type 0) ->
+  Path (Prices Run) (first (traceMarket C))
+    (prices Run 1 5 unit price (fun v s => 100) (fun v s => unit)) :=
+  fun C => refl
+def proof_windowInputs : (C : Type 0) -> (w : Run) -> (t : Nat) ->
+  Path (Prod (Type 0) (Prod (Type 0) (Type 0)))
+    (pair (pending (traceModel C) w unit t)
+      (pair (Ready (traceModel C) w t) (Excess (traceModel C) w t)))
+    (pair (Prod (Holds (waiting (stage w t))) Unit)
+      (pair (Holds (network w t)) (Holds (excess w t)))) := fun C w t => refl
+def proof_ordinary : (C : Type 0) -> (c : C) ->
+  Path (Final Bool acceptsX (serviceLog (traceModel C) ordinary 1 c))
+    (ordinaryReceipt C c) (pack 1 (pack unit unit)) := fun C c => refl
+def proof_fullPrice : (C : Type 0) -> (t : Nat) ->
+  Path (Prod Nat Nat) (pair (price partition t) (baseline Run (first (traceMarket C)) partition t))
+    (pair 100 100) := fun C t => refl
+def interrupted : (C : Type 0) -> (c : C) -> (t : Nat) ->
+  Prod (Not (Final Bool acceptsX (serviceLog (traceModel C) partition t c)))
+    (Not (Final Bool acceptsX (serviceLog (traceModel C) captured t c))) :=
+  fun C c t => pair notYet notYet
+-- T238-240.
+def partitionStillHigh : (C : Type 0) -> (c : C) ->
+  Prod (During 0 1 (High Run (first (traceMarket C)) partition))
+    (Not (Due (traceModel C) partition unit 0 c)) :=
+  fun C c => pair (fun s lo hi low => low) notYet

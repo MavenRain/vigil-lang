@@ -1,0 +1,64 @@
+-- Word zero rejects a malformed public tuple. One is Low, two is High.
+def contract_publicBand : (p q v b : Nat) ->
+  Path Nat (priceBand p q v b)
+    (boolIf (boolAnd (natLt p q) (natLt 0 b))
+      (boolIf (natLe (natMul q v) (natMul p b)) 1 2) 0) :=
+  fun p q v b => refl
+def contract_products : (a b : Nat) ->
+  Path Nat (publicProduct a b) (natMul a b) := fun a b => refl
+def checkedRawQuote : (p q v b : Nat) -> RawQuoteMeaning p q v b := priceBandMeaning
+def checkedQuote : (W : Type 0) -> (a : Prices W) -> (w : W) -> (s : Nat) ->
+  Prod (BothWays (Holds (natEq (bandAt W a w s) 1)) (Low W a w s))
+       (BothWays (Holds (natEq (bandAt W a w s) 2)) (High W a w s)) :=
+  bandMeaning
+def checkedValidBand : (W : Type 0) -> (a : Prices W) -> (w : W) -> (s : Nat) ->
+  Not (Holds (natEq (bandAt W a w s) 0)) := bandValid
+def proof_ratioEdges : Path (Prod Nat (Prod Nat (Prod Nat Nat)))
+  (pair (priceBand 1 5 19 100) (pair (priceBand 1 5 20 100)
+    (pair (priceBand 1 5 21 100) (priceBand 0 1 0 1))))
+  (pair 1 (pair 1 (pair 2 1))) := refl
+def proof_badQuotes : Path (Prod Nat (Prod Nat (Prod Nat Nat)))
+  (pair (priceBand 0 0 20 100) (pair (priceBand 4 4 20 100)
+    (pair (priceBand 5 4 20 100) (priceBand 1 5 20 0))))
+  (pair 0 (pair 0 (pair 0 0))) := refl
+def proof_widePrices : Path (Prod Nat Nat)
+  (pair (priceBand 1 2 9223372036854775808 1)
+    (priceBand 18446744073709551614 18446744073709551615
+      18446744073709551614 18446744073709551615)) (pair 2 1) := refl
+
+def proof_scalarAudit : (w : Run) ->
+  Path Nat (firstWarning (first (second w)) (second (second w)))
+    (reportWord (classOf reportWindow w)) := firstWarningMeaning
+def proof_reportWords : Path (Prod Nat (Prod Nat Nat))
+  (pair (reportWord quiet)
+    (pair (reportWord (flagged networkGap)) (reportWord (flagged valueGap))))
+  (pair 0 (pair 1 2)) := reportWords
+def checkWarningWords : (C : Type 0) -> (w : Run) -> WarningWordMeaning C w :=
+  warningWordMeaning
+def contract_recoveryForecast : (r : Bool) ->
+  Path Nat (recoveryForecast r)
+    (boolIf r (answerWord (first (afterAnnouncement Unit unit)))
+      (answerWord (first (beforeAnnouncement Unit unit)))) := fun r => refl
+def checkExecution : (C : Type 0) -> (w : Run) -> (c : C) -> (s : Nat) ->
+  BothWays (Holds (receiptSeen (first (second w)) (second (second w)) s))
+    (Final Bool acceptsX (serviceLog (traceModel C) w s c)) := receiptMeaning
+def contract_waiting : (s : Nat) -> Path Bool (waiting s) (natLt s 2) := fun s => refl
+def checkWaiting : (s : Nat) -> WaitingMeaning s := waitingMeaning
+def contract_oldPayment : (b : Bool) -> Path Bool (oldPayment b) (neg b) :=
+  fun b => boolElim (fun x => Path Bool (oldPayment x) (neg x)) refl refl b
+def oldNewDisjoint : (b : Bool) ->
+  Not (Prod (Holds (oldPayment b)) (Holds (acceptsX b))) :=
+  fun b => boolElim (fun x => Not (Prod (Holds (oldPayment x)) (Holds (acceptsX x))))
+    (fun p => second p) (fun p => first p) b
+def contract_frozen : Path (Prod Nat Nat) (pair carriedIndex retainedIndex)
+  (pair (first (oldSurvives Unit unit unit)) (first (newReceipt Unit unit))) := refl
+def test_boundary : Bool := natEq (priceBand 1 5 20 100) 1
+def test_stillLow : Bool := boolAnd (natEq (priceBand 1 5 (price restored 3) 100) 1)
+  (receiptSeen true true 3)
+def test_partition : Bool := boolAnd (natEq (firstWarning false true) 1)
+  (neg (receiptSeen false true 3))
+def test_before : Bool := natEq (recoveryForecast false) 3
+def test_after : Bool := natEq (recoveryForecast true) 1
+-- Replaced in the stored range check. Keep this probe out of the library.
+def stressQuote : Nat -> Nat := fun n => publicProduct n n
+def contract_stressQuote : Path Nat (stressQuote 1) 1 := refl

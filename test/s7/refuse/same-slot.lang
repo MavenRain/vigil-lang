@@ -1,0 +1,3 @@
+def staleGap : Warning (traceModel Unit) (traceMarket Unit) restored 0 :=
+  pack (slotAt 0 1 0 unit unit)
+    (lowGap (Ready (traceModel Unit) restored) (Low Run (first (traceMarket Unit)) restored) 1 unit)

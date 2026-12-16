@@ -1,0 +1,3 @@
+def briefService : Restart (traceModel Unit) restored 1 2 :=
+  restart (traceModel Unit) restored 1 2 unit (traceBridge Unit)
+    (resumed Unit 2 unit)

@@ -1,0 +1,1 @@
+def waiting : Nat -> Bool := fun t => true

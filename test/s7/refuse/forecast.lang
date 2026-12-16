@@ -1,0 +1,1 @@
+def guaranteedEarly : Must Bool (byThree Unit unit) := pair true (fun b => newReceipt Unit unit)

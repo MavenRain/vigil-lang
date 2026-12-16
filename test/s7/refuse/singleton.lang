@@ -1,0 +1,1 @@
+def timePassed : Slot 3 0 := slotAt 3 0 4 unit unit

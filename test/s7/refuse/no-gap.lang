@@ -1,0 +1,1 @@
+def noWarningWhenPaid : Path AuditSummary (auditTrace restored 2) noAlert := refl

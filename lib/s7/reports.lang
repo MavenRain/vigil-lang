@@ -1,0 +1,61 @@
+-- The question is fixed to the first window of T. At zero all four
+-- runs have technical readiness and full value.
+def TraceGap : Run -> Nat -> Type 0 :=
+  fun w => Gap (Ready (traceModel Unit) w) (Low Run tracePrices w)
+def noInitialGap : (w : Run) -> Not (TraceGap w 0) :=
+  runCase (fun w => Not (TraceGap w 0))
+    (eitherFold (Not Unit) Empty Empty (fun f => f unit) (fun e => e))
+    (eitherFold (Not Unit) Empty Empty (fun f => f unit) (fun e => e))
+    (eitherFold (Not Unit) Empty Empty (fun f => f unit) (fun e => e))
+    (eitherFold (Not Unit) Empty Empty (fun f => f unit) (fun e => e))
+def onlyAtOne : (w : Run) -> (s : Nat) -> le s 1 -> TraceGap w s -> Path Nat s 1 :=
+  fun w => natCases (fun s => le s 1 -> TraceGap w s -> Path Nat s 1)
+    (fun p g => absurd (Path Nat 0 1) (noInitialGap w g))
+    (natCases (fun n => le n 0 -> TraceGap w (suc n) -> Path Nat (suc n) 1)
+      (fun p g => refl) (fun n p g => absurd (Path Nat (suc (suc n)) 1) p))
+def FirstWarning : Type 0 :=
+  Sigma (w : Run) (Warning (traceModel Unit) (traceMarket Unit) w 0)
+def warningTime : (a : FirstWarning) -> Path Nat (first (first (first (second a)))) 1 :=
+  fun a => onlyAtOne (first a) (first (first (first (second a))))
+    (second (first (first (second a)))) (second (second a))
+def reasonOf : FirstWarning -> Limit :=
+  fun a => second (warningSummary (traceModel Unit) (traceMarket Unit) (first a) 0 (second a))
+def exampleWarning : Limit -> FirstWarning :=
+  limitCase (fun l => FirstWarning)
+    (pack partition (explain Unit partition (pair unit unit) unit notYet))
+    (pack captured (explain Unit captured (pair unit unit) unit notYet))
+def warningWindow : Former :=
+  fixedFormer FirstWarning Limit limitFinite reasonOf exampleWarning
+    (limitCase (fun l => Path Limit (reasonOf (exampleWarning l)) l) refl refl)
+
+-- Include the clear case. The fourth bit pattern is spare.
+def FirstReport : Type 0 := Either Unit Limit
+def quiet : FirstReport := left Unit Limit unit
+def flagged : Limit -> FirstReport := right Unit Limit
+def firstReport : Run -> FirstReport :=
+  fun w => eitherFold Unit (Prod Nat Limit) FirstReport
+    (fun u => quiet) (fun x => flagged (second x)) (auditTrace w 0)
+def expandReport : FirstReport -> AuditSummary :=
+  eitherFold Unit Limit AuditSummary (fun u => noAlert) (alert 1)
+def reportExample : FirstReport -> Run :=
+  eitherFold Unit Limit Run (fun u => ordinary) (limitCase (fun l => Run) partition captured)
+def reportBits : FirstReport -> Bits 2 :=
+  eitherFold Unit Limit (Bits 2) (fun u => pair false false) (fun l => pair true (first l))
+def bitsReport : Bits 2 -> FirstReport :=
+  fun b => boolIf (first b) (flagged (pair (second b) (pair unit unit))) quiet
+def reportFinite : Finite FirstReport :=
+  finiteVia FirstReport (Bits 2) reportBits bitsReport
+    (eitherCase Unit Limit (fun x => Path FirstReport (bitsReport (reportBits x)) x)
+      (fun u => cong (left Unit Limit) (oneUnit u))
+      (limitCase (fun l => Path FirstReport (bitsReport (reportBits (flagged l))) (flagged l))
+        refl refl)) (allBits 2)
+def reportWindow : Former :=
+  fixedFormer Run FirstReport reportFinite firstReport reportExample
+    (eitherCase Unit Limit (fun x => Path FirstReport (firstReport (reportExample x)) x)
+      (fun u => cong (left Unit Limit) (oneUnit u))
+      (limitCase (fun l => Path FirstReport (firstReport (reportExample (flagged l))) (flagged l))
+        refl refl))
+def reportFactors : (w : Run) -> Path AuditSummary
+  (expandReport (classOf reportWindow w)) (auditTrace w 0) :=
+  runCase (fun w => Path AuditSummary (expandReport (classOf reportWindow w)) (auditTrace w 0))
+    refl refl refl refl

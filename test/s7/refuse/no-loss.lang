@@ -1,0 +1,3 @@
+def rejectsLoss : Market (traceModel Unit) := economy Run (Excess (traceModel Unit))
+  (prices Run 1 5 unit (fun w t => 100) (fun w t => 100) (fun w t => unit))
+  (fun w t bad => unit)

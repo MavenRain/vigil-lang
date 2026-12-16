@@ -1,0 +1,4 @@
+def differentClient : (S : Service) -> (e : Market (model S)) -> (w : World (model S)) ->
+  CheckReady (model S) w -> (x : Request (model S)) -> pending (model S) w x 0 ->
+  (c d : Clients (model S)) -> Not (Due (model S) w x 0 d) -> Warning (model S) e w 0 :=
+  fun S e w decide x a c d miss => diagnose S e w decide 0 x a c miss

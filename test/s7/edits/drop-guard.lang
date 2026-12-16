@@ -1,0 +1,2 @@
+def priceBand : Nat -> Nat -> Nat -> Nat -> Nat :=
+  fun p q v b => boolIf (natLe (publicProduct q v) (publicProduct p b)) 1 2

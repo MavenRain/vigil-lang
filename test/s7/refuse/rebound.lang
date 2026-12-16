@@ -1,0 +1,1 @@
+def rebound : Path Nat (price restored 3) 100 := refl

@@ -1,0 +1,18 @@
+-- T108-143. The workload has a single eligible payment and capacity
+-- for it. Network readiness is the varying technical premise.
+def network : Run -> Nat -> Bool :=
+  runCase (fun w => Nat -> Bool) (fun s => true) (fun s => neg (natLt 0 s))
+    (fun s => true) (fun s => true)
+def excess : Run -> Nat -> Bool :=
+  runCase (fun w => Nat -> Bool) (fun s => false) (fun s => false)
+    (fun s => natLt 0 s)
+    (natCases (fun s => Bool) false (fun n => neg (natLt 0 n)))
+def waiting : Nat -> Bool := fun a => natLt a 2
+def acceptsX : Bool -> Bool := fun b => b
+def traceModel : Type 0 -> Workload :=
+  fun C => workload Notice Bool Run C Unit (trace C) 1 (fun x => acceptsX)
+    (fun w x t => Holds (waiting (stage w t))) (fun w x t => Unit)
+    (fun w s => Holds (excess w s)) (fun w s => Holds (network w s))
+-- T211. Network readiness is decidable at every slot.
+def checkNetwork : (C : Type 0) -> (w : Run) -> CheckReady (traceModel C) w :=
+  fun C w s => decHolds (network w s)

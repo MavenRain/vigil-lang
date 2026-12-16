@@ -1,0 +1,21 @@
+-- A fixed width, before packaging the bound. Empty width writes Unit.
+def Codec : Type 0 -> Nat -> Type 0 :=
+  fun A n => Sigma (write : A -> Bits n) (Sigma (read : Bits n -> A)
+    ((x : A) -> Path A (read (write x)) x))
+def sized : (A : Type 0) -> (n : Nat) -> Codec A n -> Finite A :=
+  fun A n code => pack n (pack (second (layout n)) (pair refl code))
+def codeBit : (n : Nat) -> Codec (Prod Bool (Bits n)) (suc n) :=
+  natCases (fun i => Codec (Prod Bool (Bits i)) (suc i))
+    (pack (fun x => first x) (pack (fun b => pair b unit)
+      (fun x i => pair (first x) (at (oneUnit (second x)) i))))
+    (fun k => pack (fun x => x) (pack (fun x => x) (fun x => refl)))
+def liftCode : (A B : Type 0) -> (n : Nat) -> (out : A -> B) -> (back : B -> A) ->
+  ((x : A) -> Path A (back (out x)) x) -> Codec B n -> Codec A n :=
+  fun A B n out back section code => pack (fun x => first code (out x))
+    (pack (fun b => back (first (second code) b))
+      (fun x => trans (cong back (second (second code) (out x))) (section x)))
+def prefixBit : (A : Type 0) -> (n : Nat) -> Codec A n -> Codec (Prod Bool A) (suc n) :=
+  fun A n code => liftCode (Prod Bool A) (Prod Bool (Bits n)) (suc n)
+    (fun x => pair (first x) (first code (second x)))
+    (fun y => pair (first y) (first (second code) (second y)))
+    (fun x i => pair (first x) (at (second (second code) (second x)) i)) (codeBit n)

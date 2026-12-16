@@ -1,0 +1,47 @@
+-- P243-274. Public values use the same unit and external conditions.
+def Prices : Type 0 -> Type 0 :=
+  fun W => Sigma (p : Nat) (Sigma (q : Nat) (Prod (lt p q)
+    (Prod (W -> Nat -> Nat) (Sigma (base : W -> Nat -> Nat)
+      ((w : W) -> (s : Nat) -> lt 0 (base w s))))))
+def prices : (W : Type 0) -> (p q : Nat) -> lt p q -> (W -> Nat -> Nat) ->
+  (base : W -> Nat -> Nat) -> ((w : W) -> (s : Nat) -> lt 0 (base w s)) -> Prices W :=
+  fun W p q ok v base pos => pack p (pack q (pair ok (pair v (pack base pos))))
+def numerator : (W : Type 0) -> Prices W -> Nat := fun W a => first a
+def denominator : (W : Type 0) -> Prices W -> Nat := fun W a => first (second a)
+def proper : (W : Type 0) -> (a : Prices W) -> lt (numerator W a) (denominator W a) :=
+  fun W a => first (second (second a))
+def value : (W : Type 0) -> Prices W -> W -> Nat -> Nat :=
+  fun W a => first (second (second (second a)))
+def baseline : (W : Type 0) -> Prices W -> W -> Nat -> Nat :=
+  fun W a => first (second (second (second (second a))))
+def positiveBase : (W : Type 0) -> (a : Prices W) -> (w : W) -> (s : Nat) ->
+  lt 0 (baseline W a w s) := fun W a => second (second (second (second (second a))))
+
+def publicProduct : Nat -> Nat -> Nat := fun a b => natMul a b
+def Low : (W : Type 0) -> Prices W -> W -> Nat -> Type 0 :=
+  fun W a w s => le (publicProduct (denominator W a) (value W a w s))
+    (publicProduct (numerator W a) (baseline W a w s))
+def High : (W : Type 0) -> Prices W -> W -> Nat -> Type 0 :=
+  fun W a w s => Not (Low W a w s)
+def decLow : (W : Type 0) -> (a : Prices W) -> (w : W) -> (s : Nat) -> Dec (Low W a w s) :=
+  fun W a w s => decLe (publicProduct (denominator W a) (value W a w s))
+    (publicProduct (numerator W a) (baseline W a w s))
+def Loss : (W : Type 0) -> (W -> Nat -> Type 0) -> Prices W -> Type 0 :=
+  fun W bad a => (w : W) -> (s : Nat) -> bad w s -> Low W a w s
+def Economy : (W : Type 0) -> (W -> Nat -> Type 0) -> Type 0 :=
+  fun W bad => Sigma (a : Prices W) (Loss W bad a)
+def economy : (W : Type 0) -> (bad : W -> Nat -> Type 0) ->
+  (a : Prices W) -> Loss W bad a -> Economy W bad := fun W bad a f => pack a f
+def loss : (W : Type 0) -> (bad : W -> Nat -> Type 0) ->
+  (e : Economy W bad) -> Loss W bad (first e) := fun W bad e => second e
+def exclude : (W : Type 0) -> (bad : W -> Nat -> Type 0) ->
+  (e : Economy W bad) -> (w : W) -> (s : Nat) -> High W (first e) w s -> Not (bad w s) :=
+  fun W bad e w s h b => h (loss W bad e w s b)
+
+-- P294-314. The same world and slot occur in all three premises.
+def Market : Workload -> Type 0 := fun m => Economy (World m) (Excess m)
+def economic : (S : Service) -> (e : Market (model S)) ->
+  (w : World (model S)) -> (t : Nat) -> During t (delay (model S)) (Ready (model S) w) ->
+  During t (delay (model S)) (High (World (model S)) (first e) w) -> Delivers (model S) w t :=
+  fun S e w t r h => serve S w t (fun s lo hi => pair (r s lo hi)
+    (exclude (World (model S)) (Excess (model S)) e w s (h s lo hi)))

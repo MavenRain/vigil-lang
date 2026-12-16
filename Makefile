@@ -419,9 +419,94 @@ check-s6-sanitize: check-s6-laws check-s6-driver $(S6_NEGATIVE)
 	cmp build/s6/client.wasm build/s6/client-san.wasm
 	$(S6_RUN)
 
+# S7 uses the S6 library, including search, Gap and the ledger.
+S7_LIB = slots workload service economy restart queue audit partial \
+         stages trace conditions delivery market warnings recovery outlook \
+         codes through windows reports quotes observations
+S7_TEST = slots service restart audit trace runs warnings recovery windows runtime interrupt counter
+S7_LIBRARY = $(addprefix lib/s7/,$(addsuffix .lang,$(S7_LIB)))
+S7_LAWS = $(addprefix test/s7/,$(addsuffix .lang,$(S7_TEST)))
+S7_CLIENT = test/s7/client.lang
+S7_MISSING = $(filter-out $(S7_LIBRARY) $(S7_LAWS) $(S7_CLIENT),$(wildcard lib/s7/*.lang test/s7/*.lang))
+S7_BAD = $(sort $(notdir $(wildcard test/s7/refuse/*.lang)))
+S7_OK = same-clock.lang same-payment.lang same-product.lang
+S7_EDITS = $(sort $(filter-out $(S7_OK),$(notdir $(wildcard test/s7/edits/*.lang))))
+S7_NEGATIVE = $(addprefix build/s7/refuse/,$(S7_BAD))
+
+build/s7/library.lang: build/s6/library.lang $(S7_LIBRARY) Makefile
+	mkdir -p build/s7
+	cat build/s6/library.lang $(S7_LIBRARY) > $@
+
+build/s7/suite.lang: build/s7/library.lang $(S7_LAWS)
+	cat $^ > $@
+
+build/s7/client.lang: build/s7/suite.lang $(S7_CLIENT)
+	cat $^ > $@
+
+build/s7/refuse/%.lang: build/s7/suite.lang test/s7/refuse/%.lang
+	mkdir -p build/s7/refuse
+	cat $^ > $@
+
+.PHONY: check-s7-laws check-s7-driver check-s7 check-s7-sanitize
+check: check-s7-laws
+check-s7-laws: build/langc build/s7/client.lang
+	$(if $(S7_MISSING),$(error unlisted S7 sources $(S7_MISSING)))
+	build/langc check build/s7/library.lang
+	build/langc abi build/s7/library.lang
+	build/langc build build/s7/library.lang -o build/s7/library.wasm
+	wasm-validate build/s7/library.wasm
+	build/langc check build/s7/suite.lang
+	build/langc abi build/s7/suite.lang
+	build/langc build build/s7/suite.lang -o build/s7/suite.wasm
+	wasm-validate build/s7/suite.wasm
+	build/langc check build/s7/client.lang
+	build/langc abi build/s7/client.lang
+	build/langc build build/s7/client.lang -o build/s7/client.wasm
+	wasm-validate build/s7/client.wasm
+	cmp build/s7/suite.wasm build/s7/client.wasm
+
+build/s7/driver.lang: tools/s4.lang tools/s5.lang tools/s6.lang tools/s7.lang
+	mkdir -p build/s7
+	cat $^ > $@
+
+S7_CC = $(CURDIR)/build/langc
+S7_DB = $(CURDIR)/build/store
+S7_RUN = env TMPDIR="$(CURDIR)/build/s7" $(ERRANDC) run build/s7/driver.lang s7Main $(S7_CC) $(S7_DB) $(INTERP) $(CURDIR) "$(S7_BAD)" "$(S7_EDITS)"
+
+check-s7-driver: build/s7/driver.lang
+	$(if $(filter /%,$(ERRANDC)),,$(error supply an absolute ERRANDC for S7))
+	$(ERRANDC) check --json $<
+	$(ERRANDC) fmt --check $<
+
+check-s7: check-s7-laws check-s7-driver build/store $(S7_NEGATIVE)
+	$(if $(filter /%,$(INTERP)),,$(error supply an absolute INTERP for S7))
+	$(S7_RUN)
+
+check-s7-sanitize: export ASAN_OPTIONS := abort_on_error=1:exitcode=66
+check-s7-sanitize: export UBSAN_OPTIONS := abort_on_error=1:exitcode=66
+check-s7-sanitize: S7_CC = $(CURDIR)/build/s7/langc-san
+check-s7-sanitize: S7_DB = $(CURDIR)/build/s7/store-san
+check-s7-sanitize: check-s7-laws check-s7-driver $(S7_NEGATIVE)
+	$(if $(filter /%,$(INTERP)),,$(error supply an absolute INTERP for S7))
+	$(CC) $(CFLAGS) $(SANITIZE) $(VIGIL) -o build/s7/langc-san
+	$(CC) $(CFLAGS) $(SANITIZE) src/store.c $(STORE) -lsqlite3 -o build/s7/store-san
+	$(S7_CC) check build/s7/library.lang
+	$(S7_CC) abi build/s7/library.lang
+	$(S7_CC) build build/s7/library.lang -o build/s7/library-san.wasm
+	cmp build/s7/library.wasm build/s7/library-san.wasm
+	$(S7_CC) check build/s7/suite.lang
+	$(S7_CC) abi build/s7/suite.lang
+	$(S7_CC) build build/s7/suite.lang -o build/s7/suite-san.wasm
+	cmp build/s7/suite.wasm build/s7/suite-san.wasm
+	$(S7_CC) check build/s7/client.lang
+	$(S7_CC) abi build/s7/client.lang
+	$(S7_CC) build build/s7/client.lang -o build/s7/client-san.wasm
+	cmp build/s7/client.wasm build/s7/client-san.wasm
+	$(S7_RUN)
+
 clean:
 	rm -f build/s3-sqlite.o build/store build/store-test build/store-corpus build/store-cli
 	rm -rf build/store-san build/corpus-san build/store-san-bin build/store-cli-san build/*.dSYM build/s3.* build/corpus.* build/cli.* build/errand.*
-	rm -rf build/kit build/s2 build/s4 build/s5 build/s6 build/refusals build/fiber.c
+	rm -rf build/kit build/s2 build/s4 build/s5 build/s6 build/s7 build/refusals build/fiber.c
 	rm -rf build/langc build/fronttool build/domain.c build/*.wasm build/s1-sqlite.o build/s1-snapshot build/vigil-wal.*
 	if [ -d build ]; then rmdir build 2>/dev/null || true; fi

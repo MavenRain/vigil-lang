@@ -1,0 +1,1 @@
+def acceptsX : Bool -> Bool := fun b => boolAnd true b

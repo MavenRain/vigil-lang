@@ -1,0 +1,2 @@
+def noHandoff : Restart (traceModel Unit) restored 1 2 :=
+  restart (traceModel Unit) restored 1 2 unit unit (resumed Unit)

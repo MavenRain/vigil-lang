@@ -1,0 +1,27 @@
+-- T fixes these alternatives for all four runs. The complete
+-- observation of each tag uses the S4 enumeration and the S6 dual.
+def runFinite : Finite Run :=
+  finiteVia Run (Bits 2) (fun w => second w) (fun b => pair unit b)
+    (fun w i => pair (at (oneUnit (first w)) i) (second w)) (allBits 2)
+def noticeFinite : Finite Notice :=
+  finiteVia Notice Bool (fun n => first n) (fun v => pair v unit)
+    (fun n i => pair (first n) (at (oneUnit (second n)) i)) boolFinite
+def limitFinite : Finite Limit :=
+  finiteVia Limit Bool (fun l => first l) (fun v => pair v (pair unit unit))
+    (fun l i => pair (first l) (pair (at (oneUnit (first (second l))) i)
+      (at (oneUnit (second (second l))) i))) boolFinite
+def traceRuns : Former :=
+  fixedFormer Run Run runFinite (fun x => x) (fun x => x) (fun x => refl)
+def traceNotices : Former :=
+  fixedFormer Notice Notice noticeFinite (fun x => x) (fun x => x) (fun x => refl)
+def traceLimits : Former :=
+  fixedFormer Limit Limit limitFinite (fun x => x) (fun x => x) (fun x => refl)
+
+-- Only ask whether one proper quote at zero meets the Low test.
+def lowTag : Prices Unit -> Bool := fun a => first (decLow Unit a unit 0)
+def samplePrice : Bool -> Prices Unit :=
+  fun b => prices Unit 1 5 unit (fun w s => boolIf b 20 21)
+    (fun w s => 100) (fun w s => unit)
+def lowWindow : Former :=
+  fixedFormer (Prices Unit) Bool boolFinite lowTag samplePrice
+    (fun b => boolElim (fun x => Path Bool (lowTag (samplePrice x)) x) refl refl b)

@@ -1,0 +1,38 @@
+def proof_restart : (m : Workload) -> (w : World m) -> (f r : Nat) ->
+  (a : Restart m w f r) -> Path (Restart m w f r)
+    (restart m w f r (ordered m w f r a) (bridgeAt m w f r a) (continuing m w f r a)) a :=
+  fun m w f r a => refl
+def proof_live : (S : Service) -> (w : World (model S)) -> (f r : Nat) ->
+  (a : Restart (model S) w f r) -> (t : Nat) -> (p : le r t) ->
+  Path (Delivers (model S) w t) (live S w f r a t p)
+    (serve S w t (fun s lo hi =>
+      continuing (model S) w f r a s (transLe r t s p lo))) := fun S w f r a t p => refl
+def proof_backlog : (S : Service) -> (w : World (model S)) -> (f r : Nat) ->
+  (a : Restart (model S) w f r) -> (x : Request (model S)) ->
+  (before : pending (model S) w x f) -> (queue : Requeue (model S) w x f r) ->
+  (c : Clients (model S)) -> Path (Due (model S) w x r c)
+    (backlog S w f r a x before queue c)
+    (live S w f r a r (leSelf r) x
+      (requeue (model S) w x f r (ordered (model S) w f r a) before queue) c) :=
+  fun S w f r a x before queue c => refl
+def proof_readmit : (m : Workload) -> (w : World m) -> (x : Request m) ->
+  (f r : Nat) -> (p : le f r) -> (before : pending m w x f) ->
+  (ok : EligibleUntil m w x f r) -> (again : admitted m w x r) ->
+  Path (pending m w x r)
+    (requeue m w x f r p before (readmit m w x f r ok again))
+    (pair again (ok r p (leSelf r))) := fun m w x f r p before ok again => refl
+def proof_keep : (m : Workload) -> (w : World m) -> (x : Request m) ->
+  (f r : Nat) -> (p : le f r) -> (before : pending m w x f) ->
+  (ok : EligibleUntil m w x f r) -> (keep : Retained m w x f r) ->
+  Path (pending m w x r)
+    (requeue m w x f r p before (retainRequest m w x f r ok keep))
+    (pair (keep (first before) r p (leSelf r)) (ok r p (leSelf r))) :=
+  fun m w x f r p before ok keep => refl
+
+-- Even old receipts brought to the freeze from earlier slots keep their index.
+def proof_oldIndex : (m : Workload) -> (w : World m) -> (f r : Nat) ->
+  (a : Restart m w f r) -> (test : Block m -> Bool) -> (c d : Clients m) ->
+  (s t : Nat) -> (lo : le s f) -> (hi : le r t) ->
+  (old : Final (Block m) test (serviceLog m w s c)) ->
+  Path Nat (first (preserve m w f r a test c d s t lo hi old)) (first old) :=
+  fun m w f r a test c d s t lo hi old => refl

@@ -1,0 +1,73 @@
+-- P254-255. Add one slot for each step of delay. Carry the lower
+-- bound even when the starting slot and delay are both unknown.
+-- Structural recursion aligns with S6 natAdd on closed inputs within
+-- the kernel recursion and height bounds, and at delay zero for open t.
+def oneLater : (n : Nat) -> le n (suc n) :=
+  fun n => natRec (fun k => le k (suc k)) unit (fun k ih => ih) n
+def weakenLe : (m n : Nat) -> le m n -> le m (suc n) :=
+  fun m n p => transLe m n (suc n) p (oneLater n)
+def horizon : (t : Nat) -> Nat -> Sigma (u : Nat) (le t u) :=
+  fun t d => natRec (fun n => Sigma (u : Nat) (le t u))
+    (pack t (leSelf t))
+    (fun n p => pack (suc (first p)) (weakenLe t (first p) (second p))) d
+def During : Nat -> Nat -> (Nat -> Type 0) -> Type 0 :=
+  fun t d P => (s : Nat) -> le t s -> le s (first (horizon t d)) -> P s
+def limits : (t d : Nat) -> (P : Nat -> Type 0) -> During t d P ->
+  Prod (P t) (P (first (horizon t d))) :=
+  fun t d P all => pair (all t (leSelf t) (second (horizon t d)))
+    (all (first (horizon t d)) (second (horizon t d)) (leSelf (first (horizon t d))))
+
+-- P563-596. These searches decide predicates on witnesses, including
+-- their bound evidence. Test zero before the remaining successors.
+def decLe : (m n : Nat) -> Dec (le m n) := fun m n => decHolds (natLe m n)
+def searchLe : (m n : Nat) -> (g : le m n -> Type 0) ->
+  Decisions (le m n) g -> Dec (May (le m n) g) :=
+  fun m n => searchHolds (natLe m n)
+def Through : Nat -> Type 0 := fun n => Sigma (s : Nat) (le s n)
+def startSlot : (n : Nat) -> Through n := fun n => pack 0 unit
+def nextSlot : (n : Nat) -> Through n -> Through (suc n) :=
+  fun n i => pack (suc (first i)) (second i)
+def onlyStart : (P : Through 0 -> Type 0) -> P (startSlot 0) -> (i : Through 0) -> P i :=
+  fun P z i => natRec (fun s => (p : le s 0) -> P (pack s p))
+    (fun p => unitElim (fun q => P (pack 0 q)) z p)
+    (fun k ih p => absurd (P (pack (suc k) p)) p) (first i) (second i)
+def splitSlot : (n : Nat) -> (P : Through (suc n) -> Type 0) ->
+  P (startSlot (suc n)) -> ((i : Through n) -> P (nextSlot n i)) ->
+  (j : Through (suc n)) -> P j :=
+  fun n P z f j => natRec (fun s => (p : le s (suc n)) -> P (pack s p))
+    (fun p => unitElim (fun q => P (pack 0 q)) z p)
+    (fun k ih p => f (pack k p)) (first j) (second j)
+def searchZero : (g : Through 0 -> Type 0) -> Decisions (Through 0) g ->
+  Dec (May (Through 0) g) :=
+  fun g d => decideCase (g (startSlot 0)) (Dec (May (Through 0) g))
+    (fun none => no (May (Through 0) g)
+      (fun hit => onlyStart (fun j => Not (g j)) none (first hit) (second hit)))
+    (fun found => yes (May (Through 0) g) (pack (startSlot 0) found)) (d (startSlot 0))
+def searchMore : (n : Nat) ->
+  ((h : Through n -> Type 0) -> Decisions (Through n) h -> Dec (May (Through n) h)) ->
+  (g : Through (suc n) -> Type 0) -> Decisions (Through (suc n)) g ->
+  Dec (May (Through (suc n)) g) :=
+  fun n rest g d => decideCase (g (startSlot (suc n))) (Dec (May (Through (suc n)) g))
+    (fun none => decideCase (May (Through n) (fun i => g (nextSlot n i)))
+      (Dec (May (Through (suc n)) g))
+      (fun laterNone => no (May (Through (suc n)) g)
+        (fun hit => splitSlot n (fun j => Not (g j)) none
+          (fun i x => laterNone (pack i x)) (first hit) (second hit)))
+      (fun laterHit => yes (May (Through (suc n)) g)
+        (pack (nextSlot n (first laterHit)) (second laterHit)))
+      (rest (fun i => g (nextSlot n i)) (fun i => d (nextSlot n i))))
+    (fun found => yes (May (Through (suc n)) g) (pack (startSlot (suc n)) found))
+    (d (startSlot (suc n)))
+def searchThrough : (n : Nat) -> (g : Through n -> Type 0) ->
+  Decisions (Through n) g -> Dec (May (Through n) g) :=
+  fun n => natRec (fun k => (g : Through k -> Type 0) ->
+    Decisions (Through k) g -> Dec (May (Through k) g)) searchZero searchMore n
+def Slot : Nat -> Nat -> Type 0 :=
+  fun t d => Sigma (i : Through (first (horizon t d))) (le t (first i))
+def slotAt : (t d s : Nat) -> le t s -> le s (first (horizon t d)) -> Slot t d :=
+  fun t d s lo hi => pack (pack s hi) lo
+def moment : (t d : Nat) -> Slot t d -> Nat := fun t d i => first (first i)
+def slots : (t d : Nat) -> (g : Slot t d -> Type 0) ->
+  Decisions (Slot t d) g -> Dec (May (Slot t d) g) :=
+  fun t d => searchSigma (Through (first (horizon t d))) (fun i => le t (first i))
+    (searchThrough (first (horizon t d))) (fun i => searchLe t (first i))

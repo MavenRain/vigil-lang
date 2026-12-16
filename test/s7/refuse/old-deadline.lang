@@ -1,0 +1,1 @@
+def freshAsOld : Due (traceModel Unit) restored unit 0 unit := newReceipt Unit unit

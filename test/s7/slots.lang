@@ -1,0 +1,40 @@
+-- The upper bound includes both zero delay and the last successor.
+def proof_endpoints : (t d : Nat) -> Path (Prod Nat Nat)
+  (pair (first (horizon t 0)) (first (horizon t (suc d))))
+  (pair t (suc (first (horizon t d)))) := fun t d => refl
+def proof_during : (t d : Nat) -> (P : Nat -> Type 0) -> (all : During t d P) ->
+  Path (Prod (P t) (P (first (horizon t d))))
+    (limits t d P all)
+    (pair (all t (leSelf t) (second (horizon t d)))
+      (all (first (horizon t d)) (second (horizon t d)) (leSelf (first (horizon t d))))) :=
+  fun t d P all => refl
+def proof_position : (t d s : Nat) -> (lo : le t s) -> (hi : le s (first (horizon t d))) ->
+  Path (Slot t d) (slotAt t d s lo hi) (pack (pack s hi) lo) :=
+  fun t d s lo hi => refl
+def proof_shift : (n : Nat) -> (i : Through n) ->
+  Path (Through (suc n)) (nextSlot n i) (pack (suc (first i)) (second i)) :=
+  fun n i => refl
+
+-- Search an indexed predicate. A hit keeps the index and its bounds.
+def AtLeast : (t d k : Nat) -> Slot t d -> Type 0 :=
+  fun t d k i => le k (moment t d i)
+def seek : (t d k : Nat) -> Dec (May (Slot t d) (AtLeast t d k)) :=
+  fun t d k => slots t d (AtLeast t d k) (fun i => decLe k (moment t d i))
+def proof_singlePoint : Path (Dec (May (Slot 3 0) (AtLeast 3 0 3)))
+  (seek 3 0 3) (yes (May (Slot 3 0) (AtLeast 3 0 3))
+    (pack (slotAt 3 0 3 unit unit) unit)) := refl
+def proof_inclusive : Path (Dec (May (Slot 2 3) (AtLeast 2 3 5)))
+  (seek 2 3 5) (yes (May (Slot 2 3) (AtLeast 2 3 5))
+    (pack (slotAt 2 3 5 unit unit) unit)) := refl
+def proof_firstAllowed : Path (Dec (May (Slot 2 3) (AtLeast 2 3 0)))
+  (seek 2 3 0) (yes (May (Slot 2 3) (AtLeast 2 3 0))
+    (pack (slotAt 2 3 2 unit unit) unit)) := refl
+def proof_middle : Path (Dec (May (Slot 2 3) (AtLeast 2 3 4)))
+  (seek 2 3 4) (yes (May (Slot 2 3) (AtLeast 2 3 4))
+    (pack (slotAt 2 3 4 unit unit) unit)) := refl
+def proof_outside : Path (Prod Bool Bool)
+  (pair (first (seek 2 3 6)) (first (seek 0 0 1))) (pair false false) := refl
+def proof_searchFibers : (n : Nat) -> (i : Through n) ->
+  Path (Through n) (pack (first i) (second i)) i := fun n i => refl
+def throughSearch : (n : Nat) -> Search := fun n => pack (Through n) (searchThrough n)
+def windowSearch : (t d : Nat) -> Search := fun t d => pack (Slot t d) (slots t d)

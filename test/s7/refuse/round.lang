@@ -1,0 +1,1 @@
+def roundedDown : Path Nat (priceBand 1 5 21 101) 1 := refl

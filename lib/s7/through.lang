@@ -1,0 +1,41 @@
+-- Unary positions use n bits for 0 through n. Spare codes decode to
+-- an element of the domain. Only reachable codes have both round trips.
+def peelSlot : (n : Nat) -> Through (suc n) -> Prod Bool (Through n) :=
+  fun n => splitSlot n (fun j => Prod Bool (Through n)) (pair false (startSlot n))
+    (fun i => pair true i)
+def putSlot : (n : Nat) -> Prod Bool (Through n) -> Through (suc n) :=
+  fun n x => boolIf (first x) (nextSlot n (second x)) (startSlot (suc n))
+def throughCode : (n : Nat) -> Codec (Through n) n :=
+  fun k => natRec (fun n => Codec (Through n) n)
+    (pack (fun i => unit) (pack (fun u => startSlot 0)
+      (onlyStart (fun i => Path (Through 0) (startSlot 0) i) refl)))
+    (fun n code => liftCode (Through (suc n)) (Prod Bool (Through n)) (suc n)
+      (peelSlot n) (putSlot n)
+      (splitSlot n (fun i => Path (Through (suc n)) (putSlot n (peelSlot n i)) i)
+        refl (fun i => refl)) (prefixBit (Through n) n code)) k
+def throughWindow : Nat -> Former :=
+  fun n => fixedFormer (Through n) (Through n) (sized (Through n) n (throughCode n))
+    (fun x => x) (fun x => x) (fun x => refl)
+
+-- Decode into the restricted slot type. Fall back to t for an
+-- out-of-window code. This function never supplies search evidence.
+def withBound : (X : Type 0) -> X -> (b : Bool) -> (Holds b -> X) -> X :=
+  fun X base b f => decideCase (Holds b) X (fun noProof => base) f (decHolds b)
+def withBoundLaw : (X : Type 0) -> (base : X) -> (b : Bool) ->
+  (f : Holds b -> X) -> (p : Holds b) -> Path X (withBound X base b f) (f p) :=
+  fun X base b => boolElim (fun v => (f : Holds v -> X) -> (p : Holds v) ->
+      Path X (withBound X base v f) (f p))
+    (fun f p => absurd (Path X base (f p)) p)
+    (fun f p => cong f (oneUnit p)) b
+def slotCode : (t d : Nat) -> Codec (Slot t d) (first (horizon t d)) :=
+  fun t d => liftCode (Slot t d) (Through (first (horizon t d))) (first (horizon t d))
+    (fun i => first i)
+    (fun i => withBound (Slot t d) (slotAt t d t (leSelf t) (second (horizon t d)))
+      (natLe t (first i)) (fun p => pack i p))
+    (fun i => withBoundLaw (Slot t d) (slotAt t d t (leSelf t) (second (horizon t d)))
+      (natLe t (first (first i))) (fun p => pack (first i) p) (second i))
+    (throughCode (first (horizon t d)))
+def slotWindow : Nat -> Nat -> Former :=
+  fun t d => fixedFormer (Slot t d) (Slot t d)
+    (sized (Slot t d) (first (horizon t d)) (slotCode t d))
+    (fun x => x) (fun x => x) (fun x => refl)
