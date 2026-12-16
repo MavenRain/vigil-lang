@@ -1,0 +1,1 @@
+def afterCapacity : ProposalOK (roundAt original 42 fullHistory (fun b => true)) (pair (offer (roundAt original 42 fullHistory (fun b => true)) true) (batch0 slotA)) := pair refl (pair unit unit)

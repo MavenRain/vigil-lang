@@ -1,0 +1,1 @@
+def wrongParent : Path Proposal (first payment42) (offer (roundAt original 42 forkCut (fun b => true)) true) := refl

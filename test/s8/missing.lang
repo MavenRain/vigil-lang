@@ -1,0 +1,11 @@
+-- A responder is enabled and available. Each other index is missing.
+def proof_complement8 : (n : Nat) -> (a : Mask) ->
+  Path Nat (sum8 (pair (countIn n a) (absentCount n a))) n := partitionCount
+def proof_faultRule : (q : Rules) -> (a : Mask) ->
+  Path (Type 0) (Enough q a)
+    (le (sum8 (pair (needed q) (absentCount (sizeOf q) a))) (sizeOf q)) := canCollect
+def proof_blockedRule : (p : Deployment) -> (w : World (work p)) -> (s : Nat) ->
+  Path (Type 0) (Excess (work p) w s)
+    (Not (le (sum8 (pair (needed (activeRules p w s))
+      (absentCount (sizeOf (activeRules p w s)) (responsive p w s))))
+      (sizeOf (activeRules p w s)))) := missingThreshold

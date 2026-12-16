@@ -1,0 +1,1 @@
+def missingCounts : Enough fourThree (votesFor round42 (pair (first payment42) (batch2 slotA slotB))) := unit

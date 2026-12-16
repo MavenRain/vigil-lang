@@ -73,11 +73,37 @@ V make(K *k, int op, int count, V a, V b, V c, V d, V e, V f) {
 
 void kernel_init(K *k) {
   memset(k, 0, sizeof *k);
+  k->cache_epoch = 1;
   arena_init(&k->arena, (size_t)256 << 20);
   diag_init(&k->diag);
   A(BAD) = &invalid;
   for (int i = 1; i < ATOMS; ++i)
     A(i) = make(k, i, 0, NULL, NULL, NULL, NULL, NULL, NULL);
+}
+
+void kernel_begin_unit(K *k) {
+  if (k->epoch_verifs >= VERIFY_LIMIT) {
+    k->cache_epoch++;
+    k->epoch_verifs = 0;
+  }
+  k->verifications = 0;
+  k->prior_epoch_verifs = k->epoch_verifs;
+  k->hit_prior_cache = 0;
+}
+
+void kernel_flush_verifications(K *k) {
+  if (k->epoch_verifs) {
+    k->cache_epoch++;
+    k->epoch_verifs = 0;
+  }
+  k->verifications = 0;
+  k->prior_epoch_verifs = 0;
+  k->hit_prior_cache = 0;
+}
+
+int kernel_verifications_ambiguous(const K *k) {
+  return k->hit_prior_cache &&
+         k->prior_epoch_verifs + k->verifications > VERIFY_LIMIT;
 }
 
 V fresh(K *k, const char *hint) {
@@ -176,10 +202,23 @@ V apply(K *k, V f, V a) {
 V wh(K *k, V v) {
   if (k->diag.set) return A(BAD);
   if (!v->count) return v;
-  if (v->cache) return v->cache;
+  if (v->cache && (!v->cache_epoch || v->cache_epoch == k->cache_epoch)) {
+    if (v->cache_epoch) {
+      k->verify_tainted = 1;
+      if (k->prior_epoch_verifs) k->hit_prior_cache = 1;
+    }
+    return v->cache;
+  }
   if (!enter(k)) return A(BAD);
+  int saved = k->verify_tainted;
+  k->verify_tainted = 0;
   V r = reduce(k, v);
   if (r != v) r = wh(k, r);
-  if (!k->diag.set) v->cache = r;
+  int hit = k->verify_tainted;
+  k->verify_tainted = saved || hit;
+  if (!k->diag.set) {
+    v->cache = r;
+    v->cache_epoch = hit ? k->cache_epoch : 0;
+  }
   return leave(k, r);
 }

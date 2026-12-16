@@ -1,0 +1,1 @@
+def excessive : Nat -> Nat := fun n => natMul (natMul (natMul (natMul n n) n) n) n

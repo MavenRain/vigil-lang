@@ -1,0 +1,1 @@
+def omittedVote : Bool := slhVote ordinaryHeader voteBook 0

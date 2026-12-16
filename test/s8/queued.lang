@@ -1,0 +1,27 @@
+-- The full trace keeps the original admission, eligibility and ready
+-- fields. The only bad quorum is the captured slot.
+def proof_threeSlots : (C : Type 0) ->
+  Path (Prod (Through 4) (Prod (Through 4) (Through 2)))
+    (pair (boundedVotes 4 (responsive (wholeNet C) unit 0))
+      (pair (boundedVotes 4 (responsive (wholeNet C) unit 1))
+        (boundedVotes 2 (responsive (wholeNet C) unit 2))))
+    (pair (pack 3 unit) (pair (pack 0 unit) (pack 2 unit))) := fun C => refl
+def proof_actualThreshold : (C : Type 0) -> (s : Nat) ->
+  Path (Prod (Type 0) (Type 0))
+    (pair (Ready (work (wholeNet C)) unit s) (pending (work (wholeNet C)) unit unit s))
+    (pair (Ready (traceModel C) restored s) (pending (traceModel C) restored unit s)) :=
+  fun C s => refl
+def proof_retainedAndReadmitted : (C : Type 0) -> (c : C) ->
+  Path (Prod (Due (work (wholeNet C)) unit unit 2 c)
+             (Due (work (wholeNet C)) unit unit 2 c))
+    (pair (backlog (wholeService C) unit 1 2 (signedRestart C (trustedBridge C))
+        unit (pair unit unit) (traceQueue C) c)
+      (backlog (wholeService C) unit 1 2 (signedRestart C (trustedBridge C))
+        unit (pair unit unit)
+        (readmit (work (wholeNet C)) unit unit 1 2 (fun s lo hi => unit) unit) c))
+    (pair (pack 1 (pack unit unit)) (pack 1 (pack unit unit))) := fun C c => refl
+def proof_survivesRotation : (C : Type 0) -> (c d : C) ->
+  Path (Final Bool oldPayment (serviceLog (work (wholeNet C)) unit 3 d))
+    (preserve (work (wholeNet C)) unit 1 2 (signedRestart C (trustedBridge C))
+      oldPayment c d 0 3 unit unit (pack 0 (pack unit unit)))
+    (pack 0 (pack unit unit)) := fun C c d => refl

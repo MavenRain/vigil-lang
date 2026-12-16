@@ -1,0 +1,1 @@
+def test_damaged : Bool := slhVote ordinaryHeader voteBook 0 sigDamaged

@@ -1,0 +1,1 @@
+def inactiveCounts : Enough fourThree (votesFor round42 (pair (first payment42) (atN slotD))) := unit

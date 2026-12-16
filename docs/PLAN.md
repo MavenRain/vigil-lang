@@ -10,6 +10,7 @@ repairs. It must refuse a forecast that claims to finalize a block.
 **S1 sets the scope. S2 checks proofs and scalar entries. S3 checks edits.**
 **S4 checks finite observations. S5 checks logs and receipts.**
 **S6 checks forecasts and repairs. S7 checks service and recovery.**
+**S8 checks signatures, quorum agreement and authority changes.**
 [Status](STATUS.md) and [validation](VALIDATION.md) describe them.
 Sections 2 and 12 record decisions. The remaining implementation
 plans are proposals unless marked USER. The S numbers track
@@ -171,6 +172,9 @@ base. Each quotient fixes its window before comparing states.
   The service records use functions and dependent pairs. Search keeps
   the indexed evidence. The small first-window report alone cannot
   identify the future run or prove a deadline miss.
+- S8 checks [four fixed observations](PROTOCOL.md#fixed-observations)
+  for positions, counts, ballot choices and check requests. They use
+  the stationary dual. The full signatures remain separate.
 
 Pass the signature, observer, finite image and its evidence together
 as a first-class value. For each quotient require a bound and an
@@ -219,8 +223,11 @@ operation. Every future extension needs a total lowering and a bound.
 
 S5 proves locality and requires chronological histories, local
 extension and agreement in one admitted world. A handoff preserves
-receipts after synchronization. The protocol must still supply the
-evidence, including its trust, network and fault assumptions.
+receipts after synchronization. [S8](PROTOCOL.md) supplies the signed
+evidence for the example. It proves agreement under durable locks
+and a strict fault bound. Service uses the actual quorum shortfall
+and conditional scheduling and delivery. Trusted enrollment, physical
+faults and coverage of real continuations remain assumptions.
 
 ## 6. Database and transactions (R7, R8)
 
@@ -307,7 +314,7 @@ choosing separate functions (Q10).
 | S5 | Implemented for [observers, histories, logs, chains, the safety law and receipt transport](LEDGER.md) (P79-226). |
 | S6 | Implemented for [questions, outlooks, May and Must, four verdicts, blockers, repairs and information requests](FORECAST.md) (P353-547). Checks the slot 42 example (N) under its stated assumptions. |
 | S7 | Implemented for [conditional service, the optional loss premise, restart and timed diagnosis](SERVICE.md) (P238-344, P563-632). Checks the recovery model (T) on the ledger. |
-| S8 | Implement the n-validator protocol specified from the start, including SLH-DSA votes, certificates and checked recovery (Q4, Q7, Q9). |
+| S8 | Implemented the [bounded n-validator protocol](PROTOCOL.md) with SLH-DSA certificates, conditional agreement and service, and a separate checked recovery quorum (Q4, Q7, Q9). |
 | S9 | Wasm module: node, validator, light client. |
 | S10 | Execution proofs with a hash-based STARK and FRI. |
 | S11 | EVM verifier bytecode for checkpoints and execution proofs. |

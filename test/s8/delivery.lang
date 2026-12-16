@@ -1,0 +1,13 @@
+-- Use the actual signed successor ballot in the restored run.
+def proof_signedDeadline : (C : Type 0) -> (c : C) ->
+  Path (Final Bool acceptsX (serviceLog (traceModel C) restored 3 c))
+    (serve (protocolService (resumedNet C) (resumedPipeline C)) unit 2
+      (resumedWindow C) unit (pair refl unit) c)
+    (pack 1 (pack unit unit)) := fun C c => refl
+def proof_allResponders : (n : Nat) -> (up counted : Mask) ->
+  (p : IncludesSigners n up counted) ->
+  Path (Through (countIn n counted))
+    (pack (countIn n up) (countSubset n up counted p))
+    (countedSubset n up counted p) := fun n up counted p => refl
+def proof_faultAtTwo : Path (Prod (Type 0) (Type 0))
+  (pair (Enough fourThree splitA) (Enough fourThree threeA)) (pair Empty Unit) := refl

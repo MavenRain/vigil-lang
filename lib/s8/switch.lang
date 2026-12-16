@@ -1,0 +1,30 @@
+-- From the freeze onward, wait for the authorized boundary. Before
+-- synchronization the old roster remains visible but cannot append.
+def phaseRound : Rotation -> Log Bool -> Nat -> (Bool -> Bool) -> Bool -> Round :=
+  fun change h s valid liveNow =>
+    roundAt (boolIf liveNow (incoming change) (outgoing change)) s h
+      (fun b => boolAnd liveNow (valid b))
+def switched : (C : Type 0) -> (old new : C -> Log Bool) ->
+  (change : Rotation) -> (h : Handoff Bool C old new) ->
+  Authorized C old new change h -> Nat -> (Bool -> Bool) -> Round :=
+  fun C old new change h ok s valid =>
+    phaseRound change (second (install C old new change h ok)) s valid (natLe (syncAt change) s)
+def liveRound : (C : Type 0) -> (old new : C -> Log Bool) ->
+  (change : Rotation) -> (h : Handoff Bool C old new) ->
+  (ok : Authorized C old new change h) -> (s : Nat) ->
+  (p : le (syncAt change) s) -> (valid : Bool -> Bool) ->
+  Path Round (switched C old new change h ok s valid)
+    (afterInstall C old new change h ok s p valid) :=
+  fun C old new change h ok s p valid =>
+    cong (phaseRound change (second (install C old new change h ok)) s valid)
+      (isTruePath (natLe (syncAt change) s) p)
+def whenFrozen : (b v : Bool) -> Not (Holds b) -> Path Bool (boolAnd b v) false :=
+  fun b v => boolElim (fun x => Not (Holds x) -> Path Bool (boolAnd x v) false)
+    (fun p => refl) (fun p => absurd (Path Bool v false) (p unit)) b
+def frozenRound : (C : Type 0) -> (old new : C -> Log Bool) ->
+  (change : Rotation) -> (h : Handoff Bool C old new) ->
+  (ok : Authorized C old new change h) -> (s : Nat) ->
+  Not (le (syncAt change) s) -> (valid : Bool -> Bool) -> (bit : Bool) ->
+  Path Bool (validates (switched C old new change h ok s valid) bit) false :=
+  fun C old new change h ok s p valid bit =>
+    whenFrozen (natLe (syncAt change) s) (valid bit) p

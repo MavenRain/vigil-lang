@@ -1,0 +1,1 @@
+def unauthenticated : Authorized Bool (beforeCut Bool) (afterCut Bool) change12 (traceBridge Bool) := authorized

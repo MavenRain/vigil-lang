@@ -1,0 +1,1 @@
+def credit : Bool -> Nat -> Nat := fun b n => boolIf b (first (horizon n 1)) n

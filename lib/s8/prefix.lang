@@ -1,0 +1,22 @@
+-- The limited ledger uses one validated execution bit per block.
+-- Keep every bit in order. The height distinguishes leading zeros.
+def atOr : Log Bool -> Bool -> Nat -> Bool :=
+  fun h base i => withBound Bool base (natLt i (height Bool h)) (block Bool h i)
+def stamp : Log Bool -> TwoWords :=
+  fun h => pair (height Bool h)
+    (natRec (fun i => Nat) 0
+      (fun i code => credit (atOr h false i) (natMul code 2)) (height Bool h))
+def extendBy : Log Bool -> Bool -> Log Bool :=
+  fun h b => cut Bool (suc (height Bool h)) (fun i p => atOr h b i)
+def appendExtension : (h : Log Bool) -> (b : Bool) -> Extends Bool h (extendBy h b) :=
+  fun h b => pair (oneLater (height Bool h)) (fun i x y =>
+    inv (withBoundLaw Bool b (natLt i (height Bool h)) (block Bool h i) x))
+def ifOutside : (b test : Bool) -> (f : Holds test -> Bool) -> Not (Holds test) ->
+  Path Bool (withBound Bool b test f) b :=
+  fun b test => boolElim (fun v => (f : Holds v -> Bool) -> Not (Holds v) ->
+      Path Bool (withBound Bool b v f) b)
+    (fun f p => refl) (fun f p => absurd (Path Bool (f unit) b) (p unit)) test
+def endBit : (h : Log Bool) -> (b : Bool) ->
+  Path Bool (atOr h b (height Bool h)) b :=
+  fun h b => ifOutside b (natLt (height Bool h) (height Bool h))
+    (block Bool h (height Bool h)) (strictSelf (height Bool h))

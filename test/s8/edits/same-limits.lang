@@ -1,0 +1,2 @@
+def limitsWord : Nat -> Nat -> Bool :=
+  fun n k => boolIf (natLe 1 k) (boolIf (natLe k n) (natLe n 32) false) false

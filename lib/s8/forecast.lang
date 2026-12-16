@@ -1,0 +1,20 @@
+-- One opportunity, two fixed responders. The last two positions
+-- depend on achieved conditions and the same S6 continuation.
+def rules42 : Rules := rules 4 3 (pair unit (pair unit unit))
+def available42 : Bool -> Bool -> Mask :=
+  fun c d i => boolOr (natLt i 2) (boolIf (natEq i 2) c (boolAnd (natEq i 3) d))
+def third42 : Bool -> Bool -> Bool :=
+  fun c d => enoughWord 4 3 (countIn 4 (available42 c d))
+def thirdMeaning : (c d : Bool) -> BothWays (Holds (third42 c d)) (Enough rules42 (available42 c d)) :=
+  fun c d => enoughWordMeaning rules42 (available42 c d)
+def thirdLaw : (c d : Bool) -> Path Bool (third42 c d) (boolOr c d) :=
+  fun c d => boolElim (fun x => (y : Bool) -> Path Bool (third42 x y) (boolOr x y))
+    (fun y => boolElim (fun z => Path Bool (third42 false z) (boolOr false z)) refl refl y)
+    (fun y => boolElim (fun z => Path Bool (third42 true z) (boolOr true z)) refl refl y) c d
+def reaches42 : Plan -> Fact := fun p w => third42 (keepC p) (boolOr (arrangeD p) (first w))
+def slot42Law : (p : Plan) -> (w : Weather) ->
+  Path (Prod Bool Bool)
+    (pair (reaches42 p w) (boolAnd (reaches42 p w) (dataReady p w)))
+    (pair (votes p w) (payment p w)) :=
+  fun p w => cong (fun (b : Bool) => pair b (boolAnd b (dataReady p w)))
+    (thirdLaw (keepC p) (boolOr (arrangeD p) (first w)))

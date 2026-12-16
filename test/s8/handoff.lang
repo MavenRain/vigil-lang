@@ -1,0 +1,53 @@
+def change12 : Rotation := rotate original successor guardians 1 2
+def seal0 : Packet := packet 0 2 sigR
+def seal2 : Packet := packet 2 2 sigS
+def release12 : Batch := batch2 seal0 seal2
+def proof_authorized : Path (Through 3)
+  (endorsements change12 oldCut release12) (pack 2 unit) := refl
+def proof_separate : Path (Prod (Through 3) (Through 4))
+  (pair (endorsements change12 oldCut (batch2 (packet 0 2 sigA) (packet 2 2 sigC)))
+    (votes42 (batch2 seal0 seal2))) (pair (pack 0 unit) (pack 0 unit)) := refl
+def proof_tiedToAnchor : Path (Prod (Through 3) (Through 3))
+  (pair (endorsements change12 forkCut release12)
+    (endorsements change12 (cut Bool 0 (fun k p => false)) release12))
+  (pair (pack 0 unit) (pack 0 unit)) := refl
+def proof_noDoubleRelease : Path (Prod (Through 3) (Through 3))
+  (pair (endorsements change12 oldCut (batch2 seal0 seal0))
+    (endorsements change12 oldCut (batch2 seal0 (packet 2 3 sigS))))
+  (pair (pack 1 unit) (pack 1 unit)) := refl
+def proof_handoffFields : Path (Prod (Through 3) (Through 3))
+  (pair (endorsements (rotate original successor guardians 1 3) oldCut release12)
+    (endorsements (rotate original successor guardians 0 2) oldCut release12))
+  (pair (pack 0 unit) (pack 0 unit)) := refl
+def beforeCut : (C : Type 0) -> C -> Log Bool :=
+  fun C => serviceLog (traceModel C) restored 1
+def afterCut : (C : Type 0) -> C -> Log Bool :=
+  fun C => serviceLog (traceModel C) restored 2
+def trustedBridge : (C : Type 0) ->
+  Authorized C (beforeCut C) (afterCut C) change12 (traceBridge C) :=
+  fun C => authorize C (beforeCut C) (afterCut C) change12 (traceBridge C)
+    release12 refl unit unit unit unit unit
+def restartWith : (C : Type 0) ->
+  Authorized C (beforeCut C) (afterCut C) change12 (traceBridge C) ->
+  FromSlot (traceModel C) restored 2 -> Restart (traceModel C) restored 1 2 :=
+  fun C ok ready => restart (traceModel C) restored 1 2
+    (first (second (second ok))) (traceBridge C) ready
+def proof_continuation : (C : Type 0) ->
+  Path Authority (active (afterInstall C (beforeCut C) (afterCut C) change12
+    (traceBridge C) (trustedBridge C) 3 unit (fun b => true))) successor :=
+  fun C => refl
+def nextBallot : (C : Type 0) -> Approved
+  (afterInstall C (beforeCut C) (afterCut C) change12 (traceBridge C)
+    (trustedBridge C) 3 unit (fun b => true)) newPayment := fun C => accepted3
+def proof_oldAndNew : (C : Type 0) -> (c d : C) ->
+  Path (Prod (Final Bool oldPayment (afterCut C d))
+    (Final Bool acceptsX (serviceLog (traceModel C) restored 3 d)))
+  (pair (restoreReceipt C (beforeCut C) (afterCut C) change12 (traceBridge C)
+     (trustedBridge C) oldPayment c d (pack 0 (pack unit unit)))
+    (backlog (traceService C) restored 1 2
+      (restartWith C (trustedBridge C) (resumed C)) unit (pair unit unit) (traceQueue C) d))
+  (pair (pack 0 (pack unit unit)) (pack 1 (pack unit unit))) :=
+  fun C c d => refl
+def proof_oldVotesRetired : Path (Through 2)
+  (support round3 (pair (offer round3 true)
+    (batch2 (packet 0 3 sigA) (packet 1 3 sigB)))) (pack 0 unit) := refl

@@ -1,0 +1,1 @@
+def signersFromChoice : Path Nat (first (votes42 (batch0 slotA))) (first (support round42 payment42)) := refl

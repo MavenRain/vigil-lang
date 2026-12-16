@@ -1,0 +1,1 @@
+def countIn : Nat -> Mask -> Nat := fun n a => n

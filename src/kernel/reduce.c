@@ -199,6 +199,7 @@ V reduce(K *k, V t) {
       return arithmetic(k,t);
     case TR_REC: return truncate_elim(k,t);
     case EV_IND: return evidence_step(k,t);
+    case SLH_VOTE: case SLH_RECOVER: return protocol_step(k,t);
     case PARTIAL:
       for (V w = X(t,0); w->op == SIDE; w = X(w,2))
         if (wh(k,X(w,0)) == A(TRUTH)) return X(w,1);

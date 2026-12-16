@@ -1,0 +1,1 @@
+def staleKey : Approved round3 (pair (offer round3 true) (batch2 (packet 0 3 sigA) (packet 1 3 sigB))) := approve round3 (pair (offer round3 true) (batch2 (packet 0 3 sigA) (packet 1 3 sigB))) refl unit unit unit

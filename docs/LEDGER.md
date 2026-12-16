@@ -142,10 +142,11 @@ A new search could pick 3. The proof keeps 1.
 
 A conflicting pair of old logs rules out every possible anchor.
 A shorter new view can still be catching up. The handoff describes
-the synchronized state. Authentication of the epoch change, retirement
-of the old authority and availability of the checkpoint remain protocol
-obligations (P229-234). No implementation of voting or recovery follows
-from these conditional proofs.
+the synchronized state. [S8](PROTOCOL.md#a-change-of-authority)
+checks separate endorsements on this anchor, installs a new roster
+and epoch, and rules out a prior vote. Availability of the checkpoint,
+consistent freezing and persistence remain deployment obligations
+(P229-234). The S5 transport theorem applies to any handoff.
 
 See [validation](VALIDATION.md) for edit replay, refusals, scalar
 bounds and portable snapshots.

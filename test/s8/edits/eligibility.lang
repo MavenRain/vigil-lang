@@ -1,0 +1,2 @@
+def eligibleMask : Book -> Nat -> Batch -> (Nat -> Signature8 -> Bool) -> Mask :=
+  fun book cutoff rows check i => seenSignature rows cutoff i (check i)

@@ -1,0 +1,20 @@
+-- Repeated invalid protocol checks reuse pooled scratch slots without exhausting the arena.
+def dupHeader : Header8 :=
+  pair (pair (pair (pair 17 7) (pair 9 42)) (pair (pair 2 1) (pair 0 0)))
+       (pair (pair (pair 1 0) (pair 0 0)) (pair (pair 0 0) (pair 0 0)))
+def dupBook : Book := fun k => pair (pair (pair 1 2) (pair 3 4)) true
+def proof_slotReuse : Path (Prod Bool (Prod Bool (Prod Bool Bool)))
+  (pair
+    (natRec (fun i => Bool) true (fun a p =>
+      natRec (fun j => Bool) p (fun b q =>
+        boolAnd q (neg (slhVote dupHeader dupBook (natSub b b) sigA)))
+      100) 250)
+    (pair
+      (natRec (fun j => Bool) true (fun b q =>
+        boolAnd q (neg (slhRecover changeHeader voteBook voteBook nextBook (natSub b b) sigR))) 300)
+      (pair
+        (natRec (fun j => Bool) true (fun b q =>
+          boolAnd q (neg (slhRecover changeHeader voteBook rescueBook voteBook (natSub b b) sigS))) 300)
+        (natRec (fun j => Bool) true (fun b q =>
+          boolAnd q (neg (slhRecover changeHeader voteBook rescueBook rescueBook (natSub b b) sigR))) 300))))
+  (pair true (pair true (pair true true))) := refl

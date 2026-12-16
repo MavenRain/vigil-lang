@@ -1,0 +1,1 @@
+def badCounts : Enough fourThree (votesFor round42 (pair (first payment42) (atN badC))) := unit

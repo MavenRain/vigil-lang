@@ -1,0 +1,1 @@
+def slotA : Packet := packet 0 42 sigR

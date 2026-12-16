@@ -1,4 +1,4 @@
-def s5BadInput : Text -> Check := fun name n out err => (fun (e : Text) => boolAnd (intEq (natToInt n) 2) (boolAnd (bytesEq out b"") (boolAnd (oneLine e) (textStartsWith "langc: EVAL_ARGS: {name}: " e)))) (show err)
+def s5BadInput : Text -> Check := fun name n out err => (fun (p e : Text) => boolAnd (intEq (natToInt n) 2) (boolAnd (bytesEq out b"") (boolAnd (oneLine e) (boolAnd (textStartsWith p e) (intLt (intAdd (natToInt (textLen p)) 1) (natToInt (textLen e))))))) "langc: EVAL_ARGS: {name}: " (show err)
 def s5Checked : Check := exact "ok checked=380 reused=0 replayed=0 tests=3 contracts=5 proofs=118 entries=12\n"
 def s5Library : Check := exact "ok checked=292 reused=0 replayed=0 tests=0 contracts=0 proofs=76 entries=0\n"
 def s5PayEdit : Check := exact "ok checked=12 reused=0 replayed=0 tests=2 contracts=3 proofs=2 entries=12\n"
@@ -6,7 +6,7 @@ def s5IndexEdit : Check := exact "ok checked=5 reused=2 replayed=23 tests=2 cont
 def s5CarryEdit : Check := exact "ok checked=10 reused=4 replayed=251 tests=2 contracts=2 proofs=5 entries=12\n"
 def s5File : Text -> Text -> Text -> Text := fun base tree name => "{base}/{tree}/s5/{name}"
 def s5Pair : Text -> List Text -> List Text -> Check := fun name xs ys => exact (lineFor name xs ys)
-def s5InputLaw : Path (Prod Bool (Prod Bool Bool)) (pair (s5BadInput "middleBlock" 2 b"" b"langc: EVAL_ARGS: middleBlock: domain\n") (pair (s5BadInput "middleBlock" 2 b"" b"langc: EVAL_ARGS: latestBlock: domain\n") (s5BadInput "middleBlock" 2 b"" b"langc: EVAL_ARGS: middleBlock: domain\nextra\n"))) (pair true (pair false false)) := refl
+def s5InputLaw : Path (Prod Bool (Prod Bool (Prod Bool Bool))) (pair (s5BadInput "middleBlock" 2 b"" b"langc: EVAL_ARGS: middleBlock: domain\n") (pair (s5BadInput "middleBlock" 2 b"" b"langc: EVAL_ARGS: latestBlock: domain\n") (pair (s5BadInput "middleBlock" 2 b"" b"langc: EVAL_ARGS: middleBlock: \n") (s5BadInput "middleBlock" 2 b"" b"langc: EVAL_ARGS: middleBlock: domain\nextra\n")))) (pair true (pair false (pair false false))) := refl
 
 def s5ImportLaw : Path (Prod Bool (Prod Bool (Prod Bool (Prod Bool (Prod Bool Bool))))) (pair (s5Checked 0 b"ok checked=380 reused=0 replayed=0 tests=3 contracts=5 proofs=118 entries=12\n" b"") (pair (s5Checked 0 b"ok checked=365 reused=0 replayed=0 tests=3 contracts=4 proofs=116 entries=12\n" b"") (pair (s5Checked 0 b"ok checked=380 reused=0 replayed=0 tests=3 contracts=5 proofs=118 entries=11\n" b"") (pair (s5Checked 0 b"ok checked=380 reused=0 replayed=0 tests=3 contracts=5 proofs=117 entries=12\n" b"") (pair (s5Checked 0 b"ok checked=380 reused=0 replayed=0 tests=3 contracts=4 proofs=118 entries=12\n" b"") (s5Checked 0 b"ok checked=380 reused=1 replayed=0 tests=3 contracts=5 proofs=118 entries=12\n" b"")))))) (pair true (pair false (pair false (pair false (pair false false))))) := refl
 

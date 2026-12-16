@@ -1,0 +1,1 @@
+def otherEpoch : Approved (challenged epochSwap 42) payment42 := accepted42

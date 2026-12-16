@@ -1,0 +1,1 @@
+def notValidated : Approved (roundAt original 42 oldCut (fun b => false)) payment42 := accepted42

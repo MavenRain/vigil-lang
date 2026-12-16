@@ -1,0 +1,2 @@
+def runtimeVote : Nat -> Bool :=
+  fun i => slhVote ordinaryHeader voteBook i sigA

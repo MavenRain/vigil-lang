@@ -1,0 +1,1 @@
+def quorumAlone : SafeFaults (rules 4 2 (pair unit (pair unit unit))) (fun i => false) := unit

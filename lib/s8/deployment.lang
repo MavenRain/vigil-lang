@@ -1,0 +1,40 @@
+-- A round at each slot and the eligible participants available then.
+def Station : Nat -> Type 0 :=
+  fun s => Sigma (r : Round) (Prod (Path Nat (slotOf r) s) Mask)
+def unitRules : (s : Nat) -> Station s -> Rules := fun s station => voting (first station)
+def availableAt : (s : Nat) -> Station s -> Mask :=
+  fun s station i => boolAnd (second (bookOf (active (first station)) i))
+    (second (second station) i)
+def Traffic : Type 1 :=
+  Sigma (E : Type 0) (Sigma (W : Type 0) (Sigma (C : Type 0)
+    (Sigma (X : Type 0) (Chain E Bool W C))))
+def worlds8 : Traffic -> Type 0 := fun a => first (second a)
+def requests8 : Traffic -> Type 0 := fun a => first (second (second (second a)))
+def Deployment : Type 1 :=
+  Sigma (a : Traffic)
+    (Prod Nat (Prod (requests8 a -> Bool -> Bool)
+      (Prod (worlds8 a -> requests8 a -> Nat -> Type 0)
+        (Prod (worlds8 a -> requests8 a -> Nat -> Type 0)
+          (Prod (worlds8 a -> Nat -> Type 0) (worlds8 a -> (s : Nat) -> Station s))))))
+def deployment : (E W C X : Type 0) -> Chain E Bool W C -> Nat -> (X -> Bool -> Bool) ->
+  (W -> X -> Nat -> Type 0) -> (W -> X -> Nat -> Type 0) -> (W -> Nat -> Type 0) ->
+  (W -> (s : Nat) -> Station s) -> Deployment :=
+  fun E W C X l d test admit valid ready slots =>
+    pack (pack E (pack W (pack C (pack X l))))
+      (pair d (pair test (pair admit (pair valid (pair ready slots)))))
+def stationAt : (p : Deployment) -> worlds8 (first p) -> (s : Nat) -> Station s :=
+  fun p => second (second (second (second (second (second p)))))
+def roundFor : (p : Deployment) -> worlds8 (first p) -> Nat -> Round :=
+  fun p w s => first (stationAt p w s)
+def activeRules : (p : Deployment) -> worlds8 (first p) -> Nat -> Rules :=
+  fun p w s => unitRules s (stationAt p w s)
+def responsive : (p : Deployment) -> worlds8 (first p) -> Nat -> Mask :=
+  fun p w s => availableAt s (stationAt p w s)
+def work : Deployment -> Workload :=
+  fun p => workload (first (first p)) Bool (worlds8 (first p))
+    (first (second (second (first p)))) (requests8 (first p))
+    (second (second (second (second (first p)))))
+    (first (second p)) (first (second (second p)))
+    (first (second (second (second p)))) (first (second (second (second (second p)))))
+    (fun w s => Not (Enough (activeRules p w s) (responsive p w s)))
+    (first (second (second (second (second (second p))))))

@@ -1,5 +1,75 @@
 # Validation
 
+## S8 on AArch64 Darwin
+
+Use [PIN](../PIN), the pinned SQLite 3.54.1 sources and both absolute
+tool paths. Keep the earlier gates below. Read the
+[protocol assumptions and encoding](PROTOCOL.md) before interpreting
+the results.
+
+```text
+make check-s8 ERRANDC=/path/to/errand-langc INTERP=/path/to/wasm-interp
+make check-s8-sanitize ERRANDC=/path/to/errand-langc INTERP=/path/to/wasm-interp
+```
+
+`make check` includes `check-s8-laws`. Check the [library](../lib/s8/),
+[suite](../test/s8/) and [client](../test/s8/client.lang) in order.
+Compute the bounds and validate the three Wasm modules. The client
+must leave the suite module unchanged. The
+[driver](../tools/s8.lang) checks the [library ABI](../test/s8/library.abi)
+and [extra exports](../test/s8/extra.abi) byte for byte.
+
+| Program in the store | Definitions | Proofs | Tests | Contracts | Entries |
+|---|---:|---:|---:|---:|---:|
+| S8 library including S4 through S7 | 1041 | 147 | 0 | 0 | 23 |
+| Separate verification limit case | 1056 | 148 | 0 | 0 | 23 |
+| Limit case after one incremental proof | 1057 | 149 | 0 | 0 | 23 |
+| Library and S8 suite | 1237 | 235 | 5 | 4 | 34 |
+| With the client after replay | 1241 | 238 | 5 | 4 | 34 |
+
+| Evidence | Check |
+|---|---|
+| [Quorums](../test/s8/quorum.lang) and [safety](../test/s8/safety.lang) | Recover a common honest index, apply the lock and compare logs. Exhibit a split and a faulty intersection at equality. |
+| [Signature vectors](../test/s8/crypto.lang) and [bounds](../test/s8/limits.lang) | Verify independently signed messages. Change the key at a fixed signer index, change the signer index or change the message body. Change the first or last signature byte, or set a high bit beyond the encoding. Exercise the 32nd position, 64 packets, valid aliased-roster collision signatures and the high bit of a full prefix. |
+| [Ballots](../test/s8/ballots.lang) and [origins](../test/s8/origins.lang) | Ignore retries, missing, disabled, late and misdirected votes. Recover an in-bounds delivery. Check the old prefix and the appended receipt. |
+| [Binding](../test/s8/binding.lang), [trust](../test/s8/trust.lang) and [handoff](../test/s8/handoff.lang) | Change each part of the trusted scope, require distinct recovery seals, install the signed cut and exclude old votes. Check the separate recovery agreement assumptions. |
+| [Service](../test/s8/service.lang), [shortfall](../test/s8/missing.lang) and [queue](../test/s8/queued.lang) | Check all slots through the deadline, receipt transport, retention and readmission. Verify the payment from the new keys for every client. |
+| [Windows](../test/s8/windows.lang), [runtime](../test/s8/runtime.lang) and [client](../test/s8/client.lang) | Pin observation bounds and distinguish a choice from its evidence. Connect each protocol scalar predicate to its typed form with `BothWays` and `sum8EqAdd32`. Relate the slot 42 count to S6 for every plan and weather. |
+
+In a fresh context [256 verifications](../test/s8/budget/maximum.lang)
+succeed, and [25,900 duplicate-key checks](../test/s8/budget/reuse.lang)
+reuse pooled scratch slots across votes and recovery rosters without
+exhausting the arena. The [next attempt](../test/s8/refuse/limit.lang)
+must give `SLH_LIMIT`. After the 256-verification transaction, commit
+one [incremental proof](../test/s8/budget/extra.lang). The store still
+passes `audit`, `signature` query and portable `snapshot` checks. The driver checks 52 [refusals](../test/s8/refuse/expect.txt)
+in source checking, build and stored submission. Check the code and
+definition in each case. Rejected builds preserve a sentinel. The
+[22 refused edits](../test/s8/edits/expect.txt) include damaged votes,
+a duplicate seal, a changed epoch, a false test, broken proofs and a
+width failure. Verify the saved transaction after both groups.
+Require sorted names and exact manifest counts.
+
+| Equivalent edit | Checked | Reused | Replayed | Tests | Contracts | Proofs |
+|---|---:|---:|---:|---:|---:|---:|
+| [Credit](../test/s8/edits/same-credit.lang) | 169 | 33 | 1773 | 3 | 0 | 89 |
+| [Count](../test/s8/edits/same-count.lang) | 153 | 15 | 737 | 2 | 0 | 80 |
+| [Slot](../test/s8/edits/same-slot.lang) | 102 | 18 | 847 | 2 | 0 | 50 |
+| [Limits](../test/s8/edits/same-limits.lang) | 32 | 5 | 194 | 4 | 4 | 5 |
+
+Query types, proof roles, callers and matching signatures. Check
+that the old snapshot still audits and has become stale. Submit
+the separate client after rollback. Audit a portable copy and check
+freshness against the selected transaction.
+
+Compare host results with Wasm for every added export. Include
+zero and maximal inputs, invalid thresholds and counts, the strict
+lock boundary, service shortfalls, every C and D case, the carry
+word of `credit` and invalid Boolean tags. A trap, timeout, wrong
+word order or missing result fails. The sanitizer run uses Clang,
+the system SQLite and both absolute tools. It compares each Wasm
+file with the TinyCC build and runs the same driver.
+
 ## S7 on AArch64 Darwin
 
 Use [PIN](../PIN), both absolute paths and the S3 SQLite files.

@@ -1,0 +1,19 @@
+-- The schedule, network and signing obligations remain explicit.
+def proof_serviceThreshold : (p : Deployment) -> (w : World (work p)) -> (s : Nat) ->
+  Path (Type 0) (Excess (work p) w s)
+    (Not (Enough (activeRules p w s) (responsive p w s))) :=
+  fun p w s => refl
+def proof_everyDeadline : (p : Deployment) -> (pipeline : Pipeline p) ->
+  (w : World (work p)) -> (t : Nat) -> (all : During t (delay (work p)) (Good (work p) w)) ->
+  (x : Request (work p)) -> (inQueue : pending (work p) w x t) -> (c : Clients (work p)) ->
+  Path (Due (work p) w x t c)
+    (serve (protocolService p pipeline) w t all x inQueue c)
+    (deliver p pipeline w t all x inQueue c) :=
+  fun p pipeline w t all x inQueue c => refl
+def proof_noMajorityRule : Path (Prod Bool (Prod Bool Bool))
+  (pair (blockedWord 4 3 1) (pair (blockedWord 4 3 2) (blockedWord 5 4 2)))
+  (pair false (pair true true)) := refl
+def proof_coverage8 : (U Real : Type 0) -> (g : U -> Type 0) -> (claim : Real -> Type 0) ->
+  (link : Coverage U Real g claim) -> (actual : Real) -> (all : Must U g) ->
+  Path Real (first (covered U Real g claim link actual all)) actual :=
+  fun U Real g claim link actual all => refl

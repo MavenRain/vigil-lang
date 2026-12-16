@@ -60,12 +60,28 @@ static int derive(Plan *p, Item *s, int affected) {
   Binding *binding;
   if (fresh) {
     p->r->checked++;
-    k->journal = &s->journal;
-    int ok = check_definition(k,&s->decl);
-    k->journal = NULL;
-    if (!ok || k->diag.set) return diagnostic(p,s);
-    binding = k->defs[k->count-1];
-    if (!witness(p,s,binding->item) || !encode_terms(p,s,binding->item)) return 0;
+    size_t saved_count = k->count;
+    Binding *saved_env = k->env;
+    Report saved_r = *p->r;
+    char saved_role[sizeof s->role];
+    strcpy(saved_role,s->role);
+    if (p->verify) kernel_begin_unit(k);
+    for (int pass = 0; ; pass++) {
+      k->journal = &s->journal;
+      int ok = check_definition(k,&s->decl);
+      k->journal = NULL;
+      if (!ok || k->diag.set) return diagnostic(p,s);
+      binding = k->defs[k->count-1];
+      if (!witness(p,s,binding->item)) return 0;
+      if (!p->verify || pass || !kernel_verifications_ambiguous(k)) break;
+      k->count = saved_count;
+      k->env = saved_env;
+      s->journal = NULL;
+      *p->r = saved_r;
+      strcpy(s->role,saved_role);
+      kernel_flush_verifications(k);
+    }
+    if (!encode_terms(p,s,binding->item)) return 0;
   } else {
     if (affected) p->r->reused++;
     binding = cached(p,s,t);
@@ -117,8 +133,13 @@ static int visit(Plan *p, Item *s, int depth) {
 
 int check_plan(Plan *p) {
   for (int i=1;i<=p->count;i++) if (!visit(p,p->items+i,0)) return 0;
+  if (p->verify) kernel_begin_unit(&p->k);
   Program program;
   if (!admit(&p->k,&program)) return diagnostic(p,NULL);
+  if (p->verify && kernel_verifications_ambiguous(&p->k)) {
+    kernel_flush_verifications(&p->k);
+    if (!admit(&p->k,&program)) return diagnostic(p,NULL);
+  }
   p->r->entries = program.count;
   return 1;
 }
@@ -217,11 +238,15 @@ int store_audit(sqlite3 *db, Report *r) {
 
 static int matching(Plan *p, const char *arg, FILE *out) {
   if (!check_plan(p)) return 0;
+  kernel_begin_unit(&p->k);
   V requested = signature(p,arg);
   if (!requested) return 0;
+  int *hits = p->count ? space(p,(size_t)p->count * sizeof *hits) : NULL;
+  if (p->count && !hits)
+    return problem(p,NULL,"CHECK_MEMORY","no room for query matches");
   sqlite3_stmt *q = NULL;
   if (!prepare(p->db,&q,"SELECT slot FROM names ORDER BY name",p->r)) return 0;
-  int rc;
+  int found = 0, rc;
   while ((rc=sqlite3_step(q)) == SQLITE_ROW) {
     if (sqlite3_column_type(q,0) != SQLITE_INTEGER) {
       problem(p,NULL,"STORE_FORMAT","bad query slot");
@@ -234,17 +259,31 @@ static int matching(Plan *p, const char *arg, FILE *out) {
     }
     int i = (int)raw;
     Item *s = p->items+i;
+    kernel_begin_unit(&p->k);
     int yes = equal(&p->k,s->type,requested);
+    if (!p->k.diag.set && kernel_verifications_ambiguous(&p->k)) {
+      kernel_flush_verifications(&p->k);
+      yes = equal(&p->k,s->type,requested);
+    }
     if (p->k.diag.set) {
       diagnostic(p,s);
       break;
     }
-    if (yes && fprintf(out,"%s\n",s->name)<0) {
-      problem(p,s,"IO","cannot print match");
-      break;
+    if (yes) {
+      if (found >= p->count) {
+        problem(p,s,"STORE_FORMAT","too many query matches");
+        break;
+      }
+      hits[found++] = i;
     }
   }
-  return finish(p->db,q,rc == SQLITE_DONE,p->r);
+  int ok = finish(p->db,q,rc == SQLITE_DONE,p->r);
+  for (int j=0;ok && j<found;j++) {
+    Item *s = p->items+hits[j];
+    if (fprintf(out,"%s\n",s->name)<0)
+      ok = problem(p,s,"IO","cannot print match");
+  }
+  return ok;
 }
 
 int query_terms(sqlite3 *db, const char *form, const char *arg, FILE *out, Report *r) {

@@ -1,0 +1,5 @@
+def installBare : Prod Authority (Log Bool) :=
+  activate Bool (beforeCut Bool) (afterCut Bool) (traceBridge Bool)
+    (pair original guardians) (intended Bool) refl
+    (authorize Bool (beforeCut Bool) (afterCut Bool) change12 (traceBridge Bool)
+      (batch0 seal0) refl unit unit unit unit unit)

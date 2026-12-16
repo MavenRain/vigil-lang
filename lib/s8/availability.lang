@@ -1,0 +1,27 @@
+-- A service premise can promise only a subset of the signatures.
+-- Count the whole set, retaining a bound for each responder.
+def IncludesSigners : Nat -> Mask -> Mask -> Type 0 :=
+  fun n up counted => (i : Validator n) -> Holds (up (first i)) -> Holds (counted (first i))
+def monotoneCredit : (x y : Nat) -> le x y -> (a b : Bool) ->
+  (Holds a -> Holds b) -> le (credit a x) (credit b y) :=
+  fun x y p a b => boolElim
+    (fun s => (t : Bool) -> (Holds s -> Holds t) -> le (credit s x) (credit t y))
+    (fun t f => boolElim (fun u => le x (credit u y)) p (weakenLe x y p) t)
+    (fun t => boolElim (fun u => (Unit -> Holds u) -> le (suc x) (credit u y))
+      (fun f => absurd (le (suc x) y) (f unit)) (fun f => p) t) a b
+def countSubset : (n : Nat) -> (up counted : Mask) -> IncludesSigners n up counted ->
+  le (countIn n up) (countIn n counted) :=
+  fun n up counted => natRec
+    (fun m => IncludesSigners m up counted -> le (countIn m up) (countIn m counted))
+    (fun f => unit)
+    (fun m prev f => monotoneCredit (countIn m up) (countIn m counted)
+      (prev (fun i => f (pack (first i) (weakenLe (suc (first i)) m (second i)))))
+      (up m) (counted m) (f (pack m (leSelf m)))) n
+def countedSubset : (n : Nat) -> (up counted : Mask) ->
+  IncludesSigners n up counted -> Through (countIn n counted) :=
+  fun n up counted f => pack (countIn n up) (countSubset n up counted f)
+def enoughFrom : (q : Rules) -> (up counted : Mask) ->
+  Not (Not (Enough q up)) -> IncludesSigners (sizeOf q) up counted -> Enough q counted :=
+  fun q up counted nn f => transLe (needed q) (countIn (sizeOf q) up) (countIn (sizeOf q) counted)
+    (choose (Enough q up) (decLe (needed q) (countIn (sizeOf q) up)) nn)
+    (countSubset (sizeOf q) up counted f)

@@ -1,0 +1,1 @@
+def bareCut : Authorized Bool (beforeCut Bool) (afterCut Bool) change12 (traceBridge Bool) := traceBridge Bool

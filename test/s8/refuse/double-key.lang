@@ -1,0 +1,1 @@
+def aliasSigner : Path Bool (slhVote (voteFrame (first payment42) fourThree) (fun i => pair aliasKey true) 0 aliasVoteSig) true := refl

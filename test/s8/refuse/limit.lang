@@ -1,0 +1,4 @@
+def tooMuchVerification : Path Bool
+  (natRec (fun i => Bool) true
+    (fun j prev => boolAnd prev (slhVote ordinaryHeader voteBook (natSub j j) sigA)) 257)
+  true := refl

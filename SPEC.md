@@ -7,6 +7,7 @@ S4 checks [finite observations](docs/FINITE.md) as guest definitions.
 S5 checks [logs, chains and receipt transport](docs/LEDGER.md).
 S6 checks [questions, forecasts and the slot 42 model](docs/FORECAST.md).
 S7 checks [conditional service, restart and timed diagnosis](docs/SERVICE.md).
+S8 checks [votes, agreement and authorized handoffs](docs/PROTOCOL.md).
 [Status](docs/STATUS.md) lists what runs. The
 [decision record](docs/PLAN.md#12-questions-for-s1) numbers the rulings
 Q1 to Q14. R1 to R9 are the fixed requirements in the same plan.
@@ -115,7 +116,26 @@ the signature checks.
 
 These are protocol requirements on admitted evidence. They add no
 general-purpose cryptography, network or clock primitive to the core.
-The concrete verification code and resource bounds remain to be checked.
+S8 checks a [bounded instance](docs/PROTOCOL.md). The trusted round
+fixes the network, authority, epoch, ordered roster, slot, prefix and
+application validity rule. There are at most 32 positions per board,
+64 packets per batch and 64 Boolean blocks per confirmed prefix.
+Each packet names a signer and a locally observed arrival slot.
+Verify pure SLH-DSA-SHA2-128s with empty context over the
+[exact message](docs/PROTOCOL.md#signed-bytes) and a fixed domain.
+A kernel context refuses more than 256 forced verifications.
+
+Honest keys lock one choice per position. All keys that might violate
+the lock belong to a fault set of size f. Require `n + f < 2k` for
+the agreement proof. Consistent round assignment, authenticated
+enrollment, key security and the connection between signatures and
+honest actions are explicit assumptions. Use independent parameters
+and locks for releases from one trust state. A change binds the old,
+recovery and new boards, the exact common checkpoint and both slots.
+Check distinct keys, unchanged network, a new authority ID and the
+successor epoch. From the freeze, reject all candidates until the
+authorized boundary. Then use only the installed authority. Enforcing
+that state across restarts is an external obligation.
 
 ## 3. Type formers
 
@@ -160,6 +180,10 @@ both path branches. No general family declaration is available.
 S7 uses the same pairs and functions for service records and
 reuses the S6 indexed `Gap`. The [slot search](lib/s7/slots.lang)
 uses structural recursion on the upper bound.
+S8 uses checked records for boards, packets and certificates.
+The [two fixed verification forms](docs/KERNEL.md#protocol-evidence)
+inspect products, functions and bounded numerals. A signature literal
+expands to pairs of naturals. No new base type is available.
 
 ### Two kinds of dimension
 
@@ -322,6 +346,14 @@ first window any warning is at slot 1. A reason then takes one bit.
 The report with a clear case takes two. It cannot distinguish a
 persistent capture from a later restart.
 
+### Protocol observations in S8
+
+The [four fixed windows](docs/PROTOCOL.md#fixed-observations) carry
+the S4 derivation. Observe positions below m + 1 with m unary bits
+and counts through n with n bits. A choice bit or request tag has
+two classes. The tag determines which check to request. None of
+these observations grants authority to append or recover.
+
 ## 5. Core types
 
 Use `A -> B` for functions, `Pi x:A. B x` for a dependent function,
@@ -346,6 +378,10 @@ projections.
 | `Chain E B World Client` | `ledger : Observer E (Log B)`, `seen : World -> Client -> Nat -> List E`, chronology, stability and safety. | P158-171 |
 | `Final test h` | `Sigma i:Nat. Sigma p:(i < height h). Holds (test (block h i p))`. | P194-207 |
 | `Handoff old new` | One anchor, every old honest log extending into it and every new synchronized log extending it. | P216-234 |
+| `Rules`, `Validator n` | Board size and quorum with bounds. An index with proof it is below n. | Q4 |
+| `Round`, `Ballot`, `Approved` | Trusted context, proposed block with deliveries, and evidence of a matching valid extension with sufficient verified voters. | Q4, Q7 |
+| `Trust8`, `Destination`, `Authorized` | Trusted outgoing authority and recovery board, intended successor with slots and checkpoint, and retirement with enough valid seals on the handoff anchor. | Q9 |
+| `Deployment`, `Pipeline` | Workload with active rounds and responders. Given readiness, supply a scheduling, execution and dissemination witness for each pending request. | Q4, P276-299 |
 
 ### Forecasts and explanations
 
@@ -505,6 +541,9 @@ report and its dependent paths remain checked terms.
 | `live`, `backlog` | With Restart, `r <= t -> Delivers w t`. With an eligible frozen request and a witness carrying admission to r, deliver to each client by `r + delta`. | P326-344 |
 | `slots`, `checkGap`, `scan` | Search the inclusive window. Decide Gap at a slot and Warning over the window. | P563-596, P606-621 |
 | `clear`, `diagnose` | Under the audit premises, `Not (Warning t) -> Delivers w t`. Given a pending request and a client's proof of a missed deadline, return `Warning t`. | P600-632, T210-228 |
+| `intersection`, `voteAgreement`, `safeViews` | Derive a shared honest index from two quorums and the strict fault bound. Apply the lock. Compare each shared block of two certified views in the same schedule. | Q4, Q7 |
+| `authorize`, `install`, `retiredVote`, `recoveryAgreement` | Check the separate quorum on the handoff. Install the new authority and anchor. Exclude stale votes. Under recovery locks and the recovery fault bound, two releases agree. | Q9 |
+| `missingThreshold`, `deliver` | Count m missing positions once. Excess means that `k + m <= n` is false. Use Good throughout the window and the pipeline to derive service for every client. | P276-299, Q4 |
 
 The [S7 implementation](lib/s7/) uses checked pairs and functions.
 `Workload` bundles the chain, request type, delay, payment test,
@@ -607,6 +646,10 @@ for future updates and its target identity for the resolved tree.
 The [identity input](docs/STORE.md#identity) includes the checked
 term, all inferred types and the conversion record. The `t3-` prefix
 marks a local test identity. Q10 leaves all three hash choices open.
+S8 appends records for vote and recovery checks with four and six
+operands. Keep the operands and signature bytes in the derivation.
+Recheck them on admission and on affected replay. The store digest
+can never substitute for protocol evidence.
 
 The unit of change is one file of Vigil definitions. References can
 use the current codebase and earlier declarations in the file. The
@@ -681,9 +724,9 @@ remain open.
 | Item | Evidence still required |
 |---|---|
 | O1. Kernel | S2 checks the rules above and bounds each scalar entry. A formal metatheory and a machine-checked proof of the C implementation remain open. Extend the same checks before admitting each later former or entry shape. |
-| O2. Finite formers | S4 checks the cell and dual interface, four worlds and twisted finite monoids. S5 adds confirmation. S6 adds fixed observations of sums, runs, outlooks and evidence. S7 adds bounded slots, a public comparison and recovery observations. Each new window still needs its own derivation, bound and laws. |
-| O3. Protocol | Fix the voting and fault model, prove uniqueness, service and coverage, select the SLH-DSA parameters and check recovery authorization, old-authority retirement and handoff together. |
-| O4. Store | S3 checks reuse, atomic updates and snapshot freshness. S4 through S7 replay guest definitions. S6 appends the Evidence term tags. S7 uses the existing records. Each new rule still needs a checked record. Select concrete hashes only with Q10 measurements. |
+| O2. Finite formers | S4 checks the cell and dual interface, four worlds and twisted finite monoids. S5 adds confirmation. S6 adds fixed observations of sums, runs, outlooks and evidence. S7 adds bounded slots, a public comparison and recovery observations. S8 adds four protocol observations. Each new window still needs its own derivation, bound and laws. |
+| O3. Protocol | S8 checks the bounded protocol, signed handoffs and conditional safety and service. Discharge trusted enrollment, durable locks, application validity, delivery, synchronization and actual coverage for any deployment. No bound on reaching restoration follows. |
+| O4. Store | S3 checks reuse, atomic updates and snapshot freshness. S4 through S8 replay guest definitions. S6 appends the Evidence term tags. S8 appends the verification forms. Each new rule still needs a checked record. Select concrete hashes only with Q10 measurements. |
 | O5. Targets | Pin encodings and import contracts. Prove erasure and target resource bounds, including gas. Demonstrate both proof systems with the same relation. |
 | O6. Agent adoption | Supply S13 canonical formatting, structured JSON diagnostics with counts and fix hints, `SKILL.md` with graded examples, TinyCC MCP server and Python/Rust token comparison. Deliver S14 discovery, funding files, x402 pricing (provisional per Q14) and traffic measurements. |
 
@@ -695,7 +738,7 @@ finite formers. S5 checks conditional ledger and receipt laws.
 S6 checks conditional forecasts and repairs for slot 42.
 Work on the chain is parameterized by n and k from the outset.
 S7 checks service, recovery and timed diagnosis on the ledger.
-S8 will implement the protocol. S9 through S12
+S8 checks the bounded protocol and signed recovery. S9 through S12
 cover Wasm, STARK with FRI, EVM verification and Ligero in that order.
 
 S13 supplies the canonical printer, structured diagnostics, agent

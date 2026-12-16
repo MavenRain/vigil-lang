@@ -1,0 +1,1 @@
+def staleEpoch : Retires (rotate original (authority 17 8 9 (boardOf successor)) guardians 1 2) := pair refl (pair unit unit)

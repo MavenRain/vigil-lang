@@ -1,0 +1,17 @@
+-- The old authority is frozen. The new one cannot vote early.
+def proof_installedAt : (C : Type 0) -> (old new : C -> Log Bool) ->
+  (change : Rotation) -> (h : Handoff Bool C old new) ->
+  (ok : Authorized C old new change h) -> (s : Nat) ->
+  (p : le (syncAt change) s) -> (valid : Bool -> Bool) ->
+  Path Round (switched C old new change h ok s valid)
+    (afterInstall C old new change h ok s p valid) := liveRound
+def proof_frozenAt : (C : Type 0) -> (old new : C -> Log Bool) ->
+  (change : Rotation) -> (h : Handoff Bool C old new) ->
+  (ok : Authorized C old new change h) -> (s : Nat) ->
+  Not (le (syncAt change) s) -> (valid : Bool -> Bool) -> (bit : Bool) ->
+  Path Bool (validates (switched C old new change h ok s valid) bit) false := frozenRound
+def proof_switchAtTwo : (C : Type 0) ->
+  Path (Prod Authority (Prod Authority Authority))
+    (pair (active (first (resumedStation C 1)))
+      (pair (active (first (resumedStation C 2))) (active (first (resumedStation C 3)))))
+    (pair original (pair successor successor)) := fun C => refl

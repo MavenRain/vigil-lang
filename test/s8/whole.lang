@@ -1,0 +1,29 @@
+-- Extend the admission-specific proof to the original queue.
+-- In the captured slot, readiness holds and all responders are absent.
+def wholeNet : Type 0 -> Deployment :=
+  fun C => deployment Notice Unit C Unit (resumedChain C) 1 (fun x => acceptsX)
+    (fun w => admitted (traceModel C) restored) (fun w => eligible (traceModel C) restored)
+    (fun w => Ready (traceModel C) restored) (fun w => resumedStation C)
+def wholeAt : Type 0 -> Nat -> Type 0 :=
+  fun C t => During t 1 (Good (work (wholeNet C)) unit) -> Delivers (work (wholeNet C)) unit t
+def capturedGap : (C : Type 0) -> Excess (work (wholeNet C)) unit 1 := fun C p => p
+def wholeProof : (C : Type 0) -> Serve (work (wholeNet C)) :=
+  fun C w => natCases (wholeAt C)
+    (fun good => absurd (Delivers (work (wholeNet C)) w 0)
+      (second (good 1 unit unit) (capturedGap C)))
+    (natCases (fun n => wholeAt C (suc n))
+      (fun good => absurd (Delivers (work (wholeNet C)) w 1)
+        (second (good 1 unit unit) (capturedGap C)))
+      (natCases (fun n => wholeAt C (suc (suc n)))
+        (fun good x p => deliver (resumedNet C) (resumedPipeline C) unit 2 good x (pair refl (second p)))
+        (fun n good x p c => absurd
+          (Due (work (wholeNet C)) w x (suc (suc (suc n))) c) (first p))))
+def wholeService : Type 0 -> Service :=
+  fun C => service (work (wholeNet C)) (wholeProof C)
+def wholeRestored : (C : Type 0) -> FromSlot (work (wholeNet C)) unit 2 :=
+  fun C => fromTwo (Good (work (wholeNet C)) unit) (fun n => pair unit (fun lost => lost unit))
+def signedRestart : (C : Type 0) ->
+  Authorized C (beforeCut C) (afterCut C) change12 (traceBridge C) ->
+  Restart (work (wholeNet C)) unit 1 2 :=
+  fun C ok => restart (work (wholeNet C)) unit 1 2
+    (first (second (second ok))) (traceBridge C) (wholeRestored C)

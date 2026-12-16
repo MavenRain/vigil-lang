@@ -1,0 +1,2 @@
+def trustedBridge : (C : Type 0) ->
+  Authorized C (beforeCut C) (afterCut C) change12 (traceBridge C) := fun C => unit

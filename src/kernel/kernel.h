@@ -8,7 +8,8 @@
 enum {
   LIMBS = 8, MAX_ARGS = 16, MAX_ENTRIES = 128, MAX_REC = 1024,
   MAX_DEPTH = 384, MAX_HEIGHT = 1024, MAX_DEFS = 2048,
-  MAX_WORK = 8000000, MAX_SIDES = 64, MAX_CASES = 4096
+  MAX_WORK = 8000000, MAX_SIDES = 64, MAX_CASES = 4096,
+  VERIFY_LIMIT = 256
 };
 
 typedef struct { uint32_t w[LIMBS]; } Wide;
@@ -30,12 +31,14 @@ enum {
   PATH, PLAM, AT, HCOM, COE,
   GLUE, GLUED, UNGLUE, TRUNC, INC, SQUASH, TR_REC, PARTIAL, GLOBAL, FOLD_APP,
   /* Append after the S3 wire tags. The constants are not atom indices. */
-  EV_TYPE, EV_NONE, EV_ADD, EV_SWAP, EV_RETRY, EV_IND
+  EV_TYPE, EV_NONE, EV_ADD, EV_SWAP, EV_RETRY, EV_IND,
+  SLH_VOTE, SLH_RECOVER
 };
 typedef struct Node *V;
 struct Node {
-  int op, count, height;
-  unsigned id, mark, absent;
+  short op, count;
+  int height;
+  unsigned id, mark, absent, cache_epoch;
   uint64_t vars;
   const char *hint;
   V x[6], cache, replacement;
@@ -59,23 +62,28 @@ struct Binding {
   Typed item;
   Binding *outer;
 };
+typedef struct SlhSlot SlhSlot;
 typedef struct {
   Arena arena;
   Diag diag;
   const char *name;
   int line, col, depth;
-  unsigned work, serial, pass;
+  unsigned work, serial, pass, verifications, cache_epoch, epoch_verifs, prior_epoch_verifs;
   V atom[ATOMS];
   V restriction;
   V contraction;
-  int checking_proof;
+  int checking_proof, verify_tainted, hit_prior_cache;
   Binding *env;
   Binding *defs[MAX_DEFS];
   size_t count;
   Note **journal;
+  SlhSlot *slh_pool;
 } K;
 
 void kernel_init(K *k);
+void kernel_begin_unit(K *k);
+void kernel_flush_verifications(K *k);
+int kernel_verifications_ambiguous(const K *k);
 V fail(K *k, const char *code, const char *message);
 int spend(K *k);
 int enter(K *k);
@@ -107,6 +115,7 @@ V inverse(K *k, V p, V type);
 V cube_step(K *k, V v);
 V trunc_box(K *k, V action, V target, V box);
 V evidence_step(K *k, V term);
+V protocol_step(K *k, V term);
 V universe_box(K *k, V r, V s, V cap, V walls);
 V throughout(K *k, V i, V phi);
 V fiber_type(K *k, V a, V b, V f, V y);

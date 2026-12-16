@@ -1,0 +1,17 @@
+-- A delivery names a signer, a locally observed arrival slot and the
+-- signature. No delivery is represented by an empty prefix of packets.
+def Packet : Type 0 := Prod TwoWords Signature8
+def packet : Nat -> Nat -> Signature8 -> Packet := fun i t sig => pair (pair i t) sig
+def Batch : Type 0 := Sigma (m : Nat) (Prod (le m 64) (Nat -> Packet))
+def seenSignature : Batch -> Nat -> Nat -> (Signature8 -> Bool) -> Bool :=
+  fun rows cutoff i verify => natRec (fun j => Bool) false
+    (fun j found => boolOr found
+      ((fun (p : Packet) => boolAnd (natEq i (first (first p)))
+        (boolAnd (natLe (second (first p)) cutoff) (verify (second p))))
+        (second (second rows) j))) (first rows)
+def eligibleMask : Book -> Nat -> Batch -> (Nat -> Signature8 -> Bool) -> Mask :=
+  fun book cutoff rows check i => boolAnd (second (book i))
+    (seenSignature rows cutoff i (check i))
+def leftTrue : (a b : Bool) -> Holds (boolAnd a b) -> Path Bool a true :=
+  fun a b => boolElim (fun x => Holds (boolAnd x b) -> Path Bool x true)
+    (fun e => absurd (Path Bool false true) e) (fun p => refl) a

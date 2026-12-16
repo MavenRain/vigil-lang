@@ -1,0 +1,1 @@
+def shortSig : Signature8 := slh128s_0011

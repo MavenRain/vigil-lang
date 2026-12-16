@@ -1,0 +1,5 @@
+-- Exactly 256 forced checks in a fresh kernel, with no earlier votes.
+def proof_maxVerification : Path Bool
+  (natRec (fun i => Bool) true
+    (fun j prev => boolAnd prev (slhVote ordinaryHeader voteBook (natSub j j) sigA)) 256)
+  true := refl

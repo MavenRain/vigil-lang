@@ -1,0 +1,46 @@
+-- A count gives no lock. The witness must name the same honest index.
+def proof_parameters : (q : Rules) ->
+  Path Rules (rules (sizeOf q) (needed q) (boundsOf q)) q :=
+  fun q => refl
+def proof_countStep : (n : Nat) -> (a : Mask) ->
+  Path Nat (countIn (suc n) a) (credit (a n) (countIn n a)) :=
+  fun n a => refl
+def proof_limited : (n : Nat) -> (a : Mask) ->
+  Path (Through n) (boundedVotes n a) (pack (countIn n a) (countLimit n a)) :=
+  fun n a => refl
+def proof_overlap : (q : Rules) -> (a b bad : Mask) ->
+  (p : Enough q a) -> (r : Enough q b) -> (s : SafeFaults q bad) ->
+  Path (Shared q a b bad) (intersection q a b bad p r s)
+    (pack (first (intersection q a b bad p r s))
+      (second (intersection q a b bad p r s))) := fun q a b bad p r s => refl
+def proof_unique : (A : Type 0) -> (q : Rules) -> (signed : A -> Mask) ->
+  (bad : Mask) -> SafeFaults q bad -> Locked A q signed bad ->
+  (x y : A) -> Enough q (signed x) -> Enough q (signed y) -> Path A x y :=
+  agreement
+
+-- Two of four can split. Three of four can overlap in two faulty keys.
+def splitA : Mask := fun i => natLt i 2
+def splitB : Mask := fun i => natLe 2 i
+def threeA : Mask := fun i => natLt i 3
+def threeB : Mask := fun i => natLe 1 i
+def middleTwo : Mask := fun i => boolAnd (natLe 1 i) (natLe i 2)
+def firstFault : Mask := fun i => natEq i 0
+def fourThree : Rules := rules 4 3 (pair unit (pair unit unit))
+def fiveFour : Rules := rules 5 4 (pair unit (pair unit unit))
+def proof_thresholdCases : Path (Prod (Through 4) (Prod (Through 4) (Through 4)))
+  (pair (boundedVotes 4 threeA) (pair (boundedVotes 4 threeB)
+    (boundedVotes 4 middleTwo))) (pair (pack 3 unit) (pair (pack 3 unit) (pack 2 unit))) := refl
+def proof_boundaryFork : Path (Prod Bool (Prod Bool Bool))
+  (pair (enoughWord 4 3 (countIn 4 threeA))
+    (pair (enoughWord 4 3 (countIn 4 threeB)) (safeWord 4 3 (countIn 4 middleTwo))))
+  (pair true (pair true false)) := refl
+def proof_disjoint : Path (Prod (Through 4) (Prod (Through 4) (Through 4)))
+  (pair (boundedVotes 4 splitA) (pair (boundedVotes 4 splitB)
+    (boundedVotes 4 (fun i => boolAnd (splitA i) (splitB i)))))
+  (pair (pack 2 unit) (pair (pack 2 unit) (pack 0 unit))) := refl
+def witness43 : Shared fourThree threeA threeB firstFault :=
+  intersection fourThree threeA threeB firstFault unit unit unit
+def witness54 : Shared fiveFour (fun i => natLt i 4) threeB firstFault :=
+  intersection fiveFour (fun i => natLt i 4) threeB firstFault unit unit unit
+def proof_twoSizes : Path (Prod (Validator 4) (Validator 5))
+  (pair (first witness43) (first witness54)) (pair (pack 1 unit) (pack 1 unit)) := refl

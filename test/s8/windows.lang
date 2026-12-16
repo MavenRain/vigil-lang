@@ -1,0 +1,18 @@
+-- Fixed dual windows. The class alone cannot authenticate a vote.
+def proof_positionCode : (n : Nat) -> (i : Validator (suc n)) ->
+  Path (Validator (suc n))
+    (readBits (memberWindow n) (writeBits (memberWindow n) i)) i :=
+  fun n => bitsRoundtrip (memberWindow n)
+def proof_countsCode : (n : Nat) -> (m : Mask) ->
+  Path (Through n)
+    (readBits (tallyWindow n) (writeBits (tallyWindow n) (boundedVotes n m)))
+    (boundedVotes n m) := fun n m => bitsRoundtrip (tallyWindow n) (boundedVotes n m)
+def proof_fixedBounds : Path (Prod Nat (Prod Nat (Prod Nat Nat)))
+  (pair (bound (memberWindow 3)) (pair (bound (tallyWindow 4))
+    (pair (bound (choiceWindow payment42)) (bound (kindWindow original)))))
+  (pair 8 (pair 16 (pair 2 2))) := refl
+def proof_lostSigners : Path Bool
+  (classOf (choiceWindow payment42) payment42)
+  (classOf (choiceWindow payment42) (pair (first payment42) (batch0 slotA))) := refl
+def proof_frameQuestion : (b : Ballot) ->
+  Path Bool (classOf (choiceWindow b) b) (chosen b) := fun b => refl

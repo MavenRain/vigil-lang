@@ -1,0 +1,1 @@
+def sigA : Signature8 := sigDamaged

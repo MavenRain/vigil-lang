@@ -1,0 +1,2 @@
+def allowStep : Bool := true
+def test_admit : Bool := false

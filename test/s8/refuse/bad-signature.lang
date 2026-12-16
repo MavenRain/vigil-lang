@@ -1,0 +1,1 @@
+def damagedCounts : Holds (slhVote (voteFrame (first payment42) fourThree) voteBook 0 sigDamaged) := unit

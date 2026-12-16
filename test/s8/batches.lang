@@ -1,0 +1,10 @@
+-- The table past the bound is never read.
+def batch0 : Packet -> Batch := fun p => pack 0 (pair unit (fun i => p))
+def batch2 : Packet -> Packet -> Batch :=
+  fun a b => pack 2 (pair unit (fun i => boolIf (natEq i 0) a b))
+def batch3 : Packet -> Packet -> Packet -> Batch :=
+  fun a b c => pack 3 (pair unit (fun i =>
+    boolIf (natEq i 0) a (boolIf (natEq i 1) b c)))
+def batch4 : Packet -> Packet -> Packet -> Packet -> Batch :=
+  fun a b c d => pack 4 (pair unit (fun i =>
+    boolIf (natEq i 0) a (boolIf (natEq i 1) b (boolIf (natEq i 2) c d))))

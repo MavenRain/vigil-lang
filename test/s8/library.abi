@@ -1,0 +1,23 @@
+func neg (bool) -> bool words=1 tag=1 max=1 decode=21 ir=4 host=9962 wasm=74 stack=5 locals=36 bytes=126
+func paidTest (bool) -> bool words=1 tag=1 max=1 decode=21 ir=1 host=9935 wasm=24 stack=5 locals=12 bytes=42
+func forecast42 (bool, bool, bool, bool, bool, bool, bool, bool) -> nat words=1 tag=1 max=3 decode=168 ir=91 host=10900 wasm=3869 stack=5 locals=739 bytes=7729
+func block42 (bool, bool, bool, bool, bool) -> bool words=1 tag=1 max=1 decode=105 ir=8 host=10082 wasm=166 stack=5 locals=72 bytes=278
+func pays42 (bool, bool, bool, bool, bool) -> bool words=1 tag=1 max=1 decode=105 ir=11 host=10109 wasm=262 stack=5 locals=96 bytes=438
+func nextDeadline (nat) -> nat words=2 tag=0 max=18446744073709551616 decode=21 ir=3 host=9961 wasm=135 stack=4 locals=28 bytes=270
+func publicProduct (nat, nat) -> nat words=2 tag=0 max=340282366920938463426481119284349108225 decode=42 ir=3 host=10046 wasm=619 stack=4 locals=29 bytes=1204
+func waiting (nat) -> bool words=1 tag=0 max=1 decode=21 ir=3 host=9961 wasm=98 stack=4 locals=28 bytes=166
+func acceptsX (bool) -> bool words=1 tag=1 max=1 decode=21 ir=1 host=9935 wasm=24 stack=5 locals=12 bytes=42
+func oldPayment (bool) -> bool words=1 tag=1 max=1 decode=21 ir=4 host=9962 wasm=74 stack=5 locals=36 bytes=126
+func priceBand (nat, nat, nat, nat) -> nat words=1 tag=0 max=2 decode=84 ir=17 host=10310 wasm=1616 stack=4 locals=143 bytes=3415
+func firstWarning (bool, bool) -> nat words=1 tag=1 max=2 decode=42 ir=8 host=10019 wasm=183 stack=5 locals=69 bytes=308
+func recoveryForecast (bool) -> nat words=1 tag=1 max=3 decode=21 ir=4 host=9962 wasm=76 stack=5 locals=36 bytes=130
+func carriedIndex () -> nat words=1 tag=0 max=0 decode=0 ir=1 host=9914 wasm=6 stack=3 locals=11 bytes=12
+func retainedIndex () -> nat words=1 tag=0 max=1 decode=0 ir=1 host=9914 wasm=8 stack=3 locals=11 bytes=16
+func receiptSeen (bool, bool, nat) -> bool words=1 tag=1 max=1 decode=63 ir=11 host=10083 wasm=353 stack=5 locals=94 bytes=586
+func credit (bool, nat) -> nat words=2 tag=1 max=18446744073709551616 decode=42 ir=5 host=10000 wasm=205 stack=6 locals=45 bytes=386
+func limitsWord (nat, nat) -> bool words=1 tag=0 max=1 decode=42 ir=10 host=10061 wasm=366 stack=4 locals=85 bytes=608
+func enoughWord (nat, nat, nat) -> bool words=1 tag=0 max=1 decode=63 ir=15 host=10143 wasm=634 stack=4 locals=126 bytes=1050
+func safeWord (nat, nat, nat) -> bool words=1 tag=0 max=1 decode=63 ir=17 host=10177 wasm=862 stack=4 locals=142 bytes=1605
+func blockedWord (nat, nat, nat) -> bool words=1 tag=0 max=1 decode=63 ir=16 host=10160 wasm=748 stack=4 locals=134 bytes=1323
+func available42 (bool, bool, nat) -> bool words=1 tag=1 max=1 decode=63 ir=14 host=10118 wasm=393 stack=5 locals=118 bytes=650
+func third42 (bool, bool) -> bool words=1 tag=1 max=1 decode=42 ir=14 host=10097 wasm=467 stack=5 locals=117 bytes=812

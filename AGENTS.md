@@ -1,4 +1,4 @@
-# Working on vigil-lang at S7
+# Working on vigil-lang at S8
 
 Use the [kernel](docs/KERNEL.md) and [entry rules](docs/SAFETY.md)
 for Vigil. The [S1 probes](probe/CAPABILITY.md) describe the seed.
@@ -7,7 +7,7 @@ Start with
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
 
-## Commands at S7
+## Commands at S8
 
 Work from the repository root. Use this checkout's `build/langc`.
 A bare `langc` may run a different language. See [PIN](PIN) for
@@ -38,6 +38,9 @@ versions and the [kit guide](docs/host/README.md) for background.
 | `make check-s7-laws` | Check [service and recovery](docs/SERVICE.md), guest proofs, scalar bounds and Wasm. Included in `make check`. |
 | `make check-s7 ERRANDC=... INTERP=...` | Use both absolute paths and the S3 SQLite pin. Check the trace, diagnostics, edits, replay, portable snapshots and execution. |
 | `make check-s7-sanitize ERRANDC=... INTERP=...` | Repeat with instrumented CLIs and the system SQLite. |
+| `make check-s8-laws` | Check the [validator protocol](docs/PROTOCOL.md), signed cases, client and Wasm. Included in `make check`. |
+| `make check-s8 ERRANDC=... INTERP=...` | Use both absolute paths and the S3 SQLite pin. Check votes, recovery, refusals, edits, replay and portable snapshots. |
+| `make check-s8-sanitize ERRANDC=... INTERP=...` | Repeat with instrumented CLIs and the system SQLite. |
 
 Keep all kit inputs, including its trap cases. Only `make check-kit`
 uses the old compiler under `build/kit/`. For Vigil, any trap fails.
@@ -59,6 +62,10 @@ For S7, write the guest laws and refusals in `test/s7/` first.
 Use the S6 library in `lib/s7/`. The driver adds `tools/s7.lang`
 and runs `s7Main`. Check the client again after replay. Keep the
 recovery notice separate from S8 authorization.
+For S8, start with `test/s8/` and the failed edits. The guest library
+in `lib/s8/` uses S4 through S7. Add `tools/s8.lang` to the earlier
+driver files and run `s8Main`. Use the public test vectors only.
+Keep private keys out of the checkout.
 
 ## Slices
 

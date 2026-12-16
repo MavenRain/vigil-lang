@@ -1,0 +1,1 @@
+def lostJob : (p : Deployment) -> (w : World (work p)) -> (x : Request (work p)) -> EligibleUntil (work p) w x 1 2 -> Requeue (work p) w x 1 2 := fun p w x ok => retainRequest (work p) w x 1 2 ok (fun before s lo hi => before)

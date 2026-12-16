@@ -1,0 +1,1 @@
+def majorityOnly : Path Bool (blockedWord 4 3 2) false := refl

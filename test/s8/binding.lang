@@ -1,0 +1,29 @@
+-- Change one coordinate at a time. No signature may survive.
+def epochSwap : Authority := authority 17 7 10 (pair fourThree voteBook)
+def idSwap : Authority := authority 17 8 9 (pair fourThree voteBook)
+def netSwap : Authority := authority 18 7 9 (pair fourThree voteBook)
+def challenged : Authority -> Nat -> Round := fun a s => roundAt a s oldCut (fun b => true)
+def replayTotal : (r : Round) -> Through (sizeOf (voting r)) := fun r =>
+  support r (pair (offer r true) (atN slotC))
+def proof_scope : Path (Prod (Through 4) (Prod (Through 4) (Prod (Through 4) (Through 4))))
+  (pair (replayTotal (challenged epochSwap 42))
+    (pair (replayTotal (challenged idSwap 42))
+      (pair (replayTotal (challenged netSwap 42)) (replayTotal (challenged original 43)))))
+  (pair (pack 0 unit) (pair (pack 0 unit) (pair (pack 0 unit) (pack 0 unit)))) := refl
+def swappedNext : Authority := authority 17 8 10
+  (pair (rules 2 2 (pair unit (pair unit unit))) (fun i => nextBook (natSub 1 i)))
+def proof_nextBoard : Path (Through 3)
+  (endorsements (rotate original swappedNext guardians 1 2) oldCut release12)
+  (pack 0 unit) := refl
+def proof_substitution : Path (Through 3)
+  (endorsements (rotate original (authority 17 11 10 (boardOf successor)) guardians 1 2)
+    oldCut release12) (pack 0 unit) := refl
+def proof_changedThreshold : Path (Through 4)
+  (replayTotal (challenged (authority 17 7 9
+    (pair (rules 4 2 (pair unit (pair unit unit))) voteBook)) 42)) (pack 0 unit) := refl
+def proof_changedEligibility : Path (Through 4)
+  (replayTotal (challenged (authority 17 7 9
+    (pair fourThree (fun i => pair (first (voteBook i)) true))) 42)) (pack 0 unit) := refl
+def proof_memberEligible : (r : Round) -> (b : Ballot) -> (i : Validator (sizeOf (voting r))) ->
+  (p : Holds (votesFor r b (first i))) ->
+  Path Bool (second (bookOf (active r) (first i))) true := creditedEligible

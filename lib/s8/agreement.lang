@@ -1,0 +1,36 @@
+-- The bad set covers every key able to violate the lock at this height.
+def Shared : Rules -> Mask -> Mask -> Mask -> Type 0 :=
+  fun q => CommonAt (sizeOf q)
+def SafeFaults : Rules -> Mask -> Type 0 :=
+  fun q bad => lt (sum8 (pair (sizeOf q) (countIn (sizeOf q) bad)))
+    (sum8 (pair (needed q) (needed q)))
+def intersection : (q : Rules) -> (a b bad : Mask) ->
+  Enough q a -> Enough q b -> SafeFaults q bad -> Shared q a b bad :=
+  fun q a b bad p r safe =>
+    eitherFold (Shared q a b bad) (Capacity (sizeOf q) a b bad)
+      (Shared q a b bad) (fun shared => shared)
+      (fun fits => absurd (Shared q a b bad)
+        (impossibleLe (sum8 (pair (sizeOf q) (countIn (sizeOf q) bad)))
+          (sum8 (pair (needed q) (needed q))) safe
+          (transLe (sum8 (pair (needed q) (needed q)))
+            (sum8 (pair (countIn (sizeOf q) a) (countIn (sizeOf q) b)))
+            (sum8 (pair (sizeOf q) (countIn (sizeOf q) bad)))
+            (plusBounds (needed q) (countIn (sizeOf q) a) p
+              (needed q) (countIn (sizeOf q) b) r) fits)))
+      (inspectMarks (sizeOf q) a b bad)
+def Locked : (A : Type 0) -> Rules -> (A -> Mask) -> Mask -> Type 0 :=
+  fun A q signed bad => (i : Validator (sizeOf q)) -> (x y : A) ->
+    Joint (signed x (first i)) (signed y (first i)) (bad (first i)) -> Path A x y
+def agreement : (A : Type 0) -> (q : Rules) -> (signed : A -> Mask) ->
+  (bad : Mask) -> SafeFaults q bad -> Locked A q signed bad ->
+  (x y : A) -> Enough q (signed x) -> Enough q (signed y) -> Path A x y :=
+  fun A q signed bad safe locked x y p r =>
+    (fun (commonKey : Shared q (signed x) (signed y) bad) =>
+      locked (first commonKey) x y (second commonKey))
+      (intersection q (signed x) (signed y) bad p r safe)
+def safeWordMeaning : (q : Rules) -> (bad : Mask) ->
+  BothWays (Holds (safeWord (sizeOf q) (needed q) (countIn (sizeOf q) bad))) (SafeFaults q bad) :=
+  fun q bad => pair
+    (fun h => second (second (first (safeWordRaw (sizeOf q) (needed q) (countIn (sizeOf q) bad)) h)))
+    (fun ok => second (safeWordRaw (sizeOf q) (needed q) (countIn (sizeOf q) bad))
+      (pair (boundsOf q) (pair (countLimit (sizeOf q) bad) ok)))

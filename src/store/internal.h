@@ -5,18 +5,15 @@
 #include <string.h>
 #include "store/store.h"
 #include "total/total.h"
+#include "kernel/sha256.h"
 
 enum {
   STORE_SOURCE = 1048576, MAX_IMAGE = 16777216, MAX_NODES = 500000,
   STORE_VERSION = 3, STORE_APPLICATION = 1447642929
 };
 
-/* A local test identity. The protocol has no selected hash function. */
-typedef struct {
-  uint32_t h[8];
-  unsigned char block[64];
-  uint64_t bytes;
-} Digest;
+/* Test identities remain separate from authenticated protocol data. */
+typedef Sha256 Digest;
 void digest_init(Digest *d, const char *domain);
 void digest_field(Digest *d, const void *data, size_t n);
 void digest_text(Digest *d, const char *s);

@@ -11,5 +11,8 @@ Typed type_of(K *k, const Term *source);
 Typed motive(K *k, const Term *source, V domain);
 Typed cube_form(K *k, const char *name, const Term **args, V expected);
 Typed evidence_form(K *k, int op, const Term **args);
+Typed protocol_form(K *k, int op, const Term **args);
+int signature_literal(const char *name);
+Typed decode_signature(K *k, const char *name);
 
 #endif

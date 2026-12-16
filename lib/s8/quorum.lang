@@ -1,0 +1,30 @@
+-- One position per validator. The mask is observed only below n.
+def Validator : Nat -> Type 0 := fun n => Sigma (i : Nat) (lt i n)
+def Bounds8 : Nat -> Nat -> Type 0 :=
+  fun n k => Prod (lt 0 k) (Prod (le k n) (le n 32))
+def Rules : Type 0 := Sigma (n : Nat) (Sigma (k : Nat) (Bounds8 n k))
+def rules : (n k : Nat) -> Bounds8 n k -> Rules := fun n k p => pack n (pack k p)
+def sizeOf : Rules -> Nat := fun q => first q
+def needed : Rules -> Nat := fun q => first (second q)
+def boundsOf : (q : Rules) -> Bounds8 (sizeOf q) (needed q) := fun q => second (second q)
+def Mask : Type 0 := Nat -> Bool
+def credit : Bool -> Nat -> Nat := fun b n => boolIf b (suc n) n
+def countIn : Nat -> Mask -> Nat :=
+  fun n a => natRec (fun i => Nat) 0 (fun i prev => credit (a i) prev) n
+def creditBound : (m n : Nat) -> le m n -> (b : Bool) -> le (credit b m) (suc n) :=
+  fun m n p b => boolElim (fun x => le (credit x m) (suc n)) (weakenLe m n p) p b
+def countLimit : (n : Nat) -> (a : Mask) -> le (countIn n a) n :=
+  fun n => natRec (fun i => (a : Mask) -> le (countIn i a) i) (fun a => unit)
+    (fun i prev a => creditBound (countIn i a) i (prev a) (a i)) n
+def boundedVotes : (n : Nat) -> Mask -> Through n :=
+  fun n a => pack (countIn n a) (countLimit n a)
+def Enough : Rules -> Mask -> Type 0 :=
+  fun q a => le (needed q) (countIn (sizeOf q) a)
+def limitsWord : Nat -> Nat -> Bool :=
+  fun n k => boolAnd (natLt 0 k) (boolAnd (natLe k n) (natLe n 32))
+def enoughWord : Nat -> Nat -> Nat -> Bool := fun n k hits =>
+  boolAnd (limitsWord n k) (boolAnd (natLe hits n) (natLe k hits))
+def safeWord : Nat -> Nat -> Nat -> Bool := fun n k f =>
+  boolAnd (limitsWord n k) (boolAnd (natLe f n) (natLt (natAdd n f) (natAdd k k)))
+def blockedWord : Nat -> Nat -> Nat -> Bool := fun n k f =>
+  boolAnd (limitsWord n k) (boolAnd (natLe f n) (natLt n (natAdd k f)))

@@ -1,0 +1,39 @@
+-- The anchor is a projection of the proof for all old and new clients.
+-- There is no unchecked checkpoint argument to the installation step.
+def Authorized : (C : Type 0) -> (old new : C -> Log Bool) ->
+  Rotation -> Handoff Bool C old new -> Type 0 :=
+  fun C old new change h => Transition change (anchor Bool C old new h)
+def authorize : (C : Type 0) -> (old new : C -> Log Bool) ->
+  (change : Rotation) -> (h : Handoff Bool C old new) -> (rows : Batch) ->
+  Path Nat (epochOf (incoming change)) (suc (epochOf (outgoing change))) ->
+  ChangedId change -> SameNetwork change -> le (freezeAt change) (syncAt change) ->
+  le (height Bool (anchor Bool C old new h)) 64 ->
+  Enough (recoveryRules change) (sealsFor change (anchor Bool C old new h) rows) ->
+  Authorized C old new change h :=
+  fun C old new change h rows epoch retire net order cap support =>
+    pack rows (pair (pair epoch (pair retire net)) (pair order (pair cap support)))
+def install : (C : Type 0) -> (old new : C -> Log Bool) ->
+  (change : Rotation) -> (h : Handoff Bool C old new) ->
+  Authorized C old new change h -> Prod Authority (Log Bool) :=
+  fun C old new change h proof => pair (incoming change) (anchor Bool C old new h)
+def nextEpoch : (C : Type 0) -> (old new : C -> Log Bool) ->
+  (change : Rotation) -> (h : Handoff Bool C old new) ->
+  (proof : Authorized C old new change h) ->
+  Path Nat (epochOf (first (install C old new change h proof)))
+    (suc (epochOf (outgoing change))) :=
+  fun C old new change h proof => first (first (second proof))
+def restoreReceipt : (C : Type 0) -> (old new : C -> Log Bool) ->
+  (change : Rotation) -> (h : Handoff Bool C old new) ->
+  Authorized C old new change h -> (pay : Bool -> Bool) -> (c d : C) ->
+  Final Bool pay (old c) -> Final Bool pay (new d) :=
+  fun C old new change h proof => preserved Bool C old new h
+
+-- Use the installed state for the next vote. No caller supplies an
+-- alternative key set or checkpoint to this continuation.
+def afterInstall : (C : Type 0) -> (old new : C -> Log Bool) ->
+  (change : Rotation) -> (h : Handoff Bool C old new) ->
+  Authorized C old new change h -> (slot : Nat) -> le (syncAt change) slot ->
+  (Bool -> Bool) -> Round :=
+  fun C old new change h proof slot later valid =>
+    roundAt (first (install C old new change h proof)) slot
+      (second (install C old new change h proof)) valid

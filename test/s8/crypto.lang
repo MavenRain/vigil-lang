@@ -1,0 +1,18 @@
+def proof_fipsVote : Path (Prod Bool (Prod Bool Bool))
+  (pair (slhVote ordinaryHeader voteBook 0 sigA)
+    (pair (slhVote ordinaryHeader voteBook 0 sigDamaged)
+      (slhVote ordinaryHeader voteBook 1 sigA)))
+  (pair true (pair false false)) := refl
+def proof_fipsRecovery : Path (Prod Bool (Prod Bool Bool))
+  (pair (slhRecover changeHeader voteBook rescueBook nextBook 0 sigR)
+    (pair (slhRecover changeHeader voteBook rescueBook nextBook 2 sigS)
+      (slhRecover changeHeader voteBook rescueBook nextBook 2 sigR)))
+  (pair true (pair true false)) := refl
+def proof_outOfRange : Path (Prod Bool Bool)
+  (pair (slhVote ordinaryHeader voteBook 4 sigA)
+    (slhRecover changeHeader voteBook rescueBook nextBook 3 sigR)) (pair false false) := refl
+def proof_keyAndBody : Path (Prod Bool Bool)
+  (pair (slhVote ordinaryHeader (fun i => boolIf (natEq i 0) (nextBook 0) (voteBook i)) 0 sigA)
+    (slhVote (pair (first ordinaryHeader)
+      (pair (pair (pair 2 0) (pair 0 0)) (pair (pair 0 0) (pair 0 0)))) voteBook 0 sigA))
+  (pair false false) := refl

@@ -1,0 +1,1 @@
+def voteBook : Book := fun i => pair (first (rescueBook i)) true

@@ -171,9 +171,12 @@ and a proof for every admitted case (T282-300).
 The [guest laws](../test/s7/recovery.lang) check both outlooks
 against the ledger at the same absolute deadline. Neither verdict
 finalizes x. The notice records an assumption in this example.
-S8 must check the n-validator protocol with quorum k, SLH-DSA
-votes, separate k-of-n hash recovery authorization and retirement
-of the old authority. The model supplies no cryptographic check.
+[S8](PROTOCOL.md#a-change-of-authority) checks two recovery seals
+on this handoff, retires the old authority and checks the next signed
+ballot. Its [full restored run](../test/s8/whole.lang) keeps the
+admission, eligibility and readiness fields. It derives excess
+from the number of eligible responders. It checks the same deadline
+after retention or readmission. The S7 notice alone is insufficient.
 
 ## Fixed observations
 

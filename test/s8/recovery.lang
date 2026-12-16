@@ -1,0 +1,27 @@
+-- The transition carries the S5 receipt across this signed anchor only.
+def proof_transition : (C : Type 0) -> (old new : C -> Log Bool) ->
+  (change : Rotation) -> (h : Handoff Bool C old new) ->
+  (proof : Authorized C old new change h) ->
+  Path (Prod Authority (Log Bool))
+    (install C old new change h proof)
+    (pair (incoming change) (anchor Bool C old new h)) :=
+  fun C old new change h proof => refl
+def proof_generation : (C : Type 0) -> (old new : C -> Log Bool) ->
+  (change : Rotation) -> (h : Handoff Bool C old new) ->
+  (proof : Authorized C old new change h) ->
+  Path Nat (epochOf (first (install C old new change h proof)))
+    (suc (epochOf (outgoing change))) := nextEpoch
+def proof_receiptAfterChange : (C : Type 0) -> (old new : C -> Log Bool) ->
+  (change : Rotation) -> (h : Handoff Bool C old new) ->
+  (proof : Authorized C old new change h) ->
+  (pay : Bool -> Bool) -> (c d : C) -> (ticket : Final Bool pay (old c)) ->
+  Path (Final Bool pay (new d))
+    (restoreReceipt C old new change h proof pay c d ticket)
+    (preserved Bool C old new h pay c d ticket) :=
+  fun C old new change h proof pay c d ticket => refl
+def proof_originalIndex : (C : Type 0) -> (old new : C -> Log Bool) ->
+  (change : Rotation) -> (h : Handoff Bool C old new) ->
+  (proof : Authorized C old new change h) ->
+  (pay : Bool -> Bool) -> (c d : C) -> (ticket : Final Bool pay (old c)) ->
+  Path Nat (first (restoreReceipt C old new change h proof pay c d ticket))
+    (first ticket) := fun C old new change h proof pay c d ticket => refl

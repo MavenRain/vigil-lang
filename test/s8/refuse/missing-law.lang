@@ -1,0 +1,1 @@
+def noDerivation : Former := first (tallyWindow 4)

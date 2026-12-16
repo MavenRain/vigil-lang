@@ -1,0 +1,1 @@
+def sigR : Signature8 := sigA

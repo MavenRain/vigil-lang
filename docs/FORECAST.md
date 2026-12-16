@@ -246,10 +246,10 @@ or equality of arbitrary histories is assumed.
 
 ## Scope
 
-The example fixes four validators and three votes. The [protocol
-requirements](../SPEC.md#protocol-parameters-from-the-outset)
-remain n validators, quorum k, SLH-DSA votes and checked k-of-n
-hash authorization for recovery. The optional value premise has
-only public p, q, V and V*. The guest proves the finite model under
-the stated assumptions. Protocol safety, service, cryptographic
-verification and actual coverage require separate evidence.
+The example fixes four validators and three votes.
+[The protocol](PROTOCOL.md#service-and-coverage) proves that counting
+the four modeled responders gives this vote condition for every
+plan and weather pair. It checks SLH-DSA votes on a concrete case.
+The finite forecast still needs the stated locks, data cutoff and
+delivery assumptions. Applying it to real futures requires coverage.
+The optional value premise uses only public p, q, V and V*.

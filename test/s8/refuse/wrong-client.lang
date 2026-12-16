@@ -1,0 +1,1 @@
+def oneClient : (C : Type 0) -> (old new : C -> Log Bool) -> (h : Handoff Bool C old new) -> (c : C) -> Handoff Bool C old new := fun C old new h c => pack (first h) (pair (first (second h)) (second (second h) c))

@@ -1,0 +1,54 @@
+def contract_validRange : (n k : Nat) ->
+  Path Bool (limitsWord n k) (boolAnd (natLt 0 k) (boolAnd (natLe k n) (natLe n 32))) :=
+  fun n k => refl
+def contract_thresholdWord : (n k hits : Nat) ->
+  Path Bool (enoughWord n k hits)
+    (boolAnd (limitsWord n k) (boolAnd (natLe hits n) (natLe k hits))) :=
+  fun n k hits => refl
+def contract_lockBound : (n k f : Nat) ->
+  Path Bool (safeWord n k f)
+    (boolAnd (limitsWord n k) (boolAnd (natLe f n) (natLt (natAdd n f) (natAdd k k)))) :=
+  fun n k f => refl
+def contract_blocking : (n k f : Nat) ->
+  Path Bool (blockedWord n k f)
+    (boolAnd (limitsWord n k) (boolAnd (natLe f n) (natLt n (natAdd k f)))) :=
+  fun n k f => refl
+def checkedLimits : (n k : Nat) -> BothWays (Holds (limitsWord n k)) (Bounds8 n k) :=
+  limitsWordMeaning
+def checkedEnoughRaw : (n k hits : Nat) ->
+  BothWays (Holds (enoughWord n k hits)) (Prod (Bounds8 n k) (Prod (le hits n) (le k hits))) :=
+  enoughWordRaw
+def checkedEnough : (q : Rules) -> (a : Mask) ->
+  BothWays (Holds (enoughWord (sizeOf q) (needed q) (countIn (sizeOf q) a))) (Enough q a) :=
+  enoughWordMeaning
+def checkedSafeRaw : (n k f : Nat) ->
+  BothWays (Holds (safeWord n k f))
+    (Prod (Bounds8 n k) (Prod (le f n) (lt (sum8 (pair n f)) (sum8 (pair k k))))) :=
+  safeWordRaw
+def checkedSafe : (q : Rules) -> (bad : Mask) ->
+  BothWays (Holds (safeWord (sizeOf q) (needed q) (countIn (sizeOf q) bad))) (SafeFaults q bad) :=
+  safeWordMeaning
+def checkedBlockedRaw : (n k f : Nat) ->
+  BothWays (Holds (blockedWord n k f))
+    (Prod (Bounds8 n k) (Prod (le f n) (Not (le (sum8 (pair k f)) n)))) :=
+  blockedWordRaw
+def checkedBlocked : (q : Rules) -> (a : Mask) ->
+  BothWays (Holds (blockedWord (sizeOf q) (needed q) (absentCount (sizeOf q) a)))
+    (Not (Enough q a)) := blockedWordMeaning
+def checkedExcess : (p : Deployment) -> (w : World (work p)) -> (s : Nat) ->
+  BothWays (Holds (blockedWord (sizeOf (activeRules p w s)) (needed (activeRules p w s))
+    (absentCount (sizeOf (activeRules p w s)) (responsive p w s))))
+    (Excess (work p) w s) := blockedExcessMeaning
+def checkedThird42 : (c d : Bool) ->
+  BothWays (Holds (third42 c d)) (Enough rules42 (available42 c d)) := thirdMeaning
+def proof_sum8Add32 : (x y : Through 32) ->
+  Path Nat (sum8 (pair (first x) (first y))) (natAdd (first x) (first y)) := sum8EqAdd32
+def test_admit : Bool := enoughWord 4 3 (first (support round42 payment42))
+def test_handoff : Bool := enoughWord 3 2 (first (endorsements change12 oldCut release12))
+def test_damaged : Bool := neg (slhVote (voteFrame (first payment42) fourThree) voteBook 0 sigDamaged)
+def test_honestOverlap : Bool := safeWord 5 4 2
+def test_rejectOversized : Bool := neg (limitsWord 33 3)
+def proof_wordEdges : Path (Prod Bool (Prod Bool (Prod Bool Bool)))
+  (pair (limitsWord 32 32) (pair (limitsWord 4 0)
+    (pair (limitsWord 3 4) (enoughWord 4 3 5))))
+  (pair true (pair false (pair false false))) := refl

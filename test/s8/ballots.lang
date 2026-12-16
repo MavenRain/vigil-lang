@@ -1,0 +1,55 @@
+-- These signatures come from an independent SLH-DSA implementation.
+def original : Authority := authority 17 7 9 (pair fourThree voteBook)
+def successor : Authority := authority 17 8 10 (pair (rules 2 2 (pair unit (pair unit unit))) nextBook)
+def guardians : Board := pair (rules 3 2 (pair unit (pair unit unit))) rescueBook
+def oldCut : Log Bool := cut Bool 1 (fun i p => false)
+def forkCut : Log Bool := cut Bool 1 (fun i p => true)
+def round42 : Round := roundAt original 42 oldCut (fun b => true)
+def round3 : Round := roundAt successor 3 oldCut (fun b => true)
+def slotA : Packet := packet 0 42 sigA
+def slotB : Packet := packet 1 41 sigB
+def slotC : Packet := packet 2 42 sigC
+def slotD : Packet := packet 3 42 sigD
+def retryA : Packet := packet 0 41 sigA
+def badC : Packet := packet 2 42 sigB
+def lateC : Packet := packet 2 43 sigC
+def atN : Packet -> Batch := fun a => batch3 slotA slotB a
+def payment42 : Ballot := pair (offer round42 true) (atN slotC)
+def newPayment : Ballot := pair (offer round3 true)
+  (batch2 (packet 0 3 sigX) (packet 1 3 sigY))
+def accepted42 : Approved round42 payment42 := approve round42 payment42 refl unit unit unit
+def accepted3 : Approved round3 newPayment := approve round3 newPayment refl unit unit unit
+def proof_twoQuorums : Path (Prod (Through 4) (Through 2))
+  (pair (support round42 payment42) (support round3 newPayment))
+  (pair (pack 3 unit) (pack 2 unit)) := refl
+def proof_inclusion : Path (Prod (Log Bool) (Log Bool))
+  (pair (appendCertified round42 payment42 accepted42) (appendCertified round3 newPayment accepted3))
+  (pair (extendBy oldCut true) (extendBy oldCut true)) := refl
+def proof_oldAtZero : Path Bool
+  (block Bool (appendCertified round42 payment42 accepted42) 0 unit) false := refl
+def proof_newAtOne : Path (Final Bool acceptsX (appendCertified round42 payment42 accepted42))
+  (pack 1 (pack unit unit)) (newAtTip round42 payment42 accepted42 unit) := refl
+def votes42 : Batch -> Through 4 :=
+  fun rows => support round42 (pair (offer round42 true) rows)
+def proof_duplicates : Path (Prod (Through 4) (Prod (Through 4) (Through 4)))
+  (pair (votes42 (atN retryA)) (pair (votes42 (batch4 slotA slotB slotC retryA))
+    (votes42 (batch4 badC slotC slotA slotB))))
+  (pair (pack 2 unit) (pair (pack 3 unit) (pack 3 unit))) := refl
+def proof_ineligible : Path (Prod (Through 4) (Prod (Through 4) (Through 4)))
+  (pair (votes42 (atN slotD)) (pair (votes42 (atN (packet 4 42 sigC)))
+    (votes42 (atN (packet 2 42 sigD)))))
+  (pair (pack 2 unit) (pair (pack 2 unit) (pack 2 unit))) := refl
+def proof_absences : Path (Prod (Through 4) (Prod (Through 4) (Through 4)))
+  (pair (votes42 (batch2 slotA slotB)) (pair (votes42 (atN lateC)) (votes42 (atN badC))))
+  (pair (pack 2 unit) (pair (pack 2 unit) (pack 2 unit))) := refl
+def proof_noEvidence : Path (Through 4)
+  (votes42 (batch0 slotA)) (pack 0 unit) := refl
+def proof_switchedBody : Path (Through 4)
+  (support round42 (pair (offer round42 false) (atN slotC))) (pack 0 unit) := refl
+def proof_sealedPrefix : Path (Through 4)
+  (support round42 (pair (offer (roundAt original 42 forkCut (fun b => true)) true)
+    (atN slotC))) (pack 0 unit) := refl
+def proof_ineligibleEvenWithSignature : Path Bool
+  (slhVote (voteFrame (first payment42) fourThree) voteBook 3 sigD) true := refl
+def proof_damaged : Path Bool
+  (slhVote (voteFrame (first payment42) fourThree) voteBook 0 sigDamaged) false := refl

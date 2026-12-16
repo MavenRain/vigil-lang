@@ -1,0 +1,22 @@
+-- All four windows use the S6 stationary dual. The available labels
+-- act by identity. Count and position are bounded observations only.
+def memberWindow : Nat -> Former :=
+  fun n => fixedFormer (Validator (suc n)) (Validator (suc n))
+    (sized (Through n) n (throughCode n)) (fun i => i) (fun i => i) (fun i => refl)
+def tallyWindow : Nat -> Former := throughWindow
+def choiceWindow : Ballot -> Former :=
+  fun sample => fixedFormer Ballot Bool boolFinite chosen
+    (fun bit => pair (pair (first (first sample))
+      (pair (first (second (first sample))) bit)) (second sample)) (fun bit => refl)
+
+-- The tag describes a request to check. Even the representatives
+-- below need a full certificate before they can authorize anything.
+def CheckRequest : Type 0 := Either Proposal Rotation
+def kindExample : Authority -> Bool -> CheckRequest :=
+  fun a tag => boolElim (fun b => CheckRequest)
+    (left Proposal Rotation (offer (roundAt a 0 (emptyLog Bool) (fun b => false)) false))
+    (right Proposal Rotation (rotate a a (boardOf a) 0 0)) tag
+def kindWindow : Authority -> Former :=
+  fun a => fixedFormer CheckRequest Bool boolFinite (fun request => first request)
+    (kindExample a)
+    (fun tag => boolElim (fun b => Path Bool (first (kindExample a b)) b) refl refl tag)

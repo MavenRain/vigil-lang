@@ -1,0 +1,97 @@
+-- Recover a real position from a positive scan. This proof is shared
+-- by votes and seals. It does not require a unique delivery.
+def packetMatches : Nat -> Nat -> (Signature8 -> Bool) -> Packet -> Bool :=
+  fun cutoff i verify p => boolAnd (natEq i (first (first p)))
+    (boolAnd (natLe (second (first p)) cutoff) (verify (second p)))
+def anyMark : Nat -> Mask -> Bool := fun n a =>
+  natRec (fun i => Bool) false (fun i prev => boolOr prev (a i)) n
+def Marked : Nat -> Mask -> Type 0 :=
+  fun n a => Sigma (j : Nat) (Prod (lt j n) (Holds (a j)))
+def fromOr : (x y : Bool) -> (A : Type 0) ->
+  (Holds x -> A) -> (Holds y -> A) -> Holds (boolOr x y) -> A :=
+  fun x y A => boolElim
+    (fun z => (Holds z -> A) -> (Holds y -> A) -> Holds (boolOr z y) -> A)
+    (fun a b p => b p) (fun a b p => a unit) x
+def findMark : (n : Nat) -> (a : Mask) -> Holds (anyMark n a) -> Marked n a :=
+  fun n a => natRec (fun m => Holds (anyMark m a) -> Marked m a)
+    (fun e => absurd (Marked 0 a) e)
+    (fun m prev => fromOr (anyMark m a) (a m) (Marked (suc m) a)
+      (fun p => pack (first (prev p)) (pair
+        (weakenLe (suc (first (prev p))) m (first (second (prev p))))
+        (second (second (prev p)))))
+      (fun p => pack m (pair (leSelf m) p))) n
+def rightTrue : (x y : Bool) -> Holds (boolAnd x y) -> Holds y :=
+  fun x y => boolElim (fun z => Holds (boolAnd z y) -> Holds y)
+    (fun e => absurd (Holds y) e) (fun p => p) x
+def locatePacket : (rows : Batch) -> (cutoff i : Nat) -> (verify : Signature8 -> Bool) ->
+  (enabled : Bool) -> Holds (boolAnd enabled (seenSignature rows cutoff i verify)) ->
+  Marked (first rows) (fun j => packetMatches cutoff i verify (second (second rows) j)) :=
+  fun rows cutoff i verify enabled ok =>
+    findMark (first rows) (fun j => packetMatches cutoff i verify (second (second rows) j))
+      (rightTrue enabled (seenSignature rows cutoff i verify) ok)
+def deliveryAt : (n : Nat) -> (a : Mask) -> Marked n a -> Validator n :=
+  fun n a m => pack (first m) (first (second m))
+def deliveryLaw : (n : Nat) -> (a : Mask) -> (m : Marked n a) ->
+  Path Bool (a (first (deliveryAt n a m))) true :=
+  fun n a m => isTruePath (a (first m)) (second (second m))
+def forVote : Round -> Ballot -> Nat -> Mask :=
+  fun r b i j => packetMatches (slotOf r) i (checkVote r (first b) i)
+    (second (second (second b)) j)
+def voteMark : (r : Round) -> (b : Ballot) -> (i : Validator (sizeOf (voting r))) ->
+  Holds (votesFor r b (first i)) -> Marked (first (second b)) (forVote r b (first i)) :=
+  fun r b i => locatePacket (second b) (slotOf r) (first i)
+    (checkVote r (first b) (first i)) (second (bookOf (active r) (first i)))
+def voteOrigin : (r : Round) -> (b : Ballot) -> (i : Validator (sizeOf (voting r))) ->
+  Holds (votesFor r b (first i)) -> Validator (first (second b)) :=
+  fun r b i ok => deliveryAt (first (second b)) (forVote r b (first i)) (voteMark r b i ok)
+def voteOriginLaw : (r : Round) -> (b : Ballot) -> (i : Validator (sizeOf (voting r))) ->
+  (ok : Holds (votesFor r b (first i))) ->
+  Path (Prod Bool Bool)
+    (pair (second (bookOf (active r) (first i))) (forVote r b (first i) (first (voteOrigin r b i ok))))
+    (pair true true) :=
+  fun r b i ok j => pair (at (creditedEligible r b i ok) j)
+    (at (deliveryLaw (first (second b)) (forVote r b (first i)) (voteMark r b i ok)) j)
+def forSeal : Rotation -> Log Bool -> Batch -> Nat -> Mask :=
+  fun c h rows i j => packetMatches (syncAt c) i (checkSeal c h i) (second (second rows) j)
+def sealMark : (c : Rotation) -> (h : Log Bool) -> (rows : Batch) ->
+  (i : Validator (sizeOf (recoveryRules c))) -> Holds (sealsFor c h rows (first i)) ->
+  Marked (first rows) (forSeal c h rows (first i)) :=
+  fun c h rows i => locatePacket rows (syncAt c) (first i) (checkSeal c h (first i))
+    (second (second (recoveryBoard c) (first i)))
+def sealOrigin : (c : Rotation) -> (h : Log Bool) -> (rows : Batch) ->
+  (i : Validator (sizeOf (recoveryRules c))) -> Holds (sealsFor c h rows (first i)) ->
+  Validator (first rows) :=
+  fun c h rows i ok => deliveryAt (first rows) (forSeal c h rows (first i))
+    (sealMark c h rows i ok)
+def sealOriginLaw : (c : Rotation) -> (h : Log Bool) -> (rows : Batch) ->
+  (i : Validator (sizeOf (recoveryRules c))) -> (ok : Holds (sealsFor c h rows (first i))) ->
+  Path (Prod Bool Bool)
+    (pair (second (second (recoveryBoard c) (first i)))
+      (forSeal c h rows (first i) (first (sealOrigin c h rows i ok))))
+    (pair true true) :=
+  fun c h rows i ok j => pair (at (leftTrue (second (second (recoveryBoard c) (first i)))
+      (seenSignature rows (syncAt c) (first i) (checkSeal c h (first i))) ok) j)
+    (at (deliveryLaw (first rows) (forSeal c h rows (first i)) (sealMark c h rows i ok)) j)
+
+-- Replaying an approved ballot would force a successor to equal its
+-- predecessor. This applies to every approved continuation.
+def proposalEpoch : Proposal -> Nat := fun p => first (second (first p))
+def installedEpoch : (C : Type 0) -> (old new : C -> Log Bool) ->
+  (change : Rotation) -> (h : Handoff Bool C old new) ->
+  (ok : Authorized C old new change h) -> (slot : Nat) -> (later : le (syncAt change) slot) ->
+  (valid : Bool -> Bool) -> (b : Ballot) ->
+  Approved (afterInstall C old new change h ok slot later valid) b ->
+  Path Nat (proposalEpoch (first b)) (suc (epochOf (outgoing change))) :=
+  fun C old new change h ok slot later valid b p =>
+    trans (cong proposalEpoch (first p)) (nextEpoch C old new change h ok)
+def retiredVote : (C : Type 0) -> (old new : C -> Log Bool) ->
+  (change : Rotation) -> (h : Handoff Bool C old new) ->
+  (ok : Authorized C old new change h) -> (slot : Nat) -> (later : le (syncAt change) slot) ->
+  (valid : Bool -> Bool) -> (b : Ballot) ->
+  Path Nat (proposalEpoch (first b)) (epochOf (outgoing change)) ->
+  Not (Approved (afterInstall C old new change h ok slot later valid) b) :=
+  fun C old new change h ok slot later valid b stale p =>
+    strictSelf (epochOf (outgoing change))
+      (coe (fun i => le (suc (epochOf (outgoing change)))
+        (at (trans (inv (installedEpoch C old new change h ok slot later valid b p)) stale) i))
+        i0 i1 (leSelf (suc (epochOf (outgoing change)))))

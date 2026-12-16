@@ -1,0 +1,1 @@
+def readyAlone : Good (work (wholeNet Bool)) unit 1 := pair unit (fun p => p unit)

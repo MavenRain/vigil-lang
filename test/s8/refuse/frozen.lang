@@ -1,0 +1,1 @@
+def votedWhileFrozen : Holds (validates (first (resumedStation Unit 1)) true) := unit

@@ -1,0 +1,44 @@
+-- An enabled index must have an actual matching, timely packet.
+def proof_voteOrigin : (r : Round) -> (b : Ballot) ->
+  (i : Validator (sizeOf (voting r))) -> (ok : Holds (votesFor r b (first i))) ->
+  Path (Prod Bool Bool)
+    (pair (second (bookOf (active r) (first i)))
+      (packetMatches (slotOf r) (first i) (checkVote r (first b) (first i))
+        (second (second (second b)) (first (voteOrigin r b i ok)))))
+    (pair true true) := voteOriginLaw
+def proof_sealOrigin : (c : Rotation) -> (h : Log Bool) -> (rows : Batch) ->
+  (i : Validator (sizeOf (recoveryRules c))) -> (ok : Holds (sealsFor c h rows (first i))) ->
+  Path (Prod Bool Bool)
+    (pair (second (second (recoveryBoard c) (first i)))
+      (packetMatches (syncAt c) (first i) (checkSeal c h (first i))
+        (second (second rows) (first (sealOrigin c h rows i ok)))))
+    (pair true true) := sealOriginLaw
+def proof_locations : Path (Prod (Validator 4) (Validator 2))
+  (pair (voteOrigin round42 (pair (first payment42) (batch4 badC slotC slotA slotB))
+      (pack 2 unit) unit)
+    (sealOrigin change12 oldCut release12 (pack 2 unit) unit))
+  (pair (pack 1 unit) (pack 1 unit)) := refl
+def proof_retiredEpoch : (C : Type 0) -> (old new : C -> Log Bool) ->
+  (change : Rotation) -> (h : Handoff Bool C old new) ->
+  (ok : Authorized C old new change h) -> (slot : Nat) -> (later : le (syncAt change) slot) ->
+  (valid : Bool -> Bool) -> (b : Ballot) ->
+  Approved (afterInstall C old new change h ok slot later valid) b ->
+  Path Nat (proposalEpoch (first b)) (suc (epochOf (outgoing change))) := installedEpoch
+def refuteReplay : (C : Type 0) -> (old new : C -> Log Bool) ->
+  (change : Rotation) -> (h : Handoff Bool C old new) ->
+  (ok : Authorized C old new change h) -> (slot : Nat) -> (later : le (syncAt change) slot) ->
+  (valid : Bool -> Bool) -> (b : Ballot) ->
+  Path Nat (proposalEpoch (first b)) (epochOf (outgoing change)) ->
+  Not (Approved (afterInstall C old new change h ok slot later valid) b) := retiredVote
+-- The two premises together are inconsistent. They cannot both be
+-- supplied for any slot following the change.
+def proof_unreplayable : (C : Type 0) -> (old new : C -> Log Bool) ->
+  (change : Rotation) -> (h : Handoff Bool C old new) ->
+  (ok : Authorized C old new change h) -> (slot : Nat) -> (later : le (syncAt change) slot) ->
+  (valid : Bool -> Bool) -> (b : Ballot) ->
+  Path Nat (proposalEpoch (first b)) (epochOf (outgoing change)) ->
+  Approved (afterInstall C old new change h ok slot later valid) b ->
+  Path Bool false true :=
+  fun C old new change h ok slot later valid b stale p =>
+    absurd (Path Bool false true)
+      (refuteReplay C old new change h ok slot later valid b stale p)

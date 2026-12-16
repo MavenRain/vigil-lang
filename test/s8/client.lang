@@ -1,0 +1,13 @@
+-- Submit after the edits. Exercise the same signed cut on replay.
+def proof_forecastLink : (p : Plan) -> (w : Weather) ->
+  Path (Prod Bool Bool)
+    (pair (reaches42 p w) (boolAnd (reaches42 p w) (dataReady p w)))
+    (pair (votes p w) (payment p w)) := slot42Law
+def proof_cached : Path (Prod Bool (Prod Bool Bool))
+  (pair test_admit (pair test_handoff test_damaged)) (pair true (pair true true)) := refl
+def proof_clientChange : (c d : Bool) ->
+  Path (Final Bool oldPayment (afterCut Bool d))
+    (restoreReceipt Bool (beforeCut Bool) (afterCut Bool) change12
+      (traceBridge Bool) (trustedBridge Bool) oldPayment c d (pack 0 (pack unit unit)))
+    (pack 0 (pack unit unit)) := fun c d => refl
+def clientFresh : Approved round3 newPayment := accepted3

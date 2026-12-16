@@ -1,0 +1,1 @@
+def slotOf : Round -> Nat := fun r => second (second (scopeOf (active r) (first (second r))))

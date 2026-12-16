@@ -1,0 +1,45 @@
+-- Fair inclusion supplies a validated candidate with successful
+-- execution. Each promised participant sends a valid vote by the
+-- cutoff. Dissemination is conditional on a checked certificate.
+def AtDeadline : (p : Deployment) -> World (work p) -> Nat -> Clients (work p) -> Log Bool :=
+  fun p w t => serviceLog (work p) w (first (horizon t (delay (work p))))
+def Opportunity : (p : Deployment) -> World (work p) -> Nat ->
+  Request (work p) -> Nat -> Type 0 :=
+  fun p w t x s => Sigma (b : Ballot)
+    (Prod (ProposalOK (roundFor p w s) b)
+      (Prod (Holds (paid (work p) x (chosen b)))
+        (Prod (IncludesSigners (sizeOf (activeRules p w s)) (responsive p w s)
+            (votesFor (roundFor p w s) b))
+          ((ok : Approved (roundFor p w s) b) -> (c : Clients (work p)) ->
+            Extends Bool (appendCertified (roundFor p w s) b ok) (AtDeadline p w t c)))))
+def Scheduled : (p : Deployment) -> World (work p) -> Nat -> Request (work p) -> Type 0 :=
+  fun p w t x => Sigma (slot : Slot t (delay (work p))) (Opportunity p w t x (first (first slot)))
+def Pipeline : Deployment -> Type 0 :=
+  fun p => (w : World (work p)) -> (t : Nat) ->
+    During t (delay (work p)) (Ready (work p) w) ->
+    (x : Request (work p)) -> pending (work p) w x t -> Scheduled p w t x
+def admitScheduled : (r : Round) -> (b : Ballot) -> ProposalOK r b ->
+  (up : Mask) -> Not (Not (Enough (voting r) up)) ->
+  IncludesSigners (sizeOf (voting r)) up (votesFor r b) -> Approved r b :=
+  fun r b valid up nn f => approve r b (first valid) (first (second valid))
+    (second (second valid)) (enoughFrom (voting r) up (votesFor r b) nn f)
+def submitAt : (p : Deployment) -> (w : World (work p)) -> (t : Nat) -> (x : Request (work p)) ->
+  (s : Nat) -> Good (work p) w s -> Opportunity p w t x s ->
+  (c : Clients (work p)) -> Due (work p) w x t c :=
+  fun p w t x s good op c =>
+    (fun (ok : Approved (roundFor p w s) (first op)) =>
+      carry Bool (paid (work p) x) (appendCertified (roundFor p w s) (first op) ok)
+        (AtDeadline p w t c) (second (second (second (second op))) ok c)
+        (tipReceipt (roundFor p w s) (first op) ok (paid (work p) x)
+          (first (second (second op)))))
+      (admitScheduled (roundFor p w s) (first op) (first (second op))
+        (responsive p w s) (second good) (first (second (second (second op)))))
+def deliver : (p : Deployment) -> Pipeline p -> Serve (work p) :=
+  fun p pipeline w t all x waiting =>
+    (fun (job : Scheduled p w t x) =>
+      submitAt p w t x (first (first (first job)))
+        (all (first (first (first job))) (second (first job)) (second (first (first job))))
+        (second job))
+      (pipeline w t (fun s lo hi => first (all s lo hi)) x waiting)
+def protocolService : (p : Deployment) -> Pipeline p -> Service :=
+  fun p pipeline => service (work p) (deliver p pipeline)

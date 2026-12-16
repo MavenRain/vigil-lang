@@ -1,0 +1,1 @@
+def wrongDimension : (a b : Proposal) -> Path Proposal a b -> Path Proposal b a := fun a b p i => at p (reverse i)

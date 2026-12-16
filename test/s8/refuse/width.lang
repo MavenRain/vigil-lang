@@ -1,0 +1,5 @@
+def wordAliasing : Path Bool (slhVote ordinaryHeader
+    (fun i => pair (pair (pair (natAdd (suc 18446744073709551615)
+      (first (first (first (voteBook i))))) (second (first (first (voteBook i)))))
+          (second (first (voteBook i)))) (second (voteBook i))) 0 sigA)
+  true := refl

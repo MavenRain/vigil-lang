@@ -1,0 +1,31 @@
+-- A key has four big-endian words. The message has four rows.
+def TwoWords : Type 0 := Prod Nat Nat
+def FourWords : Type 0 := Prod TwoWords TwoWords
+def PublicKey : Type 0 := FourWords
+def Book : Type 0 := Nat -> Prod PublicKey Bool
+def Board : Type 0 := Prod Rules Book
+def Header8 : Type 0 := Prod (Prod FourWords FourWords) (Prod FourWords FourWords)
+
+-- The literal expands to 245 chunks of 32 bytes and a final 16 bytes.
+-- A nonzero high half of the final chunk fails verification.
+def S4Words : Type 0 := FourWords
+def S8Words : Type 0 := Prod S4Words S4Words
+def S16Words : Type 0 := Prod S8Words S8Words
+def S32Words : Type 0 := Prod S16Words S16Words
+def S64Words : Type 0 := Prod S32Words S32Words
+def S128Words : Type 0 := Prod S64Words S64Words
+def Signature8 : Type 0 :=
+  Prod S128Words (Prod S64Words (Prod S32Words (Prod S16Words (Prod S4Words TwoWords))))
+
+-- Network, authority identifier, epoch and ordered enrollment.
+def Authority : Type 0 := Prod TwoWords (Prod Nat Board)
+def authority : Nat -> Nat -> Nat -> Board -> Authority :=
+  fun net id epoch board => pair (pair net id) (pair epoch board)
+def chainNumber : Authority -> Nat := fun a => first (first a)
+def authorityId : Authority -> Nat := fun a => second (first a)
+def epochOf : Authority -> Nat := fun a => first (second a)
+def boardOf : Authority -> Board := fun a => second (second a)
+def bookOf : Authority -> Book := fun a => second (boardOf a)
+def scopeOf : Authority -> Nat -> FourWords :=
+  fun a s => pair (first a) (pair (epochOf a) s)
+def dimensions : Rules -> TwoWords := fun q => pair (sizeOf q) (needed q)

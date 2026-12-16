@@ -1,0 +1,32 @@
+def intended : Type 0 -> Destination :=
+  fun C => pair successor (pair (pair 1 2)
+    (anchor Bool C (beforeCut C) (afterCut C) (traceBridge C)))
+def acceptedChange : (C : Type 0) -> ApprovedChange (pair original guardians) (intended C) :=
+  trustedBridge
+-- Pin the recovery set to the active trust state before checking a
+-- proposal. Compare the wire fields, every enrolled successor and the
+-- actual block at each shared position, for all witnesses.
+def proof_recoveryAgreement : (root : Trust8) -> (bad : Mask) ->
+  SafeFaults (first (second root)) bad -> SealLocks root bad ->
+  (x y : Destination) -> ApprovedChange root x -> ApprovedChange root y ->
+  Path Header8 (targetHeader root x) (targetHeader root y) :=
+  fun root bad safe lock x y p q => first (recoveryAgreement root bad safe lock x y p q)
+def proof_enrollmentAgreement : (root : Trust8) -> (bad : Mask) ->
+  SafeFaults (first (second root)) bad -> SealLocks root bad ->
+  (x y : Destination) -> ApprovedChange root x -> ApprovedChange root y ->
+  SameBook (first x) (first y) :=
+  fun root bad safe lock x y p q => first (second (recoveryAgreement root bad safe lock x y p q))
+def proof_checkpointAgreement : (root : Trust8) -> (bad : Mask) ->
+  SafeFaults (first (second root)) bad -> SealLocks root bad ->
+  (x y : Destination) -> ApprovedChange root x -> ApprovedChange root y ->
+  Agree Bool (targetLog x) (targetLog y) :=
+  fun root bad safe lock x y p q => second (second (recoveryAgreement root bad safe lock x y p q))
+def proof_rooted : (C : Type 0) ->
+  Path (ApprovedChange (pair original guardians) (intended C))
+    (acceptedChange C) (trustedBridge C) := fun C => refl
+def proof_anchored : (C : Type 0) ->
+  Path (Prod Authority (Log Bool))
+    (activate C (beforeCut C) (afterCut C) (traceBridge C)
+      (pair original guardians) (intended C) refl (acceptedChange C))
+    (install C (beforeCut C) (afterCut C) change12 (traceBridge C) (trustedBridge C)) :=
+  fun C => refl

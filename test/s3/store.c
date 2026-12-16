@@ -1280,6 +1280,94 @@ static int interrupted(void) {
   return 1;
 }
 
+static int audit_verify_cap(const char *root) {
+  char def_path[256], sc1_path[256], sc2_path[256];
+  int n1 = snprintf(def_path,sizeof def_path,"%s/audit-def.db",root);
+  int n2 = snprintf(sc1_path,sizeof sc1_path,"%s/audit-scalar.db",root);
+  int n3 = snprintf(sc2_path,sizeof sc2_path,"%s/audit-scalar2.db",root);
+  CHECK(n1 > 0 && (size_t)n1 < sizeof def_path &&
+        n2 > 0 && (size_t)n2 < sizeof sc1_path &&
+        n3 > 0 && (size_t)n3 < sizeof sc2_path);
+
+  char *sig = malloc(15713);
+  char *base = malloc(20000);
+  CHECK(sig != NULL && base != NULL);
+  memset(sig,'0',15712);
+  sig[15712] = 0;
+
+  int bn = snprintf(base,20000,
+    "def W2 : Type 0 := Prod Nat Nat\n"
+    "def W4 : Type 0 := Prod W2 W2\n"
+    "def W8 : Type 0 := Prod W4 W4\n"
+    "def W16 : Type 0 := Prod W8 W8\n"
+    "def W32 : Type 0 := Prod W16 W16\n"
+    "def W64 : Type 0 := Prod W32 W32\n"
+    "def W128 : Type 0 := Prod W64 W64\n"
+    "def Sig : Type 0 := Prod W128 (Prod W64 (Prod W32 (Prod W16 (Prod W4 W2))))\n"
+    "def Hdr : Type 0 := Prod (Prod W4 W4) (Prod W4 W4)\n"
+    "def neg : Bool -> Bool := fun x => boolIf x false true\n"
+    "def andb : Bool -> Bool -> Bool := fun x y => boolIf x y false\n"
+    "def h : Hdr := pair (pair (pair (pair 17 7) (pair 9 42)) (pair (pair 1 1) (pair 1 0))) "
+    "(pair (pair (pair 2 1) (pair 0 0)) (pair (pair 0 0) (pair 0 0)))\n"
+    "def b : Nat -> Prod W4 Bool := fun i => pair (pair (pair 1 2) (pair 3 4)) true\n"
+    "def s : Sig := slh128s_%s\n"
+    "def b1 : Type 0 -> Bool := fun A => natRec (fun i => Bool) true (fun j prev => andb prev (neg (slhVote h b (natSub j j) s))) 130\n"
+    "def b2 : Type 0 -> Bool := fun A => natRec (fun i => Bool) true (fun j prev => andb prev (neg (slhVote h b (natSub j j) s))) 130\n",
+    sig);
+  CHECK(bn > 0 && bn < 20000);
+
+  /* Multi-commit proofs exceeding 256 checks in aggregate: audit and signature query succeed;
+     exceeding 256 in a single query candidate fails with SLH_LIMIT and zero stdout. */
+  sqlite3 *db = NULL;
+  CHECK(store_open(&db,def_path,1,&r));
+  CHECK(store_put(db,base,(size_t)bn,&r));
+  const char *p1 = "def p1 : Path Bool (b1 Nat) true := refl\n";
+  const char *p2 = "def p2 : Path Bool (b2 Nat) true := refl\n";
+  const char *p3 = "def p3 : Path Bool (andb (b1 Nat) (b2 Nat)) true := refl\n";
+  CHECK(store_put(db,p1,strlen(p1),&r));
+  CHECK(store_put(db,p2,strlen(p2),&r));
+  CHECK(!store_put(db,p3,strlen(p3),&r) && !strcmp(r.code,"SLH_LIMIT"));
+  CHECK(store_audit(db,&r));
+  CHECK(answer(db,"signature","Path Bool true true","p1\np2\n"));
+  FILE *out = tmpfile();
+  CHECK(out != NULL);
+  CHECK(!store_query(db,"signature","Path Bool (andb (b1 Nat) (b2 Nat)) true",out,&r));
+  CHECK(!strcmp(r.code,"SLH_LIMIT") && ftell(out) == 0);
+  CHECK(!fclose(out));
+  CHECK(sqlite3_close(db) == SQLITE_OK);
+
+  /* Crafted DB with two 130-check scalar tests: witness caches must not bypass admit() SLH_LIMIT. */
+  sqlite3 *db1 = NULL, *db2 = NULL;
+  CHECK(store_open(&db1,sc1_path,1,&r));
+  CHECK(store_open(&db2,sc2_path,1,&r));
+  CHECK(store_put(db1,base,(size_t)bn,&r));
+  CHECK(store_put(db2,base,(size_t)bn,&r));
+  const char *ta = "def test_a : Bool := b1 Nat\n";
+  const char *tb = "def pad : Nat := 0\ndef test_b : Bool := b2 Nat\n";
+  CHECK(store_put(db1,ta,strlen(ta),&r));
+  CHECK(store_put(db2,tb,strlen(tb),&r));
+  CHECK(sqlite3_close(db2) == SQLITE_OK);
+  char attach[320];
+  int an = snprintf(attach,sizeof attach,"ATTACH DATABASE '%s' AS other",sc2_path);
+  CHECK(an > 0 && (size_t)an < sizeof attach);
+  CHECK(sql(db1,attach));
+  CHECK(sql(db1,"BEGIN IMMEDIATE"));
+  CHECK(sql(db1,"INSERT OR IGNORE INTO objects SELECT * FROM other.objects"));
+  CHECK(sql(db1,"INSERT INTO names SELECT slot,name,hash,role FROM other.names WHERE name='test_b'"));
+  CHECK(sql(db1,"INSERT INTO recipes SELECT slot,source,graph,checksum FROM other.recipes WHERE slot=(SELECT slot FROM other.names WHERE name='test_b')"));
+  CHECK(sql(db1,"INSERT INTO links SELECT owner,target FROM other.links WHERE owner=(SELECT slot FROM other.names WHERE name='test_b')"));
+  CHECK(sql(db1,"INSERT OR IGNORE INTO edges SELECT * FROM other.edges"));
+  CHECK(advance(db1,&r));
+  CHECK(sql(db1,"COMMIT"));
+  CHECK(sql(db1,"DETACH DATABASE other"));
+  CHECK(!store_audit(db1,&r) && !strcmp(r.code,"SLH_LIMIT"));
+  CHECK(sqlite3_close(db1) == SQLITE_OK);
+
+  free(base);
+  free(sig);
+  return 1;
+}
+
 static int unlink_if(const char *fpath) {
   return !unlink(fpath) || errno == ENOENT;
 }
@@ -1305,7 +1393,8 @@ static int cleanup(const char *root) {
     "retired-dead.db","retired-dangling.db",
     "query-nul.db","query-bad.db",
     "height.db","depth-asc.db","depth-desc.db","wal-bound.db",
-    "closed-vars.db","closed-vars-split.db"
+    "closed-vars.db","closed-vars-split.db",
+    "audit-def.db","audit-scalar.db","audit-scalar2.db"
   };
   static const char *const files[] = {"preview-ok.lang","preview-fail.lang"};
   int ok = 1;
@@ -1345,7 +1434,7 @@ static int run(const char *root, int count, char **files) {
            recipe_tamper(root) && schema_tamper(db,root) && retired_tamper(db,root) &&
            query_tamper(db,root) && progress_checks(db) && path_and_io(db,root) &&
            global_height(root) && depth_limit(root) && wal_bound(root) &&
-           closed_root_parity(root) &&
+           closed_root_parity(root) && audit_verify_cap(root) &&
            alias_type(db) && display(db) && fanout(db) && isolation(db);
   CHECK(sqlite3_close(db) == SQLITE_OK);
   return ok && interrupted();

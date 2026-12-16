@@ -1,0 +1,1 @@
+def checkVote : Round -> Proposal -> Nat -> Signature8 -> Bool := fun r p i sig => true

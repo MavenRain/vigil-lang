@@ -1,0 +1,2 @@
+-- One extra verification committed after a 256-verification transaction remains auditable.
+def proof_afterMax : Path Bool (slhVote ordinaryHeader voteBook 0 sigA) true := refl

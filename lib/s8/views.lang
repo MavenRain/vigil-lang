@@ -1,0 +1,30 @@
+-- All honest readers in one execution use the same trusted position.
+-- The premise fixes a round, never the winning candidate.
+def Position : Nat -> Type 0 :=
+  fun k => Sigma (r : Round) (Prod (Path Nat (height Bool (prefixOf r)) k)
+    (Sigma (bad : Mask) (Prod (SafeFaults (voting r) bad) (VoteLocks r bad))))
+def Schedule : Type 0 := (k : Nat) -> Position k
+def ObservedBlock : (r : Round) -> Log Bool -> Bool -> Type 0 :=
+  fun r h bit => Sigma (b : Ballot) (Prod (Approved r b)
+    (Prod (Extends Bool (prefixOf r) h) (Path Bool bit (chosen b))))
+def CertifiedView : Schedule -> Log Bool -> Type 0 :=
+  fun w h => (k : Nat) -> (p : lt k (height Bool h)) ->
+    ObservedBlock (first (w k)) h (block Bool h k p)
+def positionAgreement : (k : Nat) -> (pos : Position k) -> (u v : Log Bool) ->
+  (a b : Bool) -> ObservedBlock (first pos) u a -> ObservedBlock (first pos) v b ->
+  Path Bool a b :=
+  fun k pos u v a b p q =>
+    via Bool a b (chosen (first q))
+      (trans (second (second (second p)))
+        (voteAgreement (first pos) (first (second (second pos)))
+          (first (second (second (second pos)))) (second (second (second (second pos))))
+          (first p) (first q) (first (second p)) (first (second q))))
+      (second (second (second q)))
+def safeViews : (w : Schedule) -> (u v : Log Bool) ->
+  CertifiedView w u -> CertifiedView w v -> Agree Bool u v :=
+  fun w u v p q k i j => positionAgreement k (w k) u v
+    (block Bool u k i) (block Bool v k j) (p k i) (q k j)
+def stableView : (w : Schedule) -> (u v : Log Bool) ->
+  CertifiedView w u -> CertifiedView w v ->
+  le (height Bool u) (height Bool v) -> Extends Bool u v :=
+  fun w u v p q grows => pair grows (safeViews w u v p q)

@@ -71,6 +71,23 @@ leaves a projection without a total lowering. The [amount edit](../test/s5/edits
 still returns two at one, but exceeds the width limit on other inputs.
 Both fail admission.
 
+### Signed evidence
+
+S8 keeps verification on the admission side. An [SLH-DSA check](KERNEL.md#protocol-evidence)
+with closed arguments can reduce to a constant in a scalar entry.
+The verifier has a separate [work limit](PROTOCOL.md#verification-cost).
+The entry ABI has no signature argument. A residual verification
+cannot become a host call or a Wasm import.
+Leave the signer index open in an [ordinary vote](../test/s8/refuse/open-vote.lang)
+or a [recovery check](../test/s8/refuse/open-seal.lang). Both attempted
+scalar entries must fail with `SAFETY_REP`.
+
+For example, `credit` accepts a Boolean and one input word. On true
+and the largest word, the exact answer is 2^64. Its Wasm result is
+the validity word 1, then 0 and 1. An invalid Boolean gives three
+zero words. The [ABI](../test/s8/library.abi) gives bounds for
+every protocol scalar, including both sides of the quorum tests.
+
 ## Range proof
 
 Write H for an upper bound. Assume every earlier instruction evaluates

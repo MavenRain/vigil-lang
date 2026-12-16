@@ -1,0 +1,1 @@
+def unboundedProduct : Nat -> Nat := fun n => natMul (natMul n n) (natMul (natMul n n) n)

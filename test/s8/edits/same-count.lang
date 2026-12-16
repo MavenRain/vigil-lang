@@ -1,0 +1,2 @@
+def countIn : Nat -> Mask -> Nat :=
+  fun n a => natRec (fun i => Nat) 0 (fun i prev => boolIf (a i) (suc prev) prev) n

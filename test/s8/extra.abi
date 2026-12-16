@@ -1,0 +1,11 @@
+func splitA (nat) -> bool words=1 tag=0 max=1 decode=21 ir=3 host=9961 wasm=98 stack=4 locals=28 bytes=166
+func splitB (nat) -> bool words=1 tag=0 max=1 decode=21 ir=3 host=9961 wasm=98 stack=4 locals=28 bytes=166
+func threeA (nat) -> bool words=1 tag=0 max=1 decode=21 ir=3 host=9961 wasm=98 stack=4 locals=28 bytes=166
+func threeB (nat) -> bool words=1 tag=0 max=1 decode=21 ir=3 host=9961 wasm=96 stack=4 locals=28 bytes=162
+func middleTwo (nat) -> bool words=1 tag=0 max=1 decode=21 ir=7 host=10005 wasm=228 stack=4 locals=60 bytes=378
+func firstFault (nat) -> bool words=1 tag=0 max=1 decode=21 ir=3 host=9961 wasm=72 stack=3 locals=28 bytes=122
+func test_admit () -> bool words=1 tag=0 max=1 decode=0 ir=1 host=9914 wasm=8 stack=3 locals=11 bytes=16
+func test_handoff () -> bool words=1 tag=0 max=1 decode=0 ir=1 host=9914 wasm=8 stack=3 locals=11 bytes=16
+func test_damaged () -> bool words=1 tag=0 max=1 decode=0 ir=1 host=9914 wasm=8 stack=3 locals=11 bytes=16
+func test_honestOverlap () -> bool words=1 tag=0 max=1 decode=0 ir=1 host=9914 wasm=8 stack=3 locals=11 bytes=16
+func test_rejectOversized () -> bool words=1 tag=0 max=1 decode=0 ir=1 host=9914 wasm=8 stack=3 locals=11 bytes=16

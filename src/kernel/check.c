@@ -32,7 +32,8 @@ static const Form forms[] = {
   {"Glue",4,CUBICAL}, {"glue",6,CUBICAL}, {"unglue",5,CUBICAL},
   {"Trunc",1,CUBICAL}, {"inc",2,CUBICAL}, {"squash",3,CUBICAL}, {"truncRec",5,CUBICAL},
   {"Evidence",0,EV_TYPE}, {"evNone",0,EV_NONE}, {"evAdd",2,EV_ADD},
-  {"evSwap",3,EV_SWAP}, {"evRetry",2,EV_RETRY}, {"evInd",6,EV_IND}
+  {"evSwap",3,EV_SWAP}, {"evRetry",2,EV_RETRY}, {"evInd",6,EV_IND},
+  {"slhVote",4,SLH_VOTE}, {"slhRecover",6,SLH_RECOVER}
 };
 
 static const Form *form(const char *name) {
@@ -41,7 +42,7 @@ static const Form *form(const char *name) {
   return NULL;
 }
 
-int kernel_reserved(const char *name) { return form(name) != NULL; }
+int kernel_reserved(const char *name) { return form(name) != NULL || signature_literal(name); }
 
 int remember(K *k, int kind, V face, V a, V b) {
   if (!k->journal) return 1;
@@ -147,7 +148,7 @@ static Typed domain(K *k, const Term *t) {
 
 static int push(K *k, Binding *b, const char *name, V v, V type) {
   if (k->diag.set) return 0;
-  if (name && form(name)) {
+  if (name && kernel_reserved(name)) {
     fail(k,"REFUSE_NAME","a primitive cannot be rebound");
     return 0;
   }
@@ -410,6 +411,7 @@ static Typed primitive(K *k, const Form *f, const Term **a, V want) {
       return typed(N2(ABSURD,ty,check_at(k,a[1],A(EMPTY))),ty);
     }
     case BOOL_ELIM: case UNIT_ELIM: case NAT_REC: return elimination(k,op,a);
+    case SLH_VOTE: case SLH_RECOVER: return protocol_form(k,op,a);
     case EV_TYPE: case EV_NONE: case EV_ADD: case EV_SWAP: case EV_RETRY: case EV_IND:
       return evidence_form(k,op,a);
     case IF: case BOTH_BOOL: case EITHER_BOOL: return conditional(k,op,a,want);
@@ -453,6 +455,7 @@ static Typed application(K *k, const Term *t, V want) {
     }
     return primitive(k,f,args,want);
   }
+  if (t->kind == TERM_VAR && signature_literal(t->name)) return decode_signature(k,t->name);
   if (t->kind == TERM_VAR) return lookup(k,t->name);
   Typed fn = elab(k,t->left,NULL);
   V pi = expose(k,fn.ty);
@@ -506,7 +509,7 @@ int check_definition(K *k, const Decl *d) {
     else fail(k,"REFUSE_REC","use structural natural recursion");
     return 0;
   }
-  if (form(d->name) || strlen(d->name) >= sizeof k->diag.def) {
+  if (kernel_reserved(d->name) || strlen(d->name) >= sizeof k->diag.def) {
     fail(k,"REFUSE_NAME","reserved name or name longer than 63 bytes");
     return 0;
   }

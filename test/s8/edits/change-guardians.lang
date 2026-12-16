@@ -1,0 +1,1 @@
+def guardians : Board := pair (rules 3 2 (pair unit (pair unit unit))) voteBook

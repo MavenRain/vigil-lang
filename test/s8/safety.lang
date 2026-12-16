@@ -1,0 +1,30 @@
+-- The signed choice includes the whole confirmed prefix.
+def proof_signedChoice : (r : Round) -> (b : Ballot) -> Approved r b ->
+  Path Proposal (first b) (offer r (chosen b)) :=
+  fun r b ok => first ok
+def proof_signer : (r : Round) -> (b : Ballot) -> (i : Validator (sizeOf (voting r))) ->
+  (p : Holds (votesFor r b (first i))) ->
+  Path (Validator (sizeOf (voting r))) (signerAt r b i p) i :=
+  fun r b i p => refl
+def proof_certifiedBlock : (r : Round) -> (bad : Mask) ->
+  SafeFaults (voting r) bad -> VoteLocks r bad ->
+  (a b : Ballot) -> Approved r a -> Approved r b ->
+  Path Bool (chosen a) (chosen b) := voteAgreement
+def proof_extend : (r : Round) -> (b : Ballot) -> (p : Approved r b) ->
+  (k : Nat) -> (x : lt k (height Bool (prefixOf r))) ->
+  (y : lt k (height Bool (appendCertified r b p))) ->
+  Path Bool (block Bool (prefixOf r) k x) (block Bool (appendCertified r b p) k y) :=
+  fun r b p => second (continues r b p)
+def proof_last : (r : Round) -> (b : Ballot) -> (p : Approved r b) ->
+  Path (Prod Nat Bool)
+    (pair (height Bool (appendCertified r b p))
+      (block Bool (appendCertified r b p) (height Bool (prefixOf r))
+        (leSelf (suc (height Bool (prefixOf r))))))
+    (pair (suc (height Bool (prefixOf r))) (chosen b)) := tipLaw
+def proof_twoClients : (w : Schedule) -> (u v : Log Bool) ->
+  CertifiedView w u -> CertifiedView w v ->
+  (k : Nat) -> (x : lt k (height Bool u)) -> (y : lt k (height Bool v)) ->
+  Path Bool (block Bool u k x) (block Bool v k y) := safeViews
+def proof_sameRound : (r : Round) -> (bad : Mask) -> SafeFaults (voting r) bad ->
+  VoteLocks r bad -> (a b : Ballot) -> (p : Approved r a) -> (q : Approved r b) ->
+  Path (Log Bool) (appendCertified r a p) (appendCertified r b q) := sameExtension

@@ -1,0 +1,58 @@
+-- At each index two marks cost at most one plus the fault bit,
+-- unless this index supplies the required honest signer.
+def Joint : Bool -> Bool -> Bool -> Type 0 :=
+  fun x y f => Prod (Holds x) (Prod (Holds y) (Not (Holds f)))
+def FitsMarks : Nat -> Nat -> Nat -> Nat -> Type 0 :=
+  fun x y n f => le (sum8 (pair x y)) (sum8 (pair n f))
+def Added : Nat -> Nat -> Nat -> Nat -> Bool -> Bool -> Bool -> Type 0 :=
+  fun x y n f a b c =>
+    Either (Joint a b c) (FitsMarks (credit a x) (credit b y) (suc n) (credit c f))
+def singleMark : (z n f : Nat) -> le z (sum8 (pair n f)) -> (c : Bool) ->
+  le (suc z) (sum8 (pair (suc n) (credit c f))) :=
+  fun z n f p c => boolElim
+    (fun bit => le (suc z) (sum8 (pair (suc n) (credit bit f))))
+    (shiftLimit (suc z) n f p)
+    (weakenLe (suc z) (sum8 (pair (suc n) f)) (shiftLimit (suc z) n f p)) c
+def moreMarks : (x y n f : Nat) -> FitsMarks x y n f -> (a b c : Bool) -> Added x y n f a b c :=
+  fun x y n f p a b c => boolElim
+    (fun i => (j k : Bool) -> Added x y n f i j k)
+    (fun j k => boolElim (fun v => Added x y n f false v k)
+      (right (Joint false false k) (FitsMarks x y (suc n) (credit k f))
+        (transLe (sum8 (pair x y)) (suc (sum8 (pair x y)))
+          (sum8 (pair (suc n) (credit k f))) (oneLater (sum8 (pair x y)))
+          (singleMark (sum8 (pair x y)) n f p k)))
+      (right (Joint false true k) (FitsMarks x (suc y) (suc n) (credit k f))
+        (singleMark (sum8 (pair x y)) n f p k)) j)
+    (fun j k => boolElim (fun v => Added x y n f true v k)
+      (right (Joint true false k) (FitsMarks (suc x) y (suc n) (credit k f))
+        (shiftCount x y (sum8 (pair (suc n) (credit k f)))
+          (singleMark (sum8 (pair x y)) n f p k)))
+      (boolElim (fun v => Added x y n f true true v)
+        (left (Joint true true false) (FitsMarks (suc x) (suc y) (suc n) f)
+          (pair unit (pair unit (fun e => e))))
+        (right (Joint true true true) (FitsMarks (suc x) (suc y) (suc n) (suc f))
+          (shiftCount x y (sum8 (pair (suc n) f))
+            (shiftLimit (suc (sum8 (pair x y))) n f p))) k) j) a b c
+
+def CommonAt : Nat -> Mask -> Mask -> Mask -> Type 0 :=
+  fun n a b bad => Sigma (i : Validator n)
+    (Joint (a (first i)) (b (first i)) (bad (first i)))
+def Capacity : Nat -> Mask -> Mask -> Mask -> Type 0 :=
+  fun n a b bad => FitsMarks (countIn n a) (countIn n b) n (countIn n bad)
+def Inspect : Nat -> Mask -> Mask -> Mask -> Type 0 :=
+  fun n a b bad => Either (CommonAt n a b bad) (Capacity n a b bad)
+def inspectMarks : (n : Nat) -> (a b bad : Mask) -> Inspect n a b bad :=
+  fun n a b bad => natRec (fun m => Inspect m a b bad)
+    (right (CommonAt 0 a b bad) (Capacity 0 a b bad) unit)
+    (fun m prev => eitherFold (CommonAt m a b bad) (Capacity m a b bad)
+      (Inspect (suc m) a b bad)
+      (fun old => left (CommonAt (suc m) a b bad) (Capacity (suc m) a b bad)
+        (pack (pack (first (first old))
+          (weakenLe (suc (first (first old))) m (second (first old)))) (second old)))
+      (fun fits => eitherFold (Joint (a m) (b m) (bad m)) (Capacity (suc m) a b bad)
+        (Inspect (suc m) a b bad)
+        (fun yesBoth => left (CommonAt (suc m) a b bad) (Capacity (suc m) a b bad)
+          (pack (pack m (leSelf m)) yesBoth))
+        (right (CommonAt (suc m) a b bad) (Capacity (suc m) a b bad))
+        (moreMarks (countIn m a) (countIn m b) m (countIn m bad) fits (a m) (b m) (bad m)))
+      prev) n

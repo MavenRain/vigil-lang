@@ -31,6 +31,27 @@ fails before publication to the live database. After successful
 edits, a [new client](../test/s6/client.lang) checks refinement,
 incomplete search and dependent composition against the saved terms.
 
+[S8](PROTOCOL.md) appends `slhVote` with four children and
+`slhRecover` with six. The structural reader and the derivation
+reader check both arities. Signature literals expand into ordinary
+pairs and numerals. Keep every operand and dependency. Replaying a
+conversion can force verification. A cached Boolean cannot replace
+the checked term. Earlier tags and the local digest format stay fixed.
+One `put` transaction allows at most 256 verifications in total.
+Full-store `audit`, `snapshot`, `verify` and `signature` query checks
+reset that limit for each definition, for scalar admission and for
+each query candidate. Each reset invalidates cached verification
+results. Each actual verification also charges `MAX_WORK`. Separate
+commits then pass `audit`, `snapshot`, `verify` and `signature` query
+checks.
+
+An [equivalent count](../test/s8/edits/same-count.lang) replays
+quorum and service proofs. Replacing a signature with
+[damaged evidence](../test/s8/edits/damaged.lang) invalidates the
+dependent vote law. Neither the old snapshot nor a `t3-` identifier
+can confer protocol authority. A store `signature` query matches a
+type. For example, query `Book` for the three example rosters.
+
 ## Try an edit
 
 Supply the unmodified SQLite 3.54.1 files under `build/sqlite/` as in

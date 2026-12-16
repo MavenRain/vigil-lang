@@ -1,0 +1,167 @@
+-- Use structural addition for open successors. No cancellation axiom.
+def sum8 : Prod Nat Nat -> Nat := fun p => first (horizon (first p) (second p))
+def riseLeft : (a b : Nat) ->
+  Path Nat (sum8 (pair (suc a) b)) (suc (sum8 (pair a b))) :=
+  fun a b => natRec
+    (fun n => Path Nat (sum8 (pair (suc a) n)) (suc (sum8 (pair a n))))
+    refl (fun n p i => suc (at p i)) b
+def plusBounds : (a b : Nat) -> le a b -> (c d : Nat) -> le c d ->
+  le (sum8 (pair a c)) (sum8 (pair b d)) :=
+  fun a b p c => natRec
+    (fun m => (d : Nat) -> le m d -> le (sum8 (pair a m)) (sum8 (pair b d)))
+    (fun d q => transLe a b (sum8 (pair b d)) p (second (horizon b d)))
+    (fun m prev d => natRec
+      (fun n => le (suc m) n -> le (sum8 (pair a (suc m))) (sum8 (pair b n)))
+      (fun q => absurd (le (suc (sum8 (pair a m))) b) q)
+      (fun n ignore q => prev n q) d) c
+def strictSelf : (n : Nat) -> Not (lt n n) :=
+  fun n => natRec (fun m => Not (lt m m)) (fun p => p) (fun i prev => prev) n
+def impossibleLe : (a b : Nat) -> lt a b -> le b a -> Empty :=
+  fun a b strict opposite =>
+    strictSelf a (transLe (suc a) b a strict opposite)
+def shiftLimit : (a n f : Nat) -> le a (suc (sum8 (pair n f))) ->
+  le a (sum8 (pair (suc n) f)) :=
+  fun a n f p => coe (fun i => le a (at (riseLeft n f) i)) i1 i0 p
+def shiftCount : (x y b : Nat) -> le (suc (sum8 (pair x y))) b ->
+  le (sum8 (pair (suc x) y)) b :=
+  fun x y b p => coe (fun i => le (at (riseLeft x y) i) b) i1 i0 p
+
+-- Bridge scalar quorum words to the typed bounds and structural sums.
+def bothHolds : (a b : Bool) -> BothWays (Holds (boolAnd a b)) (Prod (Holds a) (Holds b)) :=
+  fun a b => boolElim (fun x => BothWays (Holds (boolAnd x b)) (Prod (Holds x) (Holds b)))
+    (pair (fun e => absurd (Prod Empty (Holds b)) e) (fun p => first p))
+    (pair (fun y => pair unit y) (fun p => second p)) a
+def notLeToLt : (a b : Nat) -> Not (le b a) -> lt a b :=
+  fun a => natRec (fun i => (b : Nat) -> Not (le b i) -> lt i b)
+    (natCases (fun b => Not (le b 0) -> lt 0 b)
+      (fun n => absurd (lt 0 0) (n unit)) (fun j n => unit))
+    (fun i ih => natCases (fun b => Not (le b (suc i)) -> lt (suc i) b)
+      (fun n => absurd (lt (suc i) 0) (n unit)) (fun j n => ih j n)) a
+def ltEquivNotLe : (a b : Nat) -> BothWays (lt a b) (Not (le b a)) :=
+  fun a b => pair (impossibleLe a b) (notLeToLt a b)
+def antisymLe : (a b : Nat) -> le a b -> le b a -> Path Nat a b :=
+  fun a => natRec (fun i => (b : Nat) -> le i b -> le b i -> Path Nat i b)
+    (natCases (fun b => le 0 b -> le b 0 -> Path Nat 0 b)
+      (fun p q => refl) (fun j p q => absurd (Path Nat 0 (suc j)) q))
+    (fun i ih => natCases (fun b => le (suc i) b -> le b (suc i) -> Path Nat (suc i) b)
+      (fun p q => absurd (Path Nat (suc i) 0) p)
+      (fun j p q => cong (fun (x : Nat) => suc x) (ih j p q))) a
+def allDown : (n : Nat) -> (Nat -> Bool) -> Bool :=
+  fun n f => natRec (fun m => Bool) (f 0) (fun m prev => boolAnd prev (f (suc m))) n
+def allDownLaw : (n : Nat) -> (f : Nat -> Bool) ->
+  Holds (allDown n f) -> (x : Through n) -> Holds (f (first x)) :=
+  fun n => natRec
+    (fun m => (f : Nat -> Bool) -> Holds (allDown m f) -> (x : Through m) -> Holds (f (first x)))
+    (fun f ok => onlyStart (fun x => Holds (f (first x))) ok)
+    (fun m ih f ok x => decideCase (le (first x) m) (Holds (f (first x)))
+      (fun high => coe (fun i => Holds (f (at (antisymLe (first x) (suc m)
+          (second x) (notLeToLt m (first x) high)) i))) i1 i0
+        (second (first (bothHolds (allDown m f) (f (suc m))) ok)))
+      (fun low => ih f (first (first (bothHolds (allDown m f) (f (suc m))) ok))
+        (pack (first x) low))
+      (decLe (first x) m)) n
+def addStepMatches : Prod Nat Nat -> Bool :=
+  fun p => boolAnd
+    (natLe (suc (natAdd (first p) (second p))) (natAdd (first p) (suc (second p))))
+    (natLe (natAdd (first p) (suc (second p))) (suc (natAdd (first p) (second p))))
+def addStepOk : Path Bool
+  (allDown 32 (fun a => allDown 31 (fun b => addStepMatches (pair a b)))) true := refl
+def addStep32 : (x : Through 32) -> (y : Through 31) ->
+  Path Nat (suc (natAdd (first x) (first y))) (natAdd (first x) (suc (first y))) :=
+  fun x y => (fun (bounds : Prod
+      (le (suc (natAdd (first x) (first y))) (natAdd (first x) (suc (first y))))
+      (le (natAdd (first x) (suc (first y))) (suc (natAdd (first x) (first y))))) =>
+    antisymLe (suc (natAdd (first x) (first y))) (natAdd (first x) (suc (first y)))
+      (first bounds) (second bounds))
+    (first (bothHolds
+      (natLe (suc (natAdd (first x) (first y))) (natAdd (first x) (suc (first y))))
+      (natLe (natAdd (first x) (suc (first y))) (suc (natAdd (first x) (first y)))))
+      (allDownLaw 31 (fun b => addStepMatches (pair (first x) b))
+        (allDownLaw 32 (fun a => allDown 31 (fun b => addStepMatches (pair a b)))
+          (coe (fun i => Holds (at addStepOk i)) i1 i0 unit) x) y))
+def sum8EqAdd32 : (x y : Through 32) ->
+  Path Nat (sum8 (pair (first x) (first y))) (natAdd (first x) (first y)) :=
+  fun x y => natRec
+    (fun k => le k 32 -> Path Nat (sum8 (pair (first x) k)) (natAdd (first x) k))
+    (fun p => refl)
+    (fun k ih p => trans (cong (fun (z : Nat) => suc z) (ih (weakenLe k 31 p)))
+      (addStep32 x (pack k p)))
+    (first y) (second y)
+def limitsWordMeaning : (n k : Nat) -> BothWays (Holds (limitsWord n k)) (Bounds8 n k) :=
+  fun n k => pair
+    (fun h => (fun (p : Prod (lt 0 k) (Holds (boolAnd (natLe k n) (natLe n 32)))) =>
+      pair (first p) (first (bothHolds (natLe k n) (natLe n 32)) (second p)))
+      (first (bothHolds (natLt 0 k) (boolAnd (natLe k n) (natLe n 32))) h))
+    (fun b => second (bothHolds (natLt 0 k) (boolAnd (natLe k n) (natLe n 32)))
+      (pair (first b) (second (bothHolds (natLe k n) (natLe n 32)) (second b))))
+def enoughWordRaw : (n k hits : Nat) ->
+  BothWays (Holds (enoughWord n k hits)) (Prod (Bounds8 n k) (Prod (le hits n) (le k hits))) :=
+  fun n k hits => pair
+    (fun h => (fun (p : Prod (Holds (limitsWord n k)) (Holds (boolAnd (natLe hits n) (natLe k hits)))) =>
+      pair (first (limitsWordMeaning n k) (first p))
+        (first (bothHolds (natLe hits n) (natLe k hits)) (second p)))
+      (first (bothHolds (limitsWord n k) (boolAnd (natLe hits n) (natLe k hits))) h))
+    (fun p => second (bothHolds (limitsWord n k) (boolAnd (natLe hits n) (natLe k hits)))
+      (pair (second (limitsWordMeaning n k) (first p))
+        (second (bothHolds (natLe hits n) (natLe k hits)) (second p))))
+def enoughWordMeaning : (q : Rules) -> (a : Mask) ->
+  BothWays (Holds (enoughWord (sizeOf q) (needed q) (countIn (sizeOf q) a))) (Enough q a) :=
+  fun q a => pair
+    (fun h => second (second (first (enoughWordRaw (sizeOf q) (needed q) (countIn (sizeOf q) a)) h)))
+    (fun ok => second (enoughWordRaw (sizeOf q) (needed q) (countIn (sizeOf q) a))
+      (pair (boundsOf q) (pair (countLimit (sizeOf q) a) ok)))
+def safeWordRaw : (n k f : Nat) ->
+  BothWays (Holds (safeWord n k f))
+    (Prod (Bounds8 n k) (Prod (le f n) (lt (sum8 (pair n f)) (sum8 (pair k k))))) :=
+  fun n k f => pair
+    (fun h => (fun (p : Prod (Holds (limitsWord n k))
+        (Holds (boolAnd (natLe f n) (natLt (natAdd n f) (natAdd k k))))) =>
+      (fun (b : Bounds8 n k) (rest : Prod (le f n) (lt (natAdd n f) (natAdd k k))) =>
+        pair b (pair (first rest)
+          (coe (fun i => lt
+            (at (sum8EqAdd32 (pack n (second (second b)))
+              (pack f (transLe f n 32 (first rest) (second (second b))))) i)
+            (at (sum8EqAdd32 (pack k (transLe k n 32 (first (second b)) (second (second b))))
+              (pack k (transLe k n 32 (first (second b)) (second (second b))))) i))
+            i1 i0 (second rest))))
+      (first (limitsWordMeaning n k) (first p))
+      (first (bothHolds (natLe f n) (natLt (natAdd n f) (natAdd k k))) (second p)))
+      (first (bothHolds (limitsWord n k)
+        (boolAnd (natLe f n) (natLt (natAdd n f) (natAdd k k)))) h))
+    (fun p => second (bothHolds (limitsWord n k)
+      (boolAnd (natLe f n) (natLt (natAdd n f) (natAdd k k))))
+      (pair (second (limitsWordMeaning n k) (first p))
+        (second (bothHolds (natLe f n) (natLt (natAdd n f) (natAdd k k)))
+          (pair (first (second p))
+            (coe (fun i => lt
+              (at (sum8EqAdd32 (pack n (second (second (first p))))
+                (pack f (transLe f n 32 (first (second p)) (second (second (first p)))))) i)
+              (at (sum8EqAdd32 (pack k (transLe k n 32 (first (second (first p))) (second (second (first p)))))
+                (pack k (transLe k n 32 (first (second (first p))) (second (second (first p)))))) i))
+              i0 i1 (second (second p)))))))
+def blockedWordRaw : (n k f : Nat) ->
+  BothWays (Holds (blockedWord n k f))
+    (Prod (Bounds8 n k) (Prod (le f n) (Not (le (sum8 (pair k f)) n)))) :=
+  fun n k f => pair
+    (fun h => (fun (p : Prod (Holds (limitsWord n k))
+        (Holds (boolAnd (natLe f n) (natLt n (natAdd k f))))) =>
+      (fun (b : Bounds8 n k) (rest : Prod (le f n) (lt n (natAdd k f))) =>
+        pair b (pair (first rest)
+          (first (ltEquivNotLe n (sum8 (pair k f)))
+            (coe (fun i => lt n
+              (at (sum8EqAdd32 (pack k (transLe k n 32 (first (second b)) (second (second b))))
+                (pack f (transLe f n 32 (first rest) (second (second b))))) i))
+              i1 i0 (second rest)))))
+      (first (limitsWordMeaning n k) (first p))
+      (first (bothHolds (natLe f n) (natLt n (natAdd k f))) (second p)))
+      (first (bothHolds (limitsWord n k)
+        (boolAnd (natLe f n) (natLt n (natAdd k f)))) h))
+    (fun p => second (bothHolds (limitsWord n k)
+      (boolAnd (natLe f n) (natLt n (natAdd k f))))
+      (pair (second (limitsWordMeaning n k) (first p))
+        (second (bothHolds (natLe f n) (natLt n (natAdd k f)))
+          (pair (first (second p))
+            (coe (fun i => lt n
+              (at (sum8EqAdd32 (pack k (transLe k n 32 (first (second (first p))) (second (second (first p)))))
+                (pack f (transLe f n 32 (first (second p)) (second (second (first p)))))) i))
+              i0 i1 (second (ltEquivNotLe n (sum8 (pair k f))) (second (second p))))))))

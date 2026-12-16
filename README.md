@@ -9,6 +9,12 @@ available guarantees a block. For the payment, timely delivery of x is
 also needed. Securing D instead of C is the other minimal repair. The
 forecast never gets the authority to finalize anything.
 
+**S8 validator protocol.** The [signed example](docs/PROTOCOL.md)
+checks three distinct SLH-DSA votes out of four. The agreement proof
+works for a bounded validator set under explicit fault and locking
+assumptions. A separate recovery quorum signs the checkpoint and
+successor. Replaying an old vote cannot authorize the change.
+
 **S7 service and recovery.** The [recovery trace](docs/SERVICE.md)
 checks why a payment can miss its deadline at full value. A network
 partition and a capture give different warnings. After a checked
@@ -33,8 +39,8 @@ edits, tests, contracts and proofs in one transaction. It can export
 a single file and check it against the live database.
 TinyCC builds the cubical checker.
 For scalar entries it also checks a resource bound, evaluates the
-program and emits Wasm. The validator protocol and execution proof
-systems are future work.
+program and emits Wasm. Network roles and execution proofs are
+future work.
 The [specification](SPEC.md) starts with a protocol for n validators
 and a quorum of k. Slot 42 is the case n = 4 and k = 3.
 
@@ -53,6 +59,7 @@ lattice assumptions.
 | Check that a receipt survives a handoff | [Ledger example](docs/LEDGER.md) | Transfer a receipt from a two-block log through a checkpoint to a four-block log. |
 | Ask what can stop the next confirmation | [Forecast example](docs/FORECAST.md) | Check which futures allow a receipt and which commitments suffice in all of them. |
 | Diagnose a missed deadline | [Recovery trace](docs/SERVICE.md) | Check the slot and failed premise. Test what delivery requires after a restart. |
+| Check which keys authorize a block or restart | [Protocol example](docs/PROTOCOL.md) | Verify votes and a separate recovery quorum against their ordered rosters. |
 | Automate files, processes or HTTP today | errand-lang | Run a check and collect diagnostics. |
 
 ## Try the sample
@@ -122,6 +129,17 @@ The results are 1 for Low, 0 for no receipt under continuing capture
 and 1 for the receipt after the assumed restart. The two leading
 bits name a [run](docs/SERVICE.md#the-four-runs).
 
+To check the signed vote, a damaged signature and the handoff, run
+
+```text
+make check-s8-laws
+build/langc eval build/s8/suite.lang test_admit
+build/langc eval build/s8/suite.lang test_damaged
+build/langc eval build/s8/suite.lang test_handoff
+```
+
+All three return 1. The middle test checks rejection.
+
 ## Files
 
 - [AGENTS.md](AGENTS.md) lists working commands and planned slices.
@@ -133,6 +151,7 @@ bits name a [run](docs/SERVICE.md#the-four-runs).
 - [Ledger laws](docs/LEDGER.md) covers observers, logs, safety and receipts.
 - [Forecasts](docs/FORECAST.md) covers evidence, questions and repairs.
 - [Service](docs/SERVICE.md) covers deadlines, warnings and restart.
+- [Protocol](docs/PROTOCOL.md) covers signed votes, agreement and recovery.
 - [The design](design/DESIGN.md) gives the meaning, the interface and
   the three laws. The three Cubical Agda modules stay external, so
   the design's relative links to them do not resolve here.

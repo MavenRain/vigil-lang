@@ -1,0 +1,47 @@
+-- Count disabled or unresponsive positions once, including both at
+-- once. Adding the same number on the right reflects the order.
+def absentCount : Nat -> Mask -> Nat :=
+  fun n a => countIn n (fun i => neg (a i))
+def splitCount : (x y : Nat) -> (b : Bool) ->
+  Path Nat (sum8 (pair (credit b x) (credit (neg b) y))) (suc (sum8 (pair x y))) :=
+  fun x y b => boolElim (fun b =>
+    Path Nat (sum8 (pair (credit b x) (credit (neg b) y))) (suc (sum8 (pair x y))))
+    refl (riseLeft x y) b
+def partitionCount : (n : Nat) -> (a : Mask) ->
+  Path Nat (sum8 (pair (countIn n a) (absentCount n a))) n :=
+  fun n a => natRec (fun m => Path Nat (sum8 (pair (countIn m a) (absentCount m a))) m)
+    refl (fun m prev =>
+      trans (splitCount (countIn m a) (absentCount m a) (a m))
+        (cong (fun (x : Nat) => suc x) prev)) n
+def addSame : (x y f : Nat) ->
+  Path (Type 0) (le x y) (le (sum8 (pair x f)) (sum8 (pair y f))) :=
+  fun x y f => natRec
+    (fun z => Path (Type 0) (le x y) (le (sum8 (pair x z)) (sum8 (pair y z))))
+    refl (fun z prev => prev) f
+def canCollect : (q : Rules) -> (a : Mask) ->
+  Path (Type 0) (Enough q a)
+    (le (sum8 (pair (needed q) (absentCount (sizeOf q) a))) (sizeOf q)) :=
+  fun q a => trans
+    (addSame (needed q) (countIn (sizeOf q) a) (absentCount (sizeOf q) a))
+    (cong (le (sum8 (pair (needed q) (absentCount (sizeOf q) a))))
+      (partitionCount (sizeOf q) a))
+def missingThreshold : (p : Deployment) -> (w : World (work p)) -> (s : Nat) ->
+  Path (Type 0) (Excess (work p) w s)
+    (Not (le (sum8 (pair (needed (activeRules p w s))
+      (absentCount (sizeOf (activeRules p w s)) (responsive p w s))))
+      (sizeOf (activeRules p w s)))) :=
+  fun p w s => cong Not (canCollect (activeRules p w s) (responsive p w s))
+def blockedWordMeaning : (q : Rules) -> (a : Mask) ->
+  BothWays (Holds (blockedWord (sizeOf q) (needed q) (absentCount (sizeOf q) a)))
+    (Not (Enough q a)) :=
+  fun q a => pair
+    (fun h => coe (fun i => Not (at (canCollect q a) i)) i1 i0
+      (second (second (first (blockedWordRaw (sizeOf q) (needed q) (absentCount (sizeOf q) a)) h))))
+    (fun ex => second (blockedWordRaw (sizeOf q) (needed q) (absentCount (sizeOf q) a))
+      (pair (boundsOf q) (pair (countLimit (sizeOf q) (fun i => neg (a i)))
+        (coe (fun i => Not (at (canCollect q a) i)) i0 i1 ex))))
+def blockedExcessMeaning : (p : Deployment) -> (w : World (work p)) -> (s : Nat) ->
+  BothWays (Holds (blockedWord (sizeOf (activeRules p w s)) (needed (activeRules p w s))
+    (absentCount (sizeOf (activeRules p w s)) (responsive p w s))))
+    (Excess (work p) w s) :=
+  fun p w s => blockedWordMeaning (activeRules p w s) (responsive p w s)

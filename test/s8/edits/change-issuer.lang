@@ -1,0 +1,1 @@
+def original : Authority := authority 17 8 9 (pair fourThree voteBook)

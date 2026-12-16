@@ -1,0 +1,1 @@
+def crossNet : Retires (rotate original (authority 18 8 10 (boardOf successor)) guardians 1 2) := pair refl (pair unit unit)

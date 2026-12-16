@@ -1,10 +1,10 @@
 # Vigil status
 
-S7 checks [service, recovery and timed diagnosis](SERVICE.md) on the
-[S5 ledger](LEDGER.md). It uses the [S6 forecasts](FORECAST.md),
-the TinyCC proof checker, [finite observations](FINITE.md),
-bounded scalar execution and the
-[SQLite codebase](STORE.md).
+S8 checks [signed votes, agreement and recovery](PROTOCOL.md).
+It uses the [ledger](LEDGER.md), [forecasts](FORECAST.md) and
+[service proofs](SERVICE.md), the TinyCC proof checker,
+[finite observations](FINITE.md), bounded scalar execution and
+the [SQLite codebase](STORE.md).
 It follows the [14 decisions](PLAN.md#12-questions-for-s1) and the
 [specification](../SPEC.md). The node, validator, light client and
 execution verifier do not exist yet.
@@ -57,28 +57,39 @@ execution verifier do not exist yet.
   restoration at slot 2, the old receipt survives. The retained
   request has a receipt by slot 3 while value stays low. At slot 1
   the forecast for slot 3 still has a hit and a miss.
+- [Validator rules](../lib/s8/quorum.lang) require a positive quorum
+  through the board size, with at most 32 positions. The verifier
+  checks SLH-DSA-SHA2-128s signatures on a candidate, its entire
+  bounded prefix and the active roster. The [agreement proof](../lib/s8/safety.lang)
+  uses an honest intersection and a lock. The service theorem uses
+  the number of eligible responders throughout the inclusive window.
+- The [signed restart](../test/s8/queued.lang) checks two separate
+  recovery endorsements out of three. The anchor extends every
+  frozen view. Installation changes the authority, advances the
+  epoch and excludes prior votes. The signed payment after recovery
+  reaches every client by slot 3.
 - [Validation](VALIDATION.md) gives the results and limits. The frozen
   design links to three external Agda modules. Their relative links
   remain unresolved here by decision.
 
 ## What remains
 
-**S8 covers the validator protocol.** The compiler checks one file
+**S9 covers the three Wasm roles.** The compiler checks one file
 at a time. The store also accepts edits against a checked database.
 Large or unresolved computations may be refused. Only Nat, Bool
 and Unit have a runtime ABI. A formal proof
 of the kernel metatheory and a machine-checked refinement of the
 compiler to Wasm remain open.
 
-The protocol has n validators and a quorum k from the start. Votes
-require SLH-DSA. Recovery requires checked k-of-n hash authorization.
-The only public value parameters are p, q, V and V*.
-The slot 42 example fixes four validators and three votes. It assumes
-the locking rule and client delivery times. Coverage of real futures
-remains an external premise. The recovery model assumes authorization
-and synchronized delivery. S8 must check the authority change, the
-quorum evidence and retirement of the old authority. There is no
-bound on obtaining restoration.
+The [protocol premises](PROTOCOL.md) include trusted enrollment,
+key security, honest locks, consistent round assignment, application
+validity, fair scheduling, delivery and durable state. The current
+wire format binds up to 64 Boolean blocks. The slot 42 model fixes
+four validators and three votes. Its coverage of real continuations
+and its client delivery times remain assumptions. The optional
+loss premise uses only p, q, V and V*. Neither a warning nor a
+forecast establishes a missed deadline. There is no bound on
+obtaining restoration.
 
 Each new observation still needs its own proof. Execution proofs,
 Wasm for all three roles and EVM verification remain planned. Choose

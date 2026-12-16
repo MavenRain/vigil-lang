@@ -1,0 +1,43 @@
+-- Restrict the S7 trace to its restored run. Query the admission
+-- at synchronization. Every client has the same delivery guarantee.
+def resumedChain : (C : Type 0) -> Chain Notice Bool Unit C :=
+  fun C => chain Notice Bool Unit C traceLedger
+    (fun w => seen Notice Bool Run C (trace C) restored)
+    (fun w => chronological Notice Bool Run C (trace C) restored)
+    (fun w => stable Notice Bool Run C (trace C) restored)
+    (fun w => safe Notice Bool Run C (trace C) restored)
+def resumedStation : (C : Type 0) -> (s : Nat) -> Station s :=
+  fun C => natCases Station
+    (pack (roundAt original 0 oldCut (fun bit => true)) (pair refl (fun i => true)))
+    (fun n => pack (switched C (beforeCut C) (afterCut C) change12
+      (traceBridge C) (trustedBridge C) (suc n) (fun bit => true))
+      (pair refl (fun i => natLt 0 n)))
+def resumedNet : Type 0 -> Deployment :=
+  fun C => deployment Notice Unit C Unit (resumedChain C) 1 (fun x => acceptsX)
+    (fun w x t => Path Nat t 2) (fun w x t => Unit) (fun w => Ready (traceModel C) restored)
+    (fun w => resumedStation C)
+def resumedWindow : (C : Type 0) ->
+  During 2 1 (Good (work (resumedNet C)) unit) :=
+  fun C s lo hi => fromTwo (Good (work (resumedNet C)) unit)
+    (fun n => pair unit (fun noVotes => noVotes unit)) s lo
+def bothRespond : (C : Type 0) -> IncludesSigners 2
+  (responsive (resumedNet C) unit 3) (votesFor (first (resumedStation C 3)) newPayment) :=
+  fun C => (fun (P : Validator 2 -> Type 0) =>
+    (fun (a : P (pack 0 unit)) (b : P (pack 1 unit)) =>
+      splitSlot 0 P a (onlyStart (fun i => P (nextSlot 0 i)) b)))
+    (fun i => Holds (responsive (resumedNet C) unit 3 (first i)) ->
+      Holds (votesFor (first (resumedStation C 3)) newPayment (first i))) (fun p => unit) (fun p => unit)
+def reachesAll : (C : Type 0) -> (ok : Approved (first (resumedStation C 3)) newPayment) -> (c : C) ->
+  Extends Bool (appendCertified (first (resumedStation C 3)) newPayment ok) (AtDeadline (resumedNet C) unit 2 c) :=
+  fun C ok c => pair unit
+    (natCases (fun i => (p q : lt i 2) ->
+        Path Bool (block Bool (appendCertified (first (resumedStation C 3)) newPayment ok) i p) (natLt 0 i))
+      (fun p q => refl) (fun k p q => refl))
+def resumedJob : (C : Type 0) -> Scheduled (resumedNet C) unit 2 unit :=
+  fun C => pack (slotAt 2 1 3 unit unit)
+    (pack newPayment (pair (checkedOffer (first (resumedStation C 3)) newPayment (nextBallot C))
+      (pair unit (pair (bothRespond C) (reachesAll C)))))
+def resumedPipeline : (C : Type 0) -> Pipeline (resumedNet C) :=
+  fun C w t ready x accepted =>
+    coe (fun i => Scheduled (resumedNet C) w (at (first accepted) i) x) i1 i0
+      (resumedJob C)

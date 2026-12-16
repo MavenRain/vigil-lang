@@ -1,0 +1,1 @@
+def successor : Authority := authority 17 8 9 (pair (rules 2 2 (pair unit (pair unit unit))) nextBook)

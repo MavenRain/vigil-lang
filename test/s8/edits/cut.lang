@@ -1,0 +1,1 @@
+def oldCut : Log Bool := cut Bool 1 (fun i p => true)

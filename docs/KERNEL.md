@@ -207,6 +207,48 @@ checks this equation for a varying motive. The
 [other laws](../test/s6/evidence.lang) check paths in free dimensions.
 The eliminator supplies no equality between arbitrary evidence values.
 
+## Protocol evidence
+
+S8 has two fully applied forms returning Bool. Their operand types
+are built from Nat, Bool, products and functions.
+
+```text
+slhVote    header active signer signature
+slhRecover header old guardians next signer signature
+```
+
+The [guest types](../lib/s8/wire.lang) give the shapes. The checker
+requires all 16 header fields, every roster function, the index and
+the complete signature. A `slh128s_` literal expands to 246 natural
+chunks. Reserve that prefix and both verifier names. Reject a bad
+literal length or digit. No primitive key, signature or message type
+enters the universe rules.
+
+[Reduction](../src/kernel/protocol.c) inspects all 16 header words in
+wire order and checks the frame bounds. It then inspects the signer
+index and checks its range against the signing board size. Next it
+inspects the rosters in wire order, checking key widths, eligibility
+flags and duplicate keys. Finally it inspects the signature chunks in
+wire order before calling the verifier. An open field reached before a
+rejecting check leaves the term neutral. Substitution can expose a
+later computation. Invalid closed fields, duplicate keys or a failed
+verification yield false. The [protocol](PROTOCOL.md#signed-bytes)
+defines the exact encoding and role separation. Signer eligibility,
+arrival, application validity and the quorum are guest obligations.
+The two observations provide no general cryptographic or signing
+operation.
+
+Each `langc` or `put` context permits 256 calls to the
+[verifier](../src/kernel/slh.c). A further call gives `SLH_LIMIT`.
+Each actual verification also charges 4,050 work units against
+`MAX_WORK`. Full-store `audit`, `snapshot`, `verify` and `signature`
+query checks reset the 256-call limit for each definition, for scalar
+admission and for each query candidate, and invalidate cached
+verification results at each reset. The
+[cost bound](PROTOCOL.md#verification-cost) includes the longest
+handoff message. Rejection for exhausted work provides no claim about
+a signature.
+
 ## Checking limits
 
 Source inputs are at most 1 MiB and may contain no NUL. The checker
@@ -235,4 +277,5 @@ computation. Subject reduction, confluence, normalization and
 completeness for the implementation have no formal metatheory here.
 The design obligations are checked with explicit premises. S5 uses
 the same kernel for [observers and ledger proofs](LEDGER.md).
-The protocol must still establish the safety premises.
+[S8](PROTOCOL.md#why-two-certificates-agree) proves agreement for
+certified views under explicit schedule, lock and fault premises.

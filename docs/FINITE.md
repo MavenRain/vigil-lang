@@ -150,5 +150,9 @@ There are 16 pairs and 256 twisted contexts. The
 A suffix can choose either input, so exactly four classes remain.
 The hidden function can change without changing any answer.
 
+The [S8 observations](PROTOCOL.md#fixed-observations) use the
+stationary dual. Two ballots can have the same execution bit with
+different signers. Verification needs the full evidence.
+
 See [validation](VALIDATION.md) for the checked edits, scalar limits
 and portable snapshots.

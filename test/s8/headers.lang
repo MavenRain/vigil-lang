@@ -1,0 +1,7 @@
+-- Independently encoded OpenSSL vectors. The message rows are in wire order.
+def ordinaryHeader : Header8 :=
+  pair (pair (pair (pair 17 7) (pair 9 42)) (pair (pair 4 3) (pair 1 0)))
+       (pair (pair (pair 2 1) (pair 0 0)) (pair (pair 0 0) (pair 0 0)))
+def changeHeader : Header8 :=
+  pair (pair (pair (pair 17 7) (pair 9 1)) (pair (pair 4 3) (pair 1 0)))
+       (pair (pair (pair 8 10) (pair 2 2)) (pair (pair 3 2) (pair 2 0)))

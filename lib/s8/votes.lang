@@ -1,0 +1,46 @@
+-- A trusted round fixes the active authority, slot, prefix and local
+-- validity rule. Either execution bit can be a valid next block.
+def Round : Type 0 := Prod Authority (Prod Nat (Prod (Log Bool) (Bool -> Bool)))
+def roundAt : Authority -> Nat -> Log Bool -> (Bool -> Bool) -> Round :=
+  fun a s h valid => pair a (pair s (pair h valid))
+def active : Round -> Authority := fun r => first r
+def voting : Round -> Rules := fun r => first (boardOf (active r))
+def slotOf : Round -> Nat := fun r => first (second r)
+def prefixOf : Round -> Log Bool := fun r => first (second (second r))
+def validates : Round -> Bool -> Bool := fun r => second (second (second r))
+def Proposal : Type 0 := Prod FourWords (Prod TwoWords Bool)
+def offer : Round -> Bool -> Proposal :=
+  fun r b => pair (scopeOf (active r) (slotOf r)) (pair (stamp (prefixOf r)) b)
+def Ballot : Type 0 := Prod Proposal Batch
+def chosen : Ballot -> Bool := fun b => second (second (first b))
+def voteFrame : Proposal -> Rules -> Header8 :=
+  fun p q => pair (pair (first p) (pair (dimensions q) (first (second p))))
+    (pair (pair (pair (suc (first (first (second p)))) (boolIf (second (second p)) 1 0))
+      (pair 0 0)) (pair (pair 0 0) (pair 0 0)))
+def checkVote : Round -> Proposal -> Nat -> Signature8 -> Bool :=
+  fun r p i sig => slhVote (voteFrame p (voting r)) (bookOf (active r)) i sig
+def votesFor : Round -> Ballot -> Mask :=
+  fun r b => eligibleMask (bookOf (active r)) (slotOf r) (second b) (checkVote r (first b))
+def support : (r : Round) -> Ballot -> Through (sizeOf (voting r)) :=
+  fun r b => boundedVotes (sizeOf (voting r)) (votesFor r b)
+def ProposalOK : Round -> Ballot -> Type 0 :=
+  fun r b => Prod (Path Proposal (first b) (offer r (chosen b)))
+    (Prod (lt (height Bool (prefixOf r)) 64) (Holds (validates r (chosen b))))
+def Approved : Round -> Ballot -> Type 0 :=
+  fun r b => Prod (Path Proposal (first b) (offer r (chosen b)))
+    (Prod (lt (height Bool (prefixOf r)) 64)
+      (Prod (Holds (validates r (chosen b))) (Enough (voting r) (votesFor r b))))
+def approve : (r : Round) -> (b : Ballot) ->
+  Path Proposal (first b) (offer r (chosen b)) ->
+  lt (height Bool (prefixOf r)) 64 -> Holds (validates r (chosen b)) ->
+  Enough (voting r) (votesFor r b) -> Approved r b :=
+  fun r b same room valid votes => pair same (pair room (pair valid votes))
+def approvals : (r : Round) -> (b : Ballot) -> Approved r b -> Enough (voting r) (votesFor r b) :=
+  fun r b p => second (second (second p))
+def signerAt : (r : Round) -> (b : Ballot) -> (i : Validator (sizeOf (voting r))) ->
+  Holds (votesFor r b (first i)) -> Validator (sizeOf (voting r)) := fun r b i p => i
+def creditedEligible : (r : Round) -> (b : Ballot) -> (i : Validator (sizeOf (voting r))) ->
+  Holds (votesFor r b (first i)) ->
+  Path Bool (second (bookOf (active r) (first i))) true :=
+  fun r b i => leftTrue (second (bookOf (active r) (first i)))
+    (seenSignature (second b) (slotOf r) (first i) (checkVote r (first b) (first i)))

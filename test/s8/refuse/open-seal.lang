@@ -1,0 +1,2 @@
+def runtimeSeal : Nat -> Bool :=
+  fun i => slhRecover changeHeader voteBook rescueBook nextBook i sigR

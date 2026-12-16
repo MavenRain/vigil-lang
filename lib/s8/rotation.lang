@@ -1,0 +1,40 @@
+-- The external recovery board is a separate trust root. A change
+-- states the freeze, the intended synchronized cut and both authorities.
+def Rotation : Type 0 := Prod (Prod Authority Authority) (Prod Board TwoWords)
+def rotate : Authority -> Authority -> Board -> Nat -> Nat -> Rotation :=
+  fun old new recovery f r => pair (pair old new) (pair recovery (pair f r))
+def outgoing : Rotation -> Authority := fun change => first (first change)
+def incoming : Rotation -> Authority := fun change => second (first change)
+def recoveryBoard : Rotation -> Board := fun change => first (second change)
+def freezeAt : Rotation -> Nat := fun change => first (second (second change))
+def syncAt : Rotation -> Nat := fun change => second (second (second change))
+def recoveryRules : Rotation -> Rules := fun change => first (recoveryBoard change)
+def changeFrame : Rotation -> Log Bool -> Header8 :=
+  fun change j =>
+    pair (pair (scopeOf (outgoing change) (freezeAt change))
+      (pair (dimensions (first (boardOf (outgoing change)))) (stamp j)))
+      (pair (pair (pair (authorityId (incoming change)) (epochOf (incoming change)))
+        (dimensions (first (boardOf (incoming change)))))
+        (pair (dimensions (recoveryRules change)) (pair (syncAt change) 0)))
+def checkSeal : Rotation -> Log Bool -> Nat -> Signature8 -> Bool :=
+  fun change j i sig => slhRecover (changeFrame change j)
+    (bookOf (outgoing change)) (second (recoveryBoard change))
+    (bookOf (incoming change)) i sig
+def sealsFor : Rotation -> Log Bool -> Batch -> Mask :=
+  fun change j rows => eligibleMask (second (recoveryBoard change)) (syncAt change)
+    rows (checkSeal change j)
+def endorsements : (change : Rotation) -> Log Bool -> Batch ->
+  Through (sizeOf (recoveryRules change)) :=
+  fun change j rows =>
+    boundedVotes (sizeOf (recoveryRules change)) (sealsFor change j rows)
+def ChangedId : Rotation -> Type 0 :=
+  fun change => Holds (neg (natEq (authorityId (outgoing change)) (authorityId (incoming change))))
+def SameNetwork : Rotation -> Type 0 :=
+  fun change => Holds (natEq (chainNumber (outgoing change)) (chainNumber (incoming change)))
+def Retires : Rotation -> Type 0 :=
+  fun change => Prod (Path Nat (epochOf (incoming change)) (suc (epochOf (outgoing change))))
+    (Prod (ChangedId change) (SameNetwork change))
+def Transition : Rotation -> Log Bool -> Type 0 :=
+  fun change j => Sigma (rows : Batch) (Prod (Retires change)
+    (Prod (le (freezeAt change) (syncAt change))
+      (Prod (le (height Bool j) 64) (Enough (recoveryRules change) (sealsFor change j rows)))))

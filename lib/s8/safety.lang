@@ -1,0 +1,43 @@
+-- Locks concern the validated choice at this position. They do not
+-- force different collectors to receive identical batches.
+def VoteLocks : Round -> Mask -> Type 0 :=
+  fun r bad => (i : Validator (sizeOf (voting r))) -> (a b : Ballot) ->
+    ProposalOK r a -> ProposalOK r b ->
+    Joint (votesFor r a (first i)) (votesFor r b (first i)) (bad (first i)) ->
+    Path Bool (chosen a) (chosen b)
+def checkedOffer : (r : Round) -> (b : Ballot) -> Approved r b -> ProposalOK r b :=
+  fun r b p => pair (first p) (pair (first (second p)) (first (second (second p))))
+def voteAgreement : (r : Round) -> (bad : Mask) ->
+  SafeFaults (voting r) bad -> VoteLocks r bad ->
+  (a b : Ballot) -> Approved r a -> Approved r b -> Path Bool (chosen a) (chosen b) :=
+  fun r bad safe lock a b p q =>
+    (fun (bothAt : Shared (voting r) (votesFor r a) (votesFor r b) bad) =>
+      lock (first bothAt) a b (checkedOffer r a p) (checkedOffer r b q) (second bothAt))
+      (intersection (voting r) (votesFor r a) (votesFor r b) bad
+        (approvals r a p) (approvals r b q) safe)
+
+def appendCertified : (r : Round) -> (b : Ballot) -> Approved r b -> Log Bool :=
+  fun r b p => extendBy (prefixOf r) (chosen b)
+def continues : (r : Round) -> (b : Ballot) -> (p : Approved r b) ->
+  Extends Bool (prefixOf r) (appendCertified r b p) :=
+  fun r b p => appendExtension (prefixOf r) (chosen b)
+def tipLaw : (r : Round) -> (b : Ballot) -> (p : Approved r b) ->
+  Path (Prod Nat Bool)
+    (pair (height Bool (appendCertified r b p))
+      (block Bool (appendCertified r b p) (height Bool (prefixOf r))
+        (leSelf (suc (height Bool (prefixOf r))))))
+    (pair (suc (height Bool (prefixOf r))) (chosen b)) :=
+  fun r b p i => pair (suc (height Bool (prefixOf r))) (at (endBit (prefixOf r) (chosen b)) i)
+def tipReceipt : (r : Round) -> (b : Ballot) -> (ok : Approved r b) ->
+  (test : Bool -> Bool) -> Holds (test (chosen b)) -> Final Bool test (appendCertified r b ok) :=
+  fun r b ok test hit => pack (height Bool (prefixOf r))
+    (pack (leSelf (suc (height Bool (prefixOf r))))
+      (coe (fun i => Holds (test (at (endBit (prefixOf r) (chosen b)) i))) i1 i0 hit))
+def newAtTip : (r : Round) -> (b : Ballot) -> (p : Approved r b) ->
+  Holds (chosen b) -> Final Bool acceptsX (appendCertified r b p) :=
+  fun r b p => tipReceipt r b p acceptsX
+def sameExtension : (r : Round) -> (bad : Mask) -> SafeFaults (voting r) bad ->
+  VoteLocks r bad -> (a b : Ballot) -> (p : Approved r a) -> (q : Approved r b) ->
+  Path (Log Bool) (appendCertified r a p) (appendCertified r b q) :=
+  fun r bad safe lock a b p q => cong (extendBy (prefixOf r))
+    (voteAgreement r bad safe lock a b p q)

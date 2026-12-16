@@ -504,9 +504,112 @@ check-s7-sanitize: check-s7-laws check-s7-driver $(S7_NEGATIVE)
 	cmp build/s7/client.wasm build/s7/client-san.wasm
 	$(S7_RUN)
 
+# The S8 proof suite and the independent public signing vectors.
+S8_LIB = quorum addition overlap agreement wire packets prefix votes safety views \
+         rotation handoff windows availability deployment service forecast \
+         origins switch missing trust
+S8_TEST = quorum safety vectors headers crypto batches ballots recovery handoff binding \
+          windows runtime service resumed delivery origins limits switch \
+          whole queued missing trust
+S8_LIBRARY = $(addprefix lib/s8/,$(addsuffix .lang,$(S8_LIB)))
+S8_LAWS = $(addprefix test/s8/,$(addsuffix .lang,$(S8_TEST)))
+S8_CLIENT = test/s8/client.lang
+S8_BUDGET = test/s8/budget/maximum.lang test/s8/budget/reuse.lang test/s8/budget/extra.lang
+S8_MISSING = $(filter-out $(S8_LIBRARY) $(S8_LAWS) $(S8_CLIENT) $(S8_BUDGET),$(wildcard lib/s8/*.lang test/s8/*.lang test/s8/budget/*.lang))
+S8_BAD = $(sort $(notdir $(wildcard test/s8/refuse/*.lang)))
+S8_OK = same-credit.lang same-count.lang same-slot.lang same-limits.lang
+S8_EDITS = $(sort $(filter-out $(S8_OK),$(notdir $(wildcard test/s8/edits/*.lang))))
+S8_NEGATIVE = $(addprefix build/s8/refuse/,$(S8_BAD))
+
+build/s8/library.lang: build/s7/library.lang $(S8_LIBRARY) Makefile
+	mkdir -p build/s8
+	cat build/s7/library.lang $(S8_LIBRARY) > $@
+
+build/s8/suite.lang: build/s8/library.lang $(S8_LAWS)
+	cat $^ > $@
+
+build/s8/client.lang: build/s8/suite.lang $(S8_CLIENT)
+	cat $^ > $@
+
+build/s8/maximum.lang: build/s8/library.lang test/s8/vectors.lang test/s8/headers.lang test/s8/budget/maximum.lang
+	cat $^ > $@
+
+build/s8/reuse.lang: build/s8/library.lang test/s8/vectors.lang test/s8/headers.lang test/s8/budget/reuse.lang
+	cat $^ > $@
+
+build/s8/extra.lang: build/s8/library.lang test/s8/vectors.lang test/s8/headers.lang test/s8/budget/extra.lang
+	cat $^ > $@
+
+build/s8/past.lang: build/s8/library.lang test/s8/vectors.lang test/s8/headers.lang test/s8/refuse/limit.lang
+	cat $^ > $@
+
+build/s8/refuse/%.lang: build/s8/suite.lang test/s8/refuse/%.lang
+	mkdir -p build/s8/refuse
+	cat $^ > $@
+
+.PHONY: check-s8-laws check-s8-driver check-s8 check-s8-sanitize
+check: check-s8-laws
+check-s8-laws: build/langc build/s8/client.lang build/s8/maximum.lang build/s8/reuse.lang build/s8/extra.lang build/s8/past.lang
+	$(if $(S8_MISSING),$(error unlisted S8 sources $(S8_MISSING)))
+	build/langc check build/s8/maximum.lang
+	build/langc check build/s8/reuse.lang
+	build/langc check build/s8/extra.lang
+	build/langc check build/s8/library.lang
+	build/langc abi build/s8/library.lang
+	build/langc build build/s8/library.lang -o build/s8/library.wasm
+	wasm-validate build/s8/library.wasm
+	build/langc check build/s8/suite.lang
+	build/langc abi build/s8/suite.lang
+	build/langc build build/s8/suite.lang -o build/s8/suite.wasm
+	wasm-validate build/s8/suite.wasm
+	build/langc check build/s8/client.lang
+	build/langc abi build/s8/client.lang
+	build/langc build build/s8/client.lang -o build/s8/client.wasm
+	wasm-validate build/s8/client.wasm
+	cmp build/s8/suite.wasm build/s8/client.wasm
+
+build/s8/driver.lang: tools/s4.lang tools/s5.lang tools/s6.lang tools/s7.lang tools/s8.lang
+	mkdir -p build/s8
+	cat $^ > $@
+
+S8_CC = $(CURDIR)/build/langc
+S8_DB = $(CURDIR)/build/store
+S8_RUN = env TMPDIR="$(CURDIR)/build/s8" $(ERRANDC) run build/s8/driver.lang s8Main $(S8_CC) $(S8_DB) $(INTERP) $(CURDIR) "$(S8_BAD)" "$(S8_EDITS)"
+
+check-s8-driver: build/s8/driver.lang
+	$(if $(filter /%,$(ERRANDC)),,$(error supply an absolute ERRANDC for S8))
+	$(ERRANDC) check --json $<
+	$(ERRANDC) fmt --check $<
+
+check-s8: check-s8-laws check-s8-driver build/store $(S8_NEGATIVE)
+	$(if $(filter /%,$(INTERP)),,$(error supply an absolute INTERP for S8))
+	$(S8_RUN)
+
+check-s8-sanitize: export ASAN_OPTIONS := abort_on_error=1:exitcode=66
+check-s8-sanitize: export UBSAN_OPTIONS := abort_on_error=1:exitcode=66
+check-s8-sanitize: S8_CC = $(CURDIR)/build/s8/langc-san
+check-s8-sanitize: S8_DB = $(CURDIR)/build/s8/store-san
+check-s8-sanitize: check-s8-laws check-s8-driver $(S8_NEGATIVE)
+	$(if $(filter /%,$(INTERP)),,$(error supply an absolute INTERP for S8))
+	$(CC) $(CFLAGS) $(SANITIZE) $(VIGIL) -o build/s8/langc-san
+	$(CC) $(CFLAGS) $(SANITIZE) src/store.c $(STORE) -lsqlite3 -o build/s8/store-san
+	$(S8_CC) check build/s8/library.lang
+	$(S8_CC) abi build/s8/library.lang
+	$(S8_CC) build build/s8/library.lang -o build/s8/library-san.wasm
+	cmp build/s8/library.wasm build/s8/library-san.wasm
+	$(S8_CC) check build/s8/suite.lang
+	$(S8_CC) abi build/s8/suite.lang
+	$(S8_CC) build build/s8/suite.lang -o build/s8/suite-san.wasm
+	cmp build/s8/suite.wasm build/s8/suite-san.wasm
+	$(S8_CC) check build/s8/client.lang
+	$(S8_CC) abi build/s8/client.lang
+	$(S8_CC) build build/s8/client.lang -o build/s8/client-san.wasm
+	cmp build/s8/client.wasm build/s8/client-san.wasm
+	$(S8_RUN)
+
 clean:
 	rm -f build/s3-sqlite.o build/store build/store-test build/store-corpus build/store-cli
 	rm -rf build/store-san build/corpus-san build/store-san-bin build/store-cli-san build/*.dSYM build/s3.* build/corpus.* build/cli.* build/errand.*
-	rm -rf build/kit build/s2 build/s4 build/s5 build/s6 build/s7 build/refusals build/fiber.c
+	rm -rf build/kit build/s2 build/s4 build/s5 build/s6 build/s7 build/s8 build/refusals build/fiber.c
 	rm -rf build/langc build/fronttool build/domain.c build/*.wasm build/s1-sqlite.o build/s1-snapshot build/vigil-wal.*
 	if [ -d build ]; then rmdir build 2>/dev/null || true; fi

@@ -1,0 +1,1 @@
+def blockedWord : Nat -> Nat -> Nat -> Bool := fun n k f => natLt f n

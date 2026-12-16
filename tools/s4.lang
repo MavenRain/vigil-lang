@@ -7,7 +7,7 @@ def twoLines : Text -> Bool := fun s => (fun (ls : List Text) => boolAnd (intEq 
 def Check : Type 0 := Nat -> Bytes -> Bytes -> Bool
 def good : Check := fun n out err => boolAnd (intEq (natToInt n) 0) (bytesEq err b"")
 def exact : Text -> Check := fun s n out err => boolAnd (good n out err) (bytesEq out (textToBytes s))
-def refused : Text -> Check := fun s n out err => (fun (e : Text) => boolAnd (intEq (natToInt n) 1) (boolAnd (bytesEq out b"") (boolAnd (oneLine e) (textStartsWith s e)))) (show err)
+def refused : Text -> Check := fun s n out err => (fun (e : Text) => boolAnd (intEq (natToInt n) 1) (boolAnd (bytesEq out b"") (boolAnd (oneLine e) (boolAnd (textStartsWith s e) (intLt (intAdd (natToInt (textLen s)) 1) (natToInt (textLen e))))))) (show err)
 def badGuest : Text -> Text -> Check := fun code name => refused "langc: {code}: {name}: "
 def storeHead : Text -> Text -> Text -> Bool := fun code name line => (fun (xs : List Text) => boolAnd (intEq (natToInt (listLen xs)) 4) (boolAnd (textEq "store" (field xs 0)) (boolAnd (textEq code (field xs 1)) (boolAnd (textEq name (field xs 2)) (boolAnd (textStartsWith "t3-" (field xs 3)) (intEq (natToInt (textLen (field xs 3))) 67)))))) (textSplit " " line)
 def badStore : Text -> Text -> Check := fun code name n out err => (fun (e : Text) => boolAnd (intEq (natToInt n) 1) (boolAnd (bytesEq out b"") (boolAnd (twoLines e) (storeHead code name (field (textSplit "\n" e) 0))))) (show err)
@@ -22,7 +22,7 @@ def exactLaw : Path (Prod Bool (Prod Bool Bool)) (pair (exact "ok\n" 0 b"ok\n" b
 
 def sampleId : Text := "t3-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
-def compilerLaw : Path (Prod Bool (Prod Bool (Prod Bool (Prod Bool (Prod Bool Bool))))) (pair (badGuest "PATH_REFL" "p" 1 b"" b"langc: PATH_REFL: p: bad\n") (pair (badGuest "PATH_REFL" "p" 0 b"" b"langc: PATH_REFL: p: bad\n") (pair (badGuest "PATH_REFL" "p" 1 b"trap" b"langc: PATH_REFL: p: bad\n") (pair (badGuest "PATH_REFL" "p" 1 b"" b"langc: PATH_REFL: p2: bad\n") (pair (badGuest "PATH_REFL" "p" 1 b"" b"langc: PATH_REFL: p: bad") (badGuest "PATH_REFL" "p" 1 b"" b"langc: PATH_REFL: p: bad\nSUMMARY: UBSan\n")))))) (pair true (pair false (pair false (pair false (pair false false))))) := refl
+def compilerLaw : Path (Prod Bool (Prod Bool (Prod Bool (Prod Bool (Prod Bool (Prod Bool Bool)))))) (pair (badGuest "PATH_REFL" "p" 1 b"" b"langc: PATH_REFL: p: bad\n") (pair (badGuest "PATH_REFL" "p" 0 b"" b"langc: PATH_REFL: p: bad\n") (pair (badGuest "PATH_REFL" "p" 1 b"trap" b"langc: PATH_REFL: p: bad\n") (pair (badGuest "PATH_REFL" "p" 1 b"" b"langc: PATH_REFL: p2: bad\n") (pair (badGuest "PATH_REFL" "p" 1 b"" b"langc: PATH_REFL: p: bad") (pair (badGuest "PATH_REFL" "p" 1 b"" b"langc: PATH_REFL: p: \n") (badGuest "PATH_REFL" "p" 1 b"" b"langc: PATH_REFL: p: bad\nSUMMARY: UBSan\n"))))))) (pair true (pair false (pair false (pair false (pair false (pair false false)))))) := refl
 
 def storeLaw : Path (Prod Bool (Prod Bool (Prod Bool (Prod Bool (Prod Bool Bool))))) (pair (badStore "PROOF_TYPE" "p" 1 b"" (textToBytes "store PROOF_TYPE p {sampleId}\nreason\n")) (pair (badStore "STALE" "" 1 b"" (textToBytes "store STALE  {sampleId}\nstale\n")) (pair (badStore "PROOF_TYPE" "p" 1 b"" (textToBytes "store PROOF_TYPE q {sampleId}\nreason\n")) (pair (badStore "PROOF_TYPE" "p" 1 b"" b"store PROOF_TYPE p t3-42\nreason\n") (pair (badStore "PROOF_TYPE" "p" 1 b"" (textToBytes "store PROOF_TYPE p {sampleId}\n")) (badStore "PROOF_TYPE" "p" 1 b"" (textToBytes "store PROOF_TYPE p {sampleId}\nreason\nextra\n"))))))) (pair true (pair true (pair false (pair false (pair false false))))) := refl
 
@@ -34,12 +34,12 @@ def admittedLaw : Path (Prod Bool (Prod Bool (Prod Bool Bool))) (pair (admitted 
 
 def fileOf : Text -> Text := fun line => field (textSplit " " line) 0
 def covers : Text -> List Text -> Bool := fun names lines => boolAnd (filled names) (textEq names (textJoin " " (map fileOf lines)))
-def badInput : Check := fun n out err => (fun (e : Text) => boolAnd (intEq (natToInt n) 2) (boolAnd (bytesEq out b"") (boolAnd (oneLine e) (textStartsWith "langc: EVAL_ARGS: askFirst: " e)))) (show err)
+def badInput : Check := fun n out err => (fun (e : Text) => boolAnd (intEq (natToInt n) 2) (boolAnd (bytesEq out b"") (boolAnd (oneLine e) (boolAnd (textStartsWith "langc: EVAL_ARGS: askFirst: " e) (intLt (intAdd (natToInt (textLen "langc: EVAL_ARGS: askFirst: ")) 1) (natToInt (textLen e))))))) (show err)
 def reran : Check := statusOk (fun xs => boolAnd (positive "checked" (field xs 1)) (boolAnd (positive "reused" (field xs 2)) (boolAnd (positive "replayed" (field xs 3)) (boolAnd (positive "tests" (field xs 4)) (boolAnd (positive "contracts" (field xs 5)) (boolAnd (positive "proofs" (field xs 6)) (positive "entries" (field xs 7))))))))
 
 def listLaw : Path (Prod Bool (Prod Bool Bool)) (pair (covers "a.lang b.lang" ["a.lang X a", "b.lang Y b"]) (pair (covers "a.lang b.lang" ["a.lang X a", "a.lang X a"]) (covers "" []))) (pair true (pair false false)) := refl
 
-def guardLaw : Path (Prod Bool (Prod Bool Bool)) (pair (badInput 2 b"" b"langc: EVAL_ARGS: askFirst: bad\n") (pair (badInput 1 b"" b"langc: EVAL_ARGS: askFirst: bad\n") (badInput 2 b"" b"langc: EVAL_ARGS: askFirst: bad\nextra\n"))) (pair true (pair false false)) := refl
+def guardLaw : Path (Prod Bool (Prod Bool (Prod Bool Bool))) (pair (badInput 2 b"" b"langc: EVAL_ARGS: askFirst: bad\n") (pair (badInput 1 b"" b"langc: EVAL_ARGS: askFirst: bad\n") (pair (badInput 2 b"" b"langc: EVAL_ARGS: askFirst: \n") (badInput 2 b"" b"langc: EVAL_ARGS: askFirst: bad\nextra\n")))) (pair true (pair false (pair false false))) := refl
 
 def updateLaw : Path (Prod Bool (Prod Bool Bool)) (pair (reran 0 b"ok checked=46 reused=5 replayed=153 tests=1 contracts=2 proofs=33 entries=7\n" b"") (pair (reran 0 b"ok checked=46 reused=5 replayed=153 tests=1 contracts=2 proofs=0 entries=7\n" b"") (reran 0 b"ok checked=46 reused=5 replayed=153 tests=1 contracts=2 proofs=33 entries=0\n" b""))) (pair true (pair false false)) := refl
 

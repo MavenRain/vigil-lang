@@ -1,0 +1,1 @@
+def noLocks : VoteLocks round42 firstFault := unit

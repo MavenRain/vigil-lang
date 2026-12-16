@@ -1,0 +1,2 @@
+def substituteTrust : ApprovedChange (pair original (pair fourThree voteBook)) (intended Unit) :=
+  acceptedChange Unit
