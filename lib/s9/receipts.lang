@@ -1,0 +1,45 @@
+-- The trace reads a position by comparison. The signed height-one
+-- checkpoint uses a constant. They coincide at every valid index.
+def anchorBlock9 : (k : Nat) -> lt k 1 -> Path Bool (natLt 0 k) false :=
+  natCases (fun k => lt k 1 -> Path Bool (natLt 0 k) false)
+    (fun p => refl) (fun n p => absurd (Path Bool true false) p)
+def anchorSame9 : (C : Type 0) ->
+  Path (Log Bool) (anchor Bool C (beforeCut C) (afterCut C) (traceBridge C)) oldCut :=
+  fun C i => cut Bool 1 (fun k p => at (anchorBlock9 k p) i)
+
+-- Transport the old evidence. The new tip has a different test and
+-- a different index. Both are quantified over synchronized readers.
+def root9 : Trust8 := pair original guardians
+def cut9 : (C : Type 0) -> Destination :=
+  fun C => pair successor (pair (pair 1 2)
+    (anchor Bool C (beforeCut C) (afterCut C) (traceBridge C)))
+def initialReceipt9 : Final Bool oldPayment oldCut :=
+  receipt Bool oldPayment oldCut 0 unit unit
+def ordinaryReceipts9 : (xs : FourWords) -> Holds (quorum42At9 xs) ->
+  Prod (Final Bool oldPayment (extendBy oldCut true))
+       (Final Bool acceptsX (extendBy oldCut true)) :=
+  fun xs p => pair (carry Bool oldPayment oldCut (extendBy oldCut true)
+    (continues round42 (oldBallot9 xs) (admit42At9 xs p)) initialReceipt9)
+    (newAtTip round42 (oldBallot9 xs) (admit42At9 xs p) unit)
+def oldReceipt9 : (C : Type 0) -> (c d : C) -> (xs : FourWords) ->
+  Holds (releaseAt9 xs) -> Final Bool oldPayment (afterCut C d) :=
+  fun C c d xs p => restoreReceipt C (beforeCut C) (afterCut C) change12 (traceBridge C)
+    (installAt9 C xs p) oldPayment c d (pack 0 (pack unit unit))
+def synchronized9 : (C : Type 0) -> (c d : C) -> (xs : FourWords) ->
+  Holds (releaseAt9 xs) -> Holds (quorum3At9 xs) ->
+  Prod (Final Bool oldPayment (afterCut C d))
+       (Final Bool acceptsX (serviceLog (work (wholeNet C)) unit 3 d)) :=
+  fun C c d xs p q => pair (oldReceipt9 C c d xs p)
+    (carry Bool acceptsX
+      (appendCertified (continued9 C xs p) (newBallot9 xs) (admit3At9 C xs p q))
+      (serviceLog (work (wholeNet C)) unit 3 d)
+      (reachesAll C (nextBallot C) d)
+      (newAtTip (continued9 C xs p) (newBallot9 xs) (admit3At9 C xs p q) unit))
+def queues9 : (C : Type 0) -> (c : C) -> (xs : FourWords) -> Holds (releaseAt9 xs) ->
+  Prod (Due (work (wholeNet C)) unit unit 2 c) (Due (work (wholeNet C)) unit unit 2 c) :=
+  fun C c xs p => pair
+    (backlog (wholeService C) unit 1 2 (signedRestart C (installAt9 C xs p))
+      unit (pair unit unit) (traceQueue C) c)
+    (backlog (wholeService C) unit 1 2 (signedRestart C (installAt9 C xs p))
+      unit (pair unit unit)
+      (readmit (work (wholeNet C)) unit unit 1 2 (fun s lo hi => unit) unit) c)

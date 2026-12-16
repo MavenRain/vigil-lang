@@ -1,0 +1,7 @@
+wasm32 bytes=172237 memory=0 imports=1 exports=5
+import vigil.guard (i64, i64, i64, i64) -> i64 calls=1
+func node (nat, nat, nat, nat, nat, nat, nat, nat, nat, nat, nat, nat, nat, nat, nat) -> nat words=1 tag=0 max=322 decode=336 ir=437 host=15542 wasm=23258 stack=4 locals=3515 bytes=52314
+func validator (nat, nat, nat, nat, nat, nat, nat, nat, nat, nat, nat, nat, nat, nat, nat) -> nat words=1 tag=0 max=31 decode=336 ir=240 host=13009 wasm=9232 stack=4 locals=1939 bytes=20446
+func light (nat, nat, nat, nat, nat, nat, nat, nat, nat, nat, nat, nat, nat, nat, nat) -> nat words=1 tag=0 max=312 decode=336 ir=429 host=15422 wasm=22568 stack=4 locals=3451 bytes=50541
+func forecast (nat, nat, nat, nat, nat, nat, nat, nat, nat) -> nat words=1 tag=0 max=1024 decode=210 ir=234 host=12589 wasm=11472 stack=4 locals=1885 bytes=26338
+func audit (nat, nat, nat, nat, nat, nat, nat, nat, nat, nat, nat, nat, nat, nat) -> nat words=1 tag=0 max=145 decode=315 ir=187 host=12711 wasm=9898 stack=4 locals=1514 bytes=22369

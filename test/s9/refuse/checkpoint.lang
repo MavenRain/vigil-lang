@@ -1,0 +1,2 @@
+def wrongCheckpoint9 : Path Nat
+  (node 1 17 7 9 1 1 1 8 10 2 602 702 0 0 0 0) 212 := refl

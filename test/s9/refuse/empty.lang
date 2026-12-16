@@ -1,0 +1,1 @@
+def emptyGuarantee9 : Path Nat (forecast 0 0 0 0 0 1 0 1 1 0) 62 := refl

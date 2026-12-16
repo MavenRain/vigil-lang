@@ -11,6 +11,7 @@ repairs. It must refuse a forecast that claims to finalize a block.
 **S4 checks finite observations. S5 checks logs and receipts.**
 **S6 checks forecasts and repairs. S7 checks service and recovery.**
 **S8 checks signatures, quorum agreement and authority changes.**
+**S9 emits [one Wasm module for three local roles](ROLES.md).**
 [Status](STATUS.md) and [validation](VALIDATION.md) describe them.
 Sections 2 and 12 record decisions. The remaining implementation
 plans are proposals unless marked USER. The S numbers track
@@ -175,6 +176,10 @@ base. Each quotient fixes its window before comparing states.
 - S8 checks [four fixed observations](PROTOCOL.md#fixed-observations)
   for positions, counts, ballot choices and check requests. They use
   the stationary dual. The full signatures remain separate.
+- S9 checks [tallies, phase, two world sets and two samples](ROLES.md#checked-observations-and-erasure).
+  The domain, representative and finite bound belong to each
+  observation. The full certificates and reasons remain available
+  when checking the projection to a word.
 
 Pass the signature, observer, finite image and its evidence together
 as a first-class value. For each quotient require a bound and an
@@ -263,8 +268,10 @@ TinyCC builds `langc`. The selected targets are these.
 
 - **Wasm module.** One module with explicit host imports serves the node,
   validator and light client on Node, wasmtime and browsers (Q13).
-  The kit emits Wasm for the arithmetic sample
-  today.
+  [S9](ROLES.md) specializes the signed instances at admission.
+  It checks the exact role interfaces, a single guard call per
+  entry and the paths that justify erasure. Real embedding still
+  needs trusted state, durable locks and delivery.
 - **EVM verifier bytecode.** A contract that checks this chain's
   checkpoints and execution proofs on Ethereum or Telcoin. Sepolia and
   Adiri are the test networks. `langc` emits it from the same verifier
@@ -315,7 +322,7 @@ choosing separate functions (Q10).
 | S6 | Implemented for [questions, outlooks, May and Must, four verdicts, blockers, repairs and information requests](FORECAST.md) (P353-547). Checks the slot 42 example (N) under its stated assumptions. |
 | S7 | Implemented for [conditional service, the optional loss premise, restart and timed diagnosis](SERVICE.md) (P238-344, P563-632). Checks the recovery model (T) on the ledger. |
 | S8 | Implemented the [bounded n-validator protocol](PROTOCOL.md) with SLH-DSA certificates, conditional agreement and service, and a separate checked recovery quorum (Q4, Q7, Q9). |
-| S9 | Wasm module: node, validator, light client. |
+| S9 | Implemented [one local wasm32 module](ROLES.md) for the node, validator and light client, with a checked host boundary, forecast and audit (Q13). |
 | S10 | Execution proofs with a hash-based STARK and FRI. |
 | S11 | EVM verifier bytecode for checkpoints and execution proofs. |
 | S12 | Ligero over the same trace. |

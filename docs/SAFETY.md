@@ -186,10 +186,27 @@ Wasm gives each value fresh zeroed locals. The three scratch locals
 hold carry, an intermediate and validity. The encoder checks local
 indices and every pop and push. Each graph instruction leaves an
 empty stack. Only the declared i64 results remain at the end.
-The instruction set has no calls, imports, branches, loops, linear
-memory access, division or trap instruction. One invocation uses one
-frame. Local and operand data together occupy at most 4112 logical
-64-bit slots. The instruction count bounds every path exactly.
+Ordinary entries have no calls or imports. The instruction set has
+no branches, loops, linear memory access, division or trap instruction.
+Each entry uses at most 4112 logical 64-bit slots for locals and
+operands. The instruction count includes both arms of each select.
+
+The encoder checks the stream once to count bytes and again to write
+it. The first pass enforces the 16 MiB limit. Allocate exactly the
+measured length from the checker arena for the second pass. Check
+each byte before writing. Patching a length needs five reserved bytes
+within that prefix. Reject a different final size.
+
+The [S9 profile](ROLES.md) admits all entries first. It then checks
+five named signatures, the full paths for erasure and the nonzero
+veto rule. It exposes one fewer input per function and assigns that
+slot as a local. The adapter pushes four i64 arguments and calls
+the only import at index zero. The encoder checks its signature,
+the argument indices, the call count and the i64 result. It stores
+the result in the reserved slot and checks the empty stack before
+the ordinary graph. Count the call and its setup in the entry cost.
+The host supplies one more bounded leaf frame. The guest has no
+other way to call out. The same work applies on rejection.
 
 These are source operations and abstract Wasm slots. Native frame
 layout, process startup, engine overhead, I/O availability and gas

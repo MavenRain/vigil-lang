@@ -1,0 +1,2 @@
+def disabledSigns9 : Path Nat
+  (validator 0 17 7 9 42 1 0 1 0 0 3 0 0 0 0 0) 13 := refl

@@ -1,0 +1,35 @@
+-- All three roles see a single authenticated context. The last word
+-- models the raw return of the import in the source evaluator.
+def proof_liveRoles : Path (Prod Nat (Prod Nat Nat))
+  (pair (node 0 17 7 9 42 1 0 1 0 0 142 241 342 442 1 0)
+   (pair (validator 0 17 7 9 42 1 0 1 0 0 2 0 0 0 1 0)
+         (light 0 17 7 9 42 1 0 1 0 0 142 241 342 442 1 0)))
+  (pair 123 (pair 12 112)) := refl
+def proof_freezeRoles : Path (Prod Nat (Prod Nat Nat))
+  (pair (node 1 17 7 9 1 1 0 8 10 2 602 702 0 0 0 0)
+   (pair (validator 1 17 7 9 1 1 0 8 10 2 2 1 0 0 0 0)
+         (light 1 17 7 9 1 1 0 8 10 2 602 702 0 0 0 0)))
+  (pair 212 (pair 22 210)) := refl
+def proof_restoredRoles : Path (Prod Nat (Prod Nat Nat))
+  (pair (node 2 17 8 10 3 1 0 1 0 0 602 702 803 903 1 0)
+   (pair (validator 2 17 8 10 3 1 0 1 0 0 1 0 602 702 1 0)
+         (light 2 17 8 10 3 1 0 1 0 0 602 702 803 903 1 0)))
+  (pair 322 (pair 31 312)) := refl
+def proof_veto : Path (Prod Nat (Prod Nat Nat))
+  (pair (node 0 17 7 9 42 1 0 1 0 0 142 241 342 442 1 1)
+   (pair (validator 0 17 7 9 42 1 0 1 0 0 2 0 0 0 1 1)
+         (light 0 17 7 9 42 1 0 1 0 0 142 241 342 442 1 1)))
+  (pair 0 (pair 0 0)) := refl
+def proof_noShortcut : Path (Prod Nat (Prod Nat (Prod Nat Nat)))
+  (pair (node 2 17 8 10 3 1 0 1 0 0 803 903 142 342 0 0)
+    (pair (light 2 17 8 10 3 1 0 1 0 0 803 903 142 342 0 0)
+      (pair (validator 2 17 8 10 3 1 0 1 0 0 0 0 142 342 0 0)
+            (validator 2 17 8 10 3 1 0 1 0 0 0 2 602 702 0 0))))
+  (pair 11 (pair 0 (pair 0 0))) := refl
+def proof_badGuardAndFields : Path (Prod Nat (Prod Nat (Prod Nat Nat)))
+  (pair (node 0 17 7 9 42 1 0 1 0 0 142 241 342 0 2 0)
+    (pair (node 1 17 7 9 1 1 1 8 10 2 602 702 0 0 0 0)
+      (pair (node 2 17 7 9 3 1 0 1 0 0 602 702 803 903 0 0)
+            (node 0 17 7 9 42 1 0 1 0 0 142 241 342 1000 0 0))))
+  (pair 0 (pair 0 (pair 0 0))) := refl
+def test_distinct9 : Bool := natEq (node 0 17 7 9 42 1 0 1 0 0 142 142 442 542 0 0) 2

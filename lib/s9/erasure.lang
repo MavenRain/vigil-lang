@@ -1,0 +1,19 @@
+-- Each equality covers every word, including the host response.
+-- The right endpoint projects the observable word from the full result.
+def contract_node : Path FrameEntry9 node
+  (fun phase net issuer epoch slot height bits choice next sync a b c d faults veto =>
+    first (nodeDetail9 phase net issuer epoch slot height bits choice next sync a b c d faults veto)) := refl
+def contract_validator : Path FrameEntry9 validator
+  (fun phase net issuer epoch slot height bits choice next sync who lock r s faults veto =>
+    first (validatorDetail9 phase net issuer epoch slot height bits choice next sync who lock r s faults veto)) := refl
+def contract_light : Path FrameEntry9 light
+  (fun phase net issuer epoch slot height bits choice next sync a b c d faults veto =>
+    first (lightDetail9 phase net issuer epoch slot height bits choice next sync a b c d faults veto)) := refl
+def contract_forecast : Path ForecastEntry9 forecast
+  (fun phase a b c d keep arrange relay pay veto =>
+    first (forecastDetail9 phase a b c d keep arrange relay pay veto)) :=
+  fun i phase a b c d keep arrange relay pay veto =>
+    at (forecastPreserved9 phase a b c d keep arrange relay pay veto) i
+def contract_audit : Path AuditEntry9 audit
+  (fun start admitted eligible queue now later m n p q v base w other veto =>
+    first (auditDetail9 start admitted eligible queue now later m n p q v base w other veto)) := refl

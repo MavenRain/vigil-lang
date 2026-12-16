@@ -174,6 +174,24 @@ at most 2,048 definitions, a 1 MiB input, 63-byte names, dependency
 depth up to 384 and at most 500,000 nodes per saved graph. Buffers
 for a stored image are limited to 16 MiB.
 
+## Compare the role module
+
+`build/store match-roles DB FILE` opens a read-only transaction.
+It checks integrity and history, reloads the definitions and
+rechecks their derivations, contracts, tests and proofs. Only
+then does it map each checked slot to its current public name.
+Renaming a required entry away makes the profile unavailable.
+The ordinary audit still accepts a consistent rename.
+
+Run scalar admission and the [role checks](ROLES.md) with the
+same verification budget and retry rule as an audit. Compare
+the emitted bytes in chunks of at most 4096 and require EOF.
+A short file, a differing byte or a trailer gives `ROLE_MISMATCH`.
+The operation accepts a portable copy as DB. It compares code.
+Use `verify` separately to check revision freshness. An equivalent
+edit can preserve the module while invalidating an old snapshot.
+No definition or transaction hash authorizes a role.
+
 ## A portable file
 
 The working database uses a write-ahead log (WAL). Keep its sidecars

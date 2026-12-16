@@ -1,0 +1,10 @@
+def Raw : Type 0 := Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat ->
+  Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat
+def node : Raw := fun x a b c d e f g h j k l m n o veto =>
+  boolIf (natEq veto 1) 0 x
+def nodeDetail9 : Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat ->
+  Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Prod Nat Unit :=
+  fun x a b c d e f g h j k l m n o veto => pair (boolIf (natEq veto 1) 0 x) unit
+def contract_node : Path Raw node
+  (fun x a b c d e f g h j k l m n o veto =>
+   first (nodeDetail9 x a b c d e f g h j k l m n o veto)) := refl

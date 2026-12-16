@@ -1,0 +1,43 @@
+-- The fast answer has the reason computed by the search. A Certain
+-- result recovers a model witness and a proof at every retained point.
+def certainIn9 : (k f : Fact) -> Path Answer (first (reply9 k f)) certain ->
+  Must (Possible k) (Goal k f) :=
+  fun k f p => coe (fun i => Reason (Possible k) (Goal k f) (at p i)) i0 i1
+    (coe (fun i => Reason (Possible k) (Goal k f)
+       (first (at (reportPreserved9 k f (report k f)) i))) i1 i0 (second (report k f)))
+def realCoverage9 : (k f : Fact) -> Path Answer (first (reply9 k f)) certain ->
+  (V : Type 0) -> (actual : V -> Type 0) ->
+  Coverage (Possible k) V (Goal k f) actual -> V -> Must V actual :=
+  fun k f p V actual cover v =>
+    covered (Possible k) V (Goal k f) actual cover v (certainIn9 k f p)
+def hits42At9 : (k : Fact) -> (a : Plan) -> (w : Weather) ->
+  Path (Prod Bool Bool)
+    (pair (decode (first (second (reply9 k (votes a)))) w)
+          (decode (first (second (reply9 k (payment a)))) w))
+    (pair (boolAnd (k w) (reaches42 a w))
+          (boolAnd (k w) (boolAnd (reaches42 a w) (dataReady a w)))) :=
+  fun k a w => coe (fun i => Path (Prod Bool Bool)
+    (pair (decode (first (second (reply9 k (votes a)))) w)
+          (decode (first (second (reply9 k (payment a)))) w))
+    (pair (boolAnd (k w) (first (at (slot42Law a w) i)))
+          (boolAnd (k w) (second (at (slot42Law a w) i))))) i1 i0
+    (fun i => pair (first (at (world9 k (votes a) w) i))
+                   (first (at (world9 k (payment a) w) i)))
+
+-- These four runs have a pending request at zero. Encode the service
+-- threshold at both endpoints. In the restored run no client has a
+-- new receipt until three. Retention is an additional premise at two.
+def missing9 : Run -> Nat -> Nat := fun w t => boolIf (excess w t) 2 1
+def enoughMissing9 : (b : Bool) -> Path Bool (blockedWord 4 3 (boolIf b 2 1)) b :=
+  fun x => boolElim (fun b => Path Bool (blockedWord 4 3 (boolIf b 2 1)) b) refl refl x
+def runAudit9 : Run -> Nat := fun w =>
+  audit 0 1 1 0 (boolIf (network w 0) 1 0) (boolIf (network w 1) 1 0)
+    (missing9 w 0) (missing9 w 1) 1 5 (price w 0) 100 (price w 1) 100 0
+def diagnosed9 : (C : Type 0) -> (w : Run) -> pending (traceModel C) w unit 0 ->
+  (c : C) -> Not (Due (traceModel C) w unit 0 c) -> Prod Nat (Prod Nat Limit) :=
+  fun C w waiting c miss => pair (runAudit9 w)
+    (warningSummary (traceModel C) (traceMarket C) w 0 (explain C w waiting c miss))
+def resumedAudit9 : Run -> Nat := fun w =>
+  audit 2 1 1 1 (boolIf (network w 2) 1 0) (boolIf (network w 3) 1 0)
+    (boolIf (excess w 2) 1 0) (boolIf (excess w 3) 1 0)
+    1 5 (price w 2) 100 (price w 3) 100 0

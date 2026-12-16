@@ -1,0 +1,29 @@
+-- A headline cannot reconstruct a hit and a miss. Keep both tables.
+def proof_witnesses9 : (k f : Fact) -> (v : Report k f) ->
+  Path Reply9 (reply9 k f) (observed9 k f v) := reportPreserved9
+def proof_whichWorld9 : (k f : Fact) -> (w : Weather) ->
+  Path (Prod Bool Bool)
+    (pair (decode (first (second (reply9 k f))) w)
+          (decode (second (second (reply9 k f))) w))
+    (pair (boolAnd (k w) (f w)) (boolAnd (k w) (neg (f w)))) :=
+  fun k f w => world9 k f w
+def proof_windowBounds9 : Path (Prod Nat (Prod Nat (Prod Nat Nat)))
+  (pair (bound countsWindow9) (pair (bound factsWindow9)
+    (pair (bound phaseWindow9) (bound auditWindow9))))
+  (pair 512 (pair 256 (pair 4 64))) := refl
+def proof_roundtrip9 : (x : Tally9) ->
+  Path Tally9 (readBits countsWindow9 (writeBits countsWindow9 x)) x :=
+  bitsRoundtrip countsWindow9
+def proof_domain9 : (a b : Fact) ->
+  Path (Prod Table Table) (classOf factsWindow9 (pair a b)) (pair (encode a) (encode b)) :=
+  fun a b => refl
+def proof_unresolved9 : Path (Prod Nat (Prod Nat (Prod Nat Nat)))
+  (pair (forecast 0 1 1 1 1 0 0 0 1 0)
+    (pair (forecast 0 1 1 1 1 0 0 0 0 0)
+      (pair (forecast 0 1 1 1 1 1 0 1 1 0) (forecast 0 1 1 1 1 0 1 1 1 0))))
+  (pair 484 (pair 244 (pair 62 62))) := refl
+def proof_refinement9 : Path (Prod Nat (Prod Nat (Prod Nat Nat)))
+  (pair (forecast 0 0 0 0 0 0 0 0 1 0)
+    (pair (forecast 0 1 1 0 0 0 0 0 1 0)
+      (pair (forecast 0 0 0 0 1 0 0 0 1 0) (forecast 0 2 0 0 1 0 0 0 1 0))))
+  (pair 1 (pair 195 (pair 34 0))) := refl

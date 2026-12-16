@@ -1,0 +1,3 @@
+def headlineSuffices9 : Path Reply9
+  (reply9 anyWorld (payment idle))
+  (reply9 (fun w => boolIf (first w) (second w) (neg (second w))) (payment idle)) := refl

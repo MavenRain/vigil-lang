@@ -1,0 +1,60 @@
+-- Local evidence catalogue. Each reference selects one immutable
+-- signed packet and a two-digit local arrival slot. Zero is absent.
+-- There are four delivery positions. Keep a timely original arrival.
+def rows9 : Nat -> Nat -> Nat -> Nat -> FourWords :=
+  fun a b c d => pair (pair a b) (pair c d)
+def rowValid9 : Nat -> Bool :=
+  fun x => boolOr (natEq x 0) (boolAnd (natLe 100 x) (natLt x 1000))
+def rowsValid9 : FourWords -> Bool :=
+  fun xs => boolAnd (boolAnd (rowValid9 (first (first xs))) (rowValid9 (second (first xs))))
+    (boolAnd (rowValid9 (first (second xs))) (rowValid9 (second (second xs))))
+def selectTime9 : Nat -> Nat -> Nat -> Nat -> Nat :=
+  fun base last x rest =>
+    boolIf (boolAnd (natLe base x) (natLe x last)) (natSub x base) rest
+def arrival9 : Nat -> Nat -> FourWords -> Nat :=
+  fun base cutoff xs =>
+    (fun (take : Nat -> Nat -> Nat) =>
+      take (first (first xs)) (take (second (first xs))
+        (take (first (second xs)) (take (second (second xs)) 100))))
+      (selectTime9 base (natAdd base cutoff))
+
+-- The fifth catalogue entry is a damaged vote at index zero. The
+-- fourth is correctly signed but disabled. Both go through S8.
+def oldRows9 : FourWords -> Batch :=
+  fun xs => pack 5 (pair unit (fun i =>
+    boolIf (natEq i 0) (packet 0 (arrival9 500 42 xs) sigDamaged)
+    (boolIf (natEq i 1) (packet 0 (arrival9 100 42 xs) sigA)
+    (boolIf (natEq i 2) (packet 1 (arrival9 200 42 xs) sigB)
+    (boolIf (natEq i 3) (packet 2 (arrival9 300 42 xs) sigC)
+                       (packet 3 (arrival9 400 42 xs) sigD))))))
+def seals9 : FourWords -> Batch :=
+  fun xs => batch2 (packet 0 (arrival9 600 2 xs) sigR) (packet 2 (arrival9 700 2 xs) sigS)
+def newRows9 : FourWords -> Batch :=
+  fun xs => batch2 (packet 0 (arrival9 800 3 xs) sigX) (packet 1 (arrival9 900 3 xs) sigY)
+def oldBallot9 : FourWords -> Ballot := fun xs => pair (offer round42 true) (oldRows9 xs)
+def newBallot9 : FourWords -> Ballot := fun xs => pair (offer round3 true) (newRows9 xs)
+def Tally9 : Type 0 := Prod (Through 4) (Prod (Through 3) (Through 2))
+def tally9 : FourWords -> Tally9 :=
+  fun xs => pair (support round42 (oldBallot9 xs))
+    (pair (endorsements change12 oldCut (seals9 xs)) (support round3 (newBallot9 xs)))
+
+-- Use the same index masks for the executable decision and the
+-- proof. The caller cannot supply a success bit or a claimed count.
+def quorum42At9 : FourWords -> Bool :=
+  fun xs => natLe (needed (voting round42)) (first (first (tally9 xs)))
+def releaseAt9 : FourWords -> Bool :=
+  fun xs => natLe (needed (recoveryRules change12)) (first (first (second (tally9 xs))))
+def quorum3At9 : FourWords -> Bool :=
+  fun xs => natLe (needed (voting round3)) (first (second (second (tally9 xs))))
+def admit42At9 : (xs : FourWords) -> Holds (quorum42At9 xs) -> Approved round42 (oldBallot9 xs) :=
+  fun xs yes => approve round42 (oldBallot9 xs) refl unit unit yes
+def installAt9 : (C : Type 0) -> (xs : FourWords) -> Holds (releaseAt9 xs) ->
+  Authorized C (beforeCut C) (afterCut C) change12 (traceBridge C) :=
+  fun C xs yes => authorize C (beforeCut C) (afterCut C) change12 (traceBridge C)
+    (seals9 xs) refl unit unit unit unit yes
+def continued9 : (C : Type 0) -> (xs : FourWords) -> Holds (releaseAt9 xs) -> Round :=
+  fun C xs p => afterInstall C (beforeCut C) (afterCut C) change12
+    (traceBridge C) (installAt9 C xs p) 3 unit (fun b => true)
+def admit3At9 : (C : Type 0) -> (xs : FourWords) -> (p : Holds (releaseAt9 xs)) ->
+  Holds (quorum3At9 xs) -> Approved (continued9 C xs p) (newBallot9 xs) :=
+  fun C xs p q => approve (continued9 C xs p) (newBallot9 xs) refl unit unit q

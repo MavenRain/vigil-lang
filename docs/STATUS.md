@@ -1,13 +1,13 @@
 # Vigil status
 
-S8 checks [signed votes, agreement and recovery](PROTOCOL.md).
+S9 emits [one local wasm32 module](ROLES.md) for the node, validator
+and light client. S8 checks [votes, agreement and recovery](PROTOCOL.md).
 It uses the [ledger](LEDGER.md), [forecasts](FORECAST.md) and
 [service proofs](SERVICE.md), the TinyCC proof checker,
 [finite observations](FINITE.md), bounded scalar execution and
 the [SQLite codebase](STORE.md).
 It follows the [14 decisions](PLAN.md#12-questions-for-s1) and the
-[specification](../SPEC.md). The node, validator, light client and
-execution verifier do not exist yet.
+[specification](../SPEC.md).
 
 ## What works
 
@@ -68,13 +68,25 @@ execution verifier do not exist yet.
   frozen view. Installation changes the authority, advances the
   epoch and excludes prior votes. The signed payment after recovery
   reaches every client by slot 3.
+- The [role module](ROLES.md) checks the active frame, deliveries
+  and lock inputs. The light client rechecks the certificates and
+  returns receipt positions. The forecast preserves hit and miss
+  sets. The audit reports technical and price conditions separately.
+  Every entry checks a host veto and has a path to its full result.
+  The store can compare the module with freshly audited definitions.
 - [Validation](VALIDATION.md) gives the results and limits. The frozen
   design links to three external Agda modules. Their relative links
   remain unresolved here by decision.
 
 ## What remains
 
-**S9 covers the three Wasm roles.** The compiler checks one file
+**S10 covers execution proofs with a hash-based STARK and FRI.**
+The S9 module selects from signed examples checked at admission.
+New signature bytes require a new check. The host supplies a
+trusted snapshot, delivery times and durable lock state. There
+is no live network or signing service.
+
+The compiler checks one file
 at a time. The store also accepts edits against a checked database.
 Large or unresolved computations may be refused. Only Nat, Bool
 and Unit have a runtime ABI. A formal proof
@@ -91,7 +103,7 @@ loss premise uses only p, q, V and V*. Neither a warning nor a
 forecast establishes a missed deadline. There is no bound on
 obtaining restoration.
 
-Each new observation still needs its own proof. Execution proofs,
-Wasm for all three roles and EVM verification remain planned. Choose
+Each new observation still needs its own proof. Execution proofs
+and EVM verification remain planned. Choose
 separate hashes after measuring costs. Prices and endpoints wait for
 S14. See [the slices](PLAN.md#10-slices).

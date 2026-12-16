@@ -131,17 +131,56 @@ static int visit(Plan *p, Item *s, int depth) {
   return 1;
 }
 
-int check_plan(Plan *p) {
+static int compile_plan(Plan *p, Program *program, int roles) {
+  if (admit(&p->k,program) && (!roles || select_roles(&p->k,program))) return 1;
+  return diagnostic(p,roles ? by_name(p,p->k.diag.def) : NULL);
+}
+
+/* Compare at most the admitted size plus one byte. A digest, a
+   matching prefix and a module with a trailer all fail this check. */
+static int same_module(Program *p, const char *file, Report *r) {
+  FILE *input = fopen(file,"rb");
+  if (!input) return fault(r,"IO",NULL,"cannot open role module");
+  unsigned char buf[4096];
+  unsigned offset = 0;
+  while (offset < p->size) {
+    unsigned n = p->size-offset;
+    if (n > sizeof buf) n = sizeof buf;
+    if (fread(buf,1,n,input) != n || memcmp(buf,p->module+offset,n)) break;
+    offset += n;
+  }
+  int same = offset == p->size && fgetc(input) == EOF;
+  int err = ferror(input);
+  if (fclose(input) || err) return fault(r,"IO",NULL,"cannot read role module");
+  return same || fault(r,"ROLE_MISMATCH",NULL,"role module differs from audited definitions");
+}
+
+static int check_output(Plan *p, const char *file) {
   for (int i=1;i<=p->count;i++) if (!visit(p,p->items+i,0)) return 0;
+  /* A role audit ends here. Resolve export names only after every
+     reference and proof has been checked under its slot symbol. */
+  if (file) {
+    for (size_t i=0;i<p->k.count;++i) {
+      Binding *b = p->k.defs[i];
+      Item *s = by_symbol(p,b->name);
+      if (!s || b->item.val != s->ref)
+        return problem(p,s,"STORE_CONTENT","missing checked role binding");
+      b->name = s->name;
+    }
+  }
   if (p->verify) kernel_begin_unit(&p->k);
   Program program;
-  if (!admit(&p->k,&program)) return diagnostic(p,NULL);
+  if (!compile_plan(p,&program,file!=NULL)) return 0;
   if (p->verify && kernel_verifications_ambiguous(&p->k)) {
     kernel_flush_verifications(&p->k);
-    if (!admit(&p->k,&program)) return diagnostic(p,NULL);
+    if (!compile_plan(p,&program,file!=NULL)) return 0;
   }
   p->r->entries = program.count;
-  return 1;
+  return !file || same_module(&program,file,p->r);
+}
+
+int check_plan(Plan *p) {
+  return check_output(p,NULL);
 }
 
 /* Reopen the pending rows through the normal loader before commit. This
@@ -219,15 +258,26 @@ int store_preview(sqlite3 *db, const char *path, Report *r) {
   return from_file(db,path,0,r);
 }
 
-int audit(sqlite3 *db, Report *r) {
+static int audit_output(sqlite3 *db, const char *file, Report *r) {
   Plan p = {0};
   kernel_init(&p.k);
   p.db = db;
   p.r = r;
   p.verify = 1;
-  int ok = integrity(db,r) && check_history(db,r) && load_plan(&p) && check_plan(&p);
+  int ok = integrity(db,r) && check_history(db,r) && load_plan(&p) && check_output(&p,file);
   arena_release(&p.k.arena);
   return ok;
+}
+
+int audit(sqlite3 *db, Report *r) {
+  return audit_output(db,NULL,r);
+}
+
+int store_match_roles(sqlite3 *db, const char *file, Report *r) {
+  memset(r,0,sizeof *r);
+  if (!file) return fault(r,"USAGE",NULL,"missing role module");
+  if (!execute(db,"BEGIN",r)) return 0;
+  return end_tx(db,audit_output(db,file,r),0,r);
 }
 
 int store_audit(sqlite3 *db, Report *r) {

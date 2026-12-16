@@ -1,0 +1,1 @@
+def openSignature9 : Nat -> Bool := fun i => checkVote round42 (first payment42) i sigA

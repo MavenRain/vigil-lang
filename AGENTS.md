@@ -1,4 +1,4 @@
-# Working on vigil-lang at S8
+# Working on vigil-lang at S9
 
 Use the [kernel](docs/KERNEL.md) and [entry rules](docs/SAFETY.md)
 for Vigil. The [S1 probes](probe/CAPABILITY.md) describe the seed.
@@ -7,7 +7,7 @@ Start with
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
 
-## Commands at S8
+## Commands at S9
 
 Work from the repository root. Use this checkout's `build/langc`.
 A bare `langc` may run a different language. See [PIN](PIN) for
@@ -41,6 +41,9 @@ versions and the [kit guide](docs/host/README.md) for background.
 | `make check-s8-laws` | Check the [validator protocol](docs/PROTOCOL.md), signed cases, client and Wasm. Included in `make check`. |
 | `make check-s8 ERRANDC=... INTERP=...` | Use both absolute paths and the S3 SQLite pin. Check votes, recovery, refusals, edits, replay and portable snapshots. |
 | `make check-s8-sanitize ERRANDC=... INTERP=...` | Repeat with instrumented CLIs and the system SQLite. |
+| `make check-s9-laws` | Build the [role module](docs/ROLES.md), check the interface and compare the guest proofs and client. Included in `make check`. |
+| `make check-s9 ERRANDC=... INTERP=...` | Supply both absolute paths. Run the source, store, interpreter, Node and Wasmtime checks. Set `NODE` and `WASMTIME` to absolute paths if absent from PATH. |
+| `make check-s9-sanitize ERRANDC=... INTERP=...` | Repeat with instrumented CLIs and the system SQLite. |
 
 Keep all kit inputs, including its trap cases. Only `make check-kit`
 uses the old compiler under `build/kit/`. For Vigil, any trap fails.
@@ -66,6 +69,10 @@ For S8, start with `test/s8/` and the failed edits. The guest library
 in `lib/s8/` uses S4 through S7. Add `tools/s8.lang` to the earlier
 driver files and run `s8Main`. Use the public test vectors only.
 Keep private keys out of the checkout.
+For S9, start with `test/s9/`, then `lib/s9/`. Run `s9Main` from the
+combined driver. Keep the checked packets and host fixtures separate.
+Any role interface change needs a new erasure check and a comparison
+of the resource bounds with `test/s9/expected.abi`.
 
 ## Slices
 

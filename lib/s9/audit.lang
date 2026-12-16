@@ -1,0 +1,58 @@
+-- Audit two inclusive windows in the example. The cost and the
+-- questions are fixed. The second slot is the deadline in each.
+def noPrice9 : Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Bool :=
+  fun p q v b w d => boolAnd (boolAnd (natEq p 0) (natEq q 0))
+    (boolAnd (boolAnd (natEq v 0) (natEq b 0)) (boolAnd (natEq w 0) (natEq d 0)))
+def validPrice9 : Nat -> Nat -> Nat -> Nat -> Bool :=
+  fun p q b d => boolAnd (natLt p q) (boolAnd (natLt 0 b) (natLt 0 d))
+def validQueue9 : Nat -> Nat -> Bool :=
+  fun start queue => boolOr (boolAnd (natEq start 0) (natEq queue 0))
+    (boolAnd (natEq start 2) (natLe queue 2))
+def boardSize9 : Nat -> Nat := fun start => boolIf (natEq start 0) 4 2
+def required9 : Nat -> Nat := fun start => boolIf (natEq start 0) 3 2
+def sample9 : Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Sample9 :=
+  fun start ready missing p q v b =>
+    pair (natEq ready 1) (pair (blockedWord (boardSize9 start) (required9 start) missing)
+      (natEq (priceBand p q v b) 1))
+def samples9 : Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat ->
+  Samples9 :=
+  fun start r s m n p q v b w d => classOf auditWindow9
+    (pair (sample9 start r m p q v b) (sample9 start s n p q w d))
+def serviceReason9 : Samples9 -> Nat :=
+  fun z => boolIf (first (first z))
+    (boolIf (first (second (first z))) 2
+      (boolIf (first (second z)) (boolIf (first (second (second z))) 4 0) 3)) 1
+def warningReason9 : Samples9 -> Nat :=
+  fun z => boolIf (first (first z))
+    (boolIf (second (second (first z))) 2
+      (boolIf (first (second z)) (boolIf (second (second (second z))) 4 0) 3)) 1
+def status9 : Bool -> Samples9 -> Nat :=
+  fun off z => natAdd 100 (natAdd (natMul 10 (serviceReason9 z))
+    (boolIf off 5 (warningReason9 z)))
+def auditInput9 : Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Bool :=
+  fun start a e queue r s m n veto =>
+    boolAnd (boolAnd (natEq veto 0) (validQueue9 start queue))
+      (boolAnd (boolAnd (natLe a 1) (natLe e 1))
+        (boolAnd (boolAnd (natLe r 2) (natLe s 2))
+          (boolAnd (natLe m (boardSize9 start)) (natLe n (boardSize9 start)))))
+def auditWord9 : Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat ->
+  Bool -> Bool -> Samples9 -> Nat :=
+  fun start a e queue r s m n veto off valid z =>
+    boolIf (boolAnd (auditInput9 start a e queue r s m n veto) (boolOr off valid))
+      (boolIf (boolOr (natEq r 2) (natEq s 2)) 1
+        (boolIf (boolAnd (natEq a 1) (natEq e 1))
+          (boolIf (boolAnd (natEq start 2) (natEq queue 0)) 3 (status9 off z)) 2)) 0
+def AuditEntry9 : Type 0 :=
+  Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat ->
+  Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat
+def audit : AuditEntry9 :=
+  fun start a e queue r s m n p q v b w d veto =>
+    auditWord9 start a e queue r s m n veto (noPrice9 p q v b w d) (validPrice9 p q b d)
+      (samples9 start r s m n p q v b w d)
+def auditDetail9 : Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat ->
+  Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Prod Nat Samples9 :=
+  fun start a e queue r s m n p q v b w d veto =>
+    (fun (observations : Samples9) =>
+      pair (auditWord9 start a e queue r s m n veto (noPrice9 p q v b w d)
+        (validPrice9 p q b d) observations) observations)
+      (pair (sample9 start r m p q v b) (sample9 start s n p q w d))

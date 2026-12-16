@@ -1,0 +1,41 @@
+-- Transport a model guarantee only in the direction supplied by
+-- coverage. A nonempty real domain remains a separate premise.
+def proof_realCoverage9 : (k f : Fact) -> (p : Path Answer (first (reply9 k f)) certain) ->
+  (V : Type 0) -> (actual : V -> Type 0) ->
+  (cover : Coverage (Possible k) V (Goal k f) actual) -> (v : V) ->
+  Path (Must V actual)
+    (realCoverage9 k f p V actual cover v)
+    (pair v (fun w => second (cover w) (second (certainIn9 k f p) (first (cover w))))) :=
+  fun k f p V actual cover v => refl
+def proof_voteModel9 : (k : Fact) -> (a : Plan) -> (w : Weather) ->
+  Path (Prod Bool Bool)
+    (pair (decode (first (second (reply9 k (votes a)))) w)
+          (decode (first (second (reply9 k (payment a)))) w))
+    (pair (boolAnd (k w) (reaches42 a w))
+          (boolAnd (k w) (boolAnd (reaches42 a w) (dataReady a w)))) :=
+  fun k a w => hits42At9 k a w
+
+-- Relate the audit to actual S7 outcomes and witnesses. An alert at
+-- the deadline needs the miss proof before it can explain that miss.
+def proof_excess9 : (w : Run) -> (t : Nat) ->
+  Path Bool (blockedWord 4 3 (missing9 w t)) (excess w t) :=
+  fun w t => enoughMissing9 (excess w t)
+def proof_initialDelivery9 : (C : Type 0) -> (c : C) ->
+  Path (Prod Nat (Due (traceModel C) ordinary unit 0 c))
+    (pair (runAudit9 ordinary) (ordinaryReceipt C c))
+    (pair 100 (pack 1 (pack unit unit))) :=
+  fun C c => refl
+def proof_actualMiss9 : (C : Type 0) -> (c : C) ->
+  Path (Prod (Prod Nat (Prod Nat Limit))
+        (Prod (Prod Nat (Prod Nat Limit)) (Prod Nat (Prod Nat Limit))))
+    (pair (diagnosed9 C partition (pair unit unit) c notYet)
+     (pair (diagnosed9 C captured (pair unit unit) c notYet)
+           (diagnosed9 C restored (pair unit unit) c notYet)))
+    (pair (pair 133 (pair 1 networkGap))
+     (pair (pair 144 (pair 1 valueGap)) (pair 144 (pair 1 valueGap)))) :=
+  fun C c => refl
+def proof_deliveryWithWarning9 : (C : Type 0) -> (c : C) ->
+  Path (Prod Nat (Prod AuditSummary (Due (traceModel C) restored unit 2 c)))
+    (pair (resumedAudit9 restored) (pair (auditTrace restored 2) (newReceipt C c)))
+    (pair 102 (pair (alert 2 valueGap) (pack 1 (pack unit unit)))) :=
+  fun C c => refl

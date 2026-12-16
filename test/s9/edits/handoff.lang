@@ -1,0 +1,1 @@
+def releaseAt9 : FourWords -> Bool := fun xs => true

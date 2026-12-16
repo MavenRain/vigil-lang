@@ -17,6 +17,7 @@ static OpenMode command_mode(int argc, char **argv) {
     {"put",      4, MODE_WRITE},
     {"snapshot", 4, MODE_READ},
     {"verify",   4, MODE_READ},
+    {"match-roles", 4, MODE_READ},
     {"rename",   5, MODE_WRITE},
     {"query",    5, MODE_READ},
     {"detail",   5, MODE_PREVIEW}
@@ -47,6 +48,7 @@ static int request(sqlite3 *db, int argc, char **argv, Report *r) {
   if (argc == 4 && !strcmp(op,"put")) return store_file(db,argv[3],r);
   if (argc == 4 && !strcmp(op,"snapshot")) return store_snapshot(db,argv[3],r);
   if (argc == 4 && !strcmp(op,"verify")) return store_verify(db,argv[3],r);
+  if (argc == 4 && !strcmp(op,"match-roles")) return store_match_roles(db,argv[3],r);
   if (argc == 5 && !strcmp(op,"rename")) return store_rename(db,argv[3],argv[4],r);
   if (argc == 5 && !strcmp(op,"query")) return store_query(db,argv[3],argv[4],stdout,r);
   if (argc == 5 && !strcmp(op,"detail")) {
@@ -72,7 +74,7 @@ static int request(sqlite3 *db, int argc, char **argv, Report *r) {
 
 int main(int argc, char **argv) {
   if (argc < 3) {
-    fprintf(stderr,"store init|put|rename|query|detail|snapshot|verify|audit|stamp DB [ARGS]\n");
+    fprintf(stderr,"store init|put|rename|query|detail|snapshot|verify|audit|stamp|match-roles DB [ARGS]\n");
     return 2;
   }
   Report r = {0};

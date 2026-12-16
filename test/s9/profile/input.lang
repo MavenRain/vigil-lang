@@ -1,0 +1,3 @@
+def node : Bool -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat ->
+  Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat :=
+  fun flag a b c d e f g h j k l m n o p => boolIf flag 0 1

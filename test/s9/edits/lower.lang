@@ -1,0 +1,1 @@
+def node : FrameEntry9 := fun phase net issuer epoch slot h bits choice next sync a b c d f veto => 123

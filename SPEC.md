@@ -8,6 +8,7 @@ S5 checks [logs, chains and receipt transport](docs/LEDGER.md).
 S6 checks [questions, forecasts and the slot 42 model](docs/FORECAST.md).
 S7 checks [conditional service, restart and timed diagnosis](docs/SERVICE.md).
 S8 checks [votes, agreement and authorized handoffs](docs/PROTOCOL.md).
+S9 emits [one local wasm32 module for three roles](docs/ROLES.md).
 [Status](docs/STATUS.md) lists what runs. The
 [decision record](docs/PLAN.md#12-questions-for-s1) numbers the rulings
 Q1 to Q14. R1 to R9 are the fixed requirements in the same plan.
@@ -354,6 +355,14 @@ and counts through n with n bits. A choice bit or request tag has
 two classes. The tag determines which check to request. None of
 these observations grants authority to append or recover.
 
+### Role observations in S9
+
+The [stationary windows](docs/ROLES.md#checked-observations-and-erasure)
+retain three counts, a phase, two four-world predicates or two
+service samples. Their respective bounds are 512, 4, 256 and 64.
+The full inputs and proofs remain separate from these projections.
+There is no change to the interval, the base or the term encoding.
+
 ## 5. Core types
 
 Use `A -> B` for functions, `Pi x:A. B x` for a dependent function,
@@ -677,6 +686,16 @@ traps. Validation of a module alone cannot establish R1.
   entry bounds. Permit no reachable trap or `unreachable` instruction.
   Retain computational witnesses needed for answers. Erase evidence
   only after checking that erasure preserves the observable result.
+  S9 fixes the [word interface](docs/ROLES.md) for the three roles,
+  forecast and audit. Closed signed packets are checked at admission.
+  The module accepts deliveries for those packets. Require an exact
+  frame and all applicable certificates. In particular a post-recovery
+  vote cannot replace the separate recovery quorum. The only import
+  is a bounded read of the host context. Every nonzero response must
+  force zero on all five entries. The host pins the active snapshot,
+  arrival times, fault assumptions and durable locks. Recheck the
+  path to the full result on every input before selecting an entry.
+  A store match requires fresh admission and exact module bytes.
 - **EVM (Q12).** Emit verifier bytecode for both checkpoints and
   execution proofs. Use the same verifier definition as Wasm. Start
   with Sepolia and Adiri. Bound encoded inputs and all work, derive
@@ -724,10 +743,10 @@ remain open.
 | Item | Evidence still required |
 |---|---|
 | O1. Kernel | S2 checks the rules above and bounds each scalar entry. A formal metatheory and a machine-checked proof of the C implementation remain open. Extend the same checks before admitting each later former or entry shape. |
-| O2. Finite formers | S4 checks the cell and dual interface, four worlds and twisted finite monoids. S5 adds confirmation. S6 adds fixed observations of sums, runs, outlooks and evidence. S7 adds bounded slots, a public comparison and recovery observations. S8 adds four protocol observations. Each new window still needs its own derivation, bound and laws. |
+| O2. Finite formers | S4 checks the cell and dual interface, four worlds and twisted finite monoids. S5 adds confirmation. S6 adds fixed observations of sums, runs, outlooks and evidence. S7 adds bounded slots, a public comparison and recovery observations. S8 adds four protocol observations. S9 adds four fixed role observations. Each new window still needs its own derivation, bound and laws. |
 | O3. Protocol | S8 checks the bounded protocol, signed handoffs and conditional safety and service. Discharge trusted enrollment, durable locks, application validity, delivery, synchronization and actual coverage for any deployment. No bound on reaching restoration follows. |
-| O4. Store | S3 checks reuse, atomic updates and snapshot freshness. S4 through S8 replay guest definitions. S6 appends the Evidence term tags. S8 appends the verification forms. Each new rule still needs a checked record. Select concrete hashes only with Q10 measurements. |
-| O5. Targets | Pin encodings and import contracts. Prove erasure and target resource bounds, including gas. Demonstrate both proof systems with the same relation. |
+| O4. Store | S3 checks reuse, atomic updates and snapshot freshness. S4 through S9 replay guest definitions. S6 appends the Evidence term tags. S8 appends the verification forms. S9 compares audited module bytes. Each new rule still needs a checked record. Select concrete hashes only with Q10 measurements. |
+| O5. Targets | S9 checks the five projections, guard interface and Wasm bounds. Supply the host obligations for deployment. Prove compiler refinement and gas bounds. Demonstrate both proof systems with the same relation. |
 | O6. Agent adoption | Supply S13 canonical formatting, structured JSON diagnostics with counts and fix hints, `SKILL.md` with graded examples, TinyCC MCP server and Python/Rust token comparison. Deliver S14 discovery, funding files, x402 pricing (provisional per Q14) and traffic measurements. |
 
 ## 10. Milestones
@@ -738,8 +757,9 @@ finite formers. S5 checks conditional ledger and receipt laws.
 S6 checks conditional forecasts and repairs for slot 42.
 Work on the chain is parameterized by n and k from the outset.
 S7 checks service, recovery and timed diagnosis on the ledger.
-S8 checks the bounded protocol and signed recovery. S9 through S12
-cover Wasm, STARK with FRI, EVM verification and Ligero in that order.
+S8 checks the bounded protocol and signed recovery. S9 emits the
+local Wasm roles. S10 through S12 cover STARK with FRI, EVM
+verification and Ligero in that order.
 
 S13 supplies the canonical printer, structured diagnostics, agent
 examples, MCP tools and a measured comparison. Q14 defers endpoint

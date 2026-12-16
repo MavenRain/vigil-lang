@@ -1,0 +1,13 @@
+-- A separate reader after replay must see the same witness-bearing answers.
+def proof_recheck9 : Path (Prod Reply9 Tally9)
+  (pair (reply9 anyWorld (payment idle)) (tally9 paid9))
+  (pair (observed9 anyWorld (payment idle) (report anyWorld (payment idle)))
+    (pair (pack 0 unit) (pair (pack 2 unit) (pack 2 unit)))) :=
+  fun i => pair (at (reportPreserved9 anyWorld (payment idle)
+    (report anyWorld (payment idle))) i) (tally9 paid9)
+def proof_restoredReader9 : (c d : Bool) ->
+  Path (Prod (Final Bool oldPayment (afterCut Bool d))
+    (Final Bool acceptsX (serviceLog (work (wholeNet Bool)) unit 3 d)))
+    (synchronized9 Bool c d paid9 unit unit)
+    (pair (pack 0 (pack unit unit)) (pack 1 (pack unit unit))) :=
+  fun c d => proof_clients9 Bool c d paid9 unit unit

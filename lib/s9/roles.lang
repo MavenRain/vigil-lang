@@ -1,0 +1,80 @@
+-- Each full decision carries the source deliveries, their bounded
+-- counts and the proofs that recover the certificates at threshold.
+def Checked9 : FourWords -> Type 0 :=
+  fun xs => Prod (Holds (quorum42At9 xs) -> Approved round42 (oldBallot9 xs))
+    (Prod (Holds (releaseAt9 xs) ->
+       Authorized Unit (beforeCut Unit) (afterCut Unit) change12 (traceBridge Unit))
+      ((p : Holds (releaseAt9 xs)) -> Holds (quorum3At9 xs) ->
+        Approved (continued9 Unit xs p) (newBallot9 xs)))
+def checked9 : (xs : FourWords) -> Checked9 xs :=
+  fun xs => pair (admit42At9 xs) (pair (installAt9 Unit xs) (admit3At9 Unit xs))
+def NodeEvidence9 : Type 0 :=
+  Sigma (xs : FourWords) (Prod Tally9 (Checked9 xs))
+def nodeEvidence9 : FourWords -> NodeEvidence9 :=
+  fun xs => pack xs (pair (tally9 xs) (checked9 xs))
+def LightEvidence9 : Type 0 :=
+  Sigma (xs : FourWords)
+    (Prod (Checked9 xs)
+      (Prod (Holds (quorum42At9 xs) ->
+        Prod (Final Bool oldPayment (extendBy oldCut true))
+             (Final Bool acceptsX (extendBy oldCut true)))
+        (Prod (Holds (releaseAt9 xs) -> Final Bool oldPayment (afterCut Unit unit))
+          (Holds (releaseAt9 xs) -> Holds (quorum3At9 xs) ->
+            Prod (Final Bool oldPayment (afterCut Unit unit))
+              (Final Bool acceptsX (serviceLog (work (wholeNet Unit)) unit 3 unit))))))
+def lightEvidence9 : FourWords -> LightEvidence9 :=
+  fun xs => pack xs (pair (checked9 xs)
+    (pair (ordinaryReceipts9 xs)
+      (pair (oldReceipt9 Unit unit unit xs) (synchronized9 Unit unit unit xs))))
+
+-- One plus the receipt index is present. Zero denotes absence.
+-- The old receipt starts at zero. The tip follows the whole prefix.
+def receiptCode9 : Nat -> Nat -> Nat -> Nat :=
+  fun tag old tip => natAdd tag (natAdd (natMul 10 old) tip)
+def tipPosition9 : Round -> Nat := fun r => suc (height Bool (prefixOf r))
+def oldWord9 : Nat := first initialReceipt9
+def short9 : Bool -> Nat -> Nat -> Nat :=
+  fun client offset hits => boolIf client 0 (natAdd offset hits)
+def outcome9 : Bool -> Nat -> Tally9 -> Nat :=
+  fun client phase t =>
+    (fun (old seals fresh : Nat) =>
+      boolIf (natEq phase 0)
+        (boolIf (natLe (needed (voting round42)) old)
+          (boolIf client (receiptCode9 100 (suc oldWord9) (tipPosition9 round42))
+            (natAdd 120 old)) (short9 client 1 old))
+        (boolIf (natLe (needed (recoveryRules change12)) seals)
+          (boolIf (natEq phase 1)
+            (boolIf client (receiptCode9 200 (suc oldWord9) 0) (natAdd 210 seals))
+            (boolIf (natLe (needed (voting round3)) fresh)
+              (boolIf client (receiptCode9 300 (suc oldWord9) (tipPosition9 round3))
+                (natAdd 320 fresh)) (short9 client 1 fresh)))
+          (short9 client 11 seals)))
+      (first (first t)) (first (first (second t))) (first (second (second t)))
+def result9 : Bool -> Nat -> Frame9 -> FourWords -> Nat -> Nat -> Nat :=
+  fun client phase frame xs faults veto =>
+    boolIf (boolAnd (permitted9 phase frame faults veto) (rowsValid9 xs))
+      (outcome9 client phase (classOf countsWindow9 (tally9 xs))) 0
+def node : FrameEntry9 :=
+  fun phase net issuer epoch slot h bits choice next sync a b c d faults veto =>
+    result9 false phase (frame9 net issuer epoch slot h bits choice next sync)
+      (rows9 a b c d) faults veto
+def light : FrameEntry9 :=
+  fun phase net issuer epoch slot h bits choice next sync a b c d faults veto =>
+    result9 true phase (frame9 net issuer epoch slot h bits choice next sync)
+      (rows9 a b c d) faults veto
+def nodeDetail9 : Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat ->
+  Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Prod Nat NodeEvidence9 :=
+  fun phase net issuer epoch slot h bits choice next sync a b c d faults veto =>
+    (fun (frame : Frame9) (xs : FourWords) =>
+      pair (boolIf (boolAnd (permitted9 phase frame faults veto) (rowsValid9 xs))
+        (outcome9 false phase (tally9 xs)) 0)
+        (nodeEvidence9 xs))
+      (frame9 net issuer epoch slot h bits choice next sync) (rows9 a b c d)
+def lightDetail9 : Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat ->
+  Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Prod Nat LightEvidence9 :=
+  fun phase net issuer epoch slot h bits choice next sync a b c d faults veto =>
+    (fun (frame : Frame9) (xs : FourWords) =>
+      pair (boolIf (boolAnd (permitted9 phase frame faults veto) (rowsValid9 xs))
+        (outcome9 true phase (tally9 xs)) 0)
+        (lightEvidence9 xs))
+      (frame9 net issuer epoch slot h bits choice next sync) (rows9 a b c d)

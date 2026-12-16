@@ -1,0 +1,1 @@
+def retriesAreVotes : Holds (quorum42At9 (rows9 142 241 142 442)) := unit

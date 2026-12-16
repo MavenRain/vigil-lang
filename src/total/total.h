@@ -6,7 +6,8 @@
    The IR is a topologically ordered list. It has no jumps or calls. */
 enum {
   MAX_IR = 512, MAX_LOCALS = 4096, MAX_STACK = 16, MAX_OPS = 131072,
-  MAX_MODULE = 16777216, MAX_BODY = 1048576
+  MAX_MODULE = 16777216, MAX_BODY = 1048576,
+  ROLE_COUNT = 5, VALIDATOR_ROLE = 2, GUARD_ARGS = 4
 };
 
 typedef struct {
@@ -25,12 +26,13 @@ typedef struct {
 } Entry;
 
 typedef struct {
-  unsigned count, size;
+  unsigned count, size, guarded;
   Entry *entry[MAX_ENTRIES];
   unsigned char *module;
 } Program;
 
 int admit(K *k, Program *program);
+int select_roles(K *k, Program *program);
 int certify(K *k, Entry *e, V body, int result, V *args, const int *kinds);
 int encode(K *k, Program *program);
 int evaluate(K *k, Program *program, const char *name, int nargs, char **args);

@@ -1,0 +1,2 @@
+def reply9 : Fact -> Fact -> Reply9 :=
+  fun k f => pair (fastAnswer k f) (pair (encode k) (encode k))

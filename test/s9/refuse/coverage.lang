@@ -1,0 +1,1 @@
+def silentPayment : Path Answer (first (reply9 anyWorld (payment idle))) certain := refl

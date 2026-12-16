@@ -1,0 +1,63 @@
+-- Search a fixed slot 42 question. A payload has both complete
+-- witness sets. It can answer membership for any of the four worlds.
+def Reply9 : Type 0 := Prod Answer (Prod Table Table)
+def masks9 : Fact -> Fact -> Prod Table Table :=
+  fun k f => classOf factsWindow9 (pair (conjunction k f) (conjunction k (complement f)))
+def observed9 : (k f : Fact) -> Report k f -> Reply9 :=
+  fun k f v => pair (answer (Possible k) (Goal k f) v) (masks9 k f)
+def reply9 : Fact -> Fact -> Reply9 :=
+  fun k f => pair (fastAnswer k f) (masks9 k f)
+def reportPreserved9 : (k f : Fact) -> (v : Report k f) ->
+  Path Reply9 (reply9 k f) (observed9 k f v) :=
+  fun k f v i => pair (at (headlineCorrect k f v) i) (masks9 k f)
+def world9 : (k f : Fact) -> (w : Weather) ->
+  Path (Prod Bool Bool)
+    (pair (decode (first (second (reply9 k f))) w)
+          (decode (second (second (reply9 k f))) w))
+    (pair (boolAnd (k w) (f w)) (boolAnd (k w) (neg (f w)))) :=
+  fun k f w i => pair (at (lookupAll (conjunction k f)) i w)
+    (at (lookupAll (conjunction k (complement f))) i w)
+def tableWord9 : Table -> Nat :=
+  fun t => natAdd (natAdd (boolIf (first t) 1 0) (boolIf (first (second t)) 2 0))
+    (natAdd (boolIf (first (second (second t))) 4 0) (boolIf (second (second (second t))) 8 0))
+def encodeReply9 : Reply9 -> Nat :=
+  fun x => suc (natAdd (answerWord (first x))
+    (natAdd (natMul 4 (tableWord9 (first (second x))))
+            (natMul 64 (tableWord9 (second (second x))))))
+def fourBits9 : Nat -> Nat -> Nat -> Nat -> Bool :=
+  fun a b c d => boolAnd (boolAnd (natLe a 1) (natLe b 1)) (boolAnd (natLe c 1) (natLe d 1))
+def forecastOK9 : Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Bool :=
+  fun phase a b c d keep arrange relay pay veto =>
+    boolAnd (boolAnd (natEq phase 0) (natEq veto 0))
+      (boolAnd (fourBits9 a b c d) (fourBits9 keep arrange relay pay))
+def worlds9 : Nat -> Nat -> Nat -> Nat -> Fact :=
+  fun a b c d => decode (pair (natEq a 1) (pair (natEq b 1) (pair (natEq c 1) (natEq d 1))))
+def goal9 : Nat -> Nat -> Nat -> Nat -> Fact :=
+  fun keep arrange relay pay =>
+    selectedGoal (plan (natEq keep 1) (natEq arrange 1) (natEq relay 1)) (natEq pay 1)
+def ForecastEntry9 : Type 0 :=
+  Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat
+def forecast : ForecastEntry9 :=
+  fun phase a b c d keep arrange relay pay veto =>
+    boolIf (forecastOK9 phase a b c d keep arrange relay pay veto)
+      (encodeReply9 (reply9 (worlds9 a b c d) (goal9 keep arrange relay pay))) 0
+def FullQuestion9 : Type 0 :=
+  Sigma (k : Fact) (Sigma (f : Fact) (Report k f))
+def explain9 : Bool -> Fact -> Fact -> Prod Nat FullQuestion9 :=
+  fun ok k f => pair (boolIf ok (encodeReply9 (observed9 k f (report k f))) 0)
+    (pack k (pack f (report k f)))
+def forecastDetail9 :
+  Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat ->
+  Prod Nat FullQuestion9 :=
+  fun phase a b c d keep arrange relay pay veto =>
+    explain9 (forecastOK9 phase a b c d keep arrange relay pay veto)
+      (worlds9 a b c d) (goal9 keep arrange relay pay)
+def forecastPreserved9 : (phase a b c d keep arrange relay pay veto : Nat) ->
+  Path Nat (forecast phase a b c d keep arrange relay pay veto)
+    (first (forecastDetail9 phase a b c d keep arrange relay pay veto)) :=
+  fun phase a b c d keep arrange relay pay veto =>
+    (fun (k f : Fact) => cong
+      (fun (x : Reply9) => boolIf (forecastOK9 phase a b c d keep arrange relay pay veto)
+        (encodeReply9 x) 0)
+      (reportPreserved9 k f (report k f)))
+      (worlds9 a b c d) (goal9 keep arrange relay pay)

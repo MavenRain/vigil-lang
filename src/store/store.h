@@ -19,6 +19,7 @@ int store_preview(sqlite3 *db, const char *file, Report *r);
 int store_rename(sqlite3 *db, const char *old, const char *name, Report *r);
 int store_query(sqlite3 *db, const char *form, const char *arg, FILE *out, Report *r);
 int store_audit(sqlite3 *db, Report *r);
+int store_match_roles(sqlite3 *db, const char *file, Report *r);
 int store_stamp(sqlite3 *db, char out[KEY_SIZE], Report *r);
 int store_snapshot(sqlite3 *db, const char *file, Report *r);
 int store_verify(sqlite3 *db, const char *file, Report *r);

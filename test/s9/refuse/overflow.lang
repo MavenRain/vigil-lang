@@ -1,0 +1,2 @@
+def tooWide9 : Nat -> Nat :=
+  fun x => boolIf (natEq x 0) 0 (natMul (natMul x x) (natMul (natMul x x) x))

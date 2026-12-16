@@ -1,0 +1,35 @@
+-- The numbers below denote delivered signed packets, never vote counts.
+def ordinary9 : FourWords := rows9 142 241 342 442
+def release9 : FourWords := rows9 602 702 0 0
+def paid9 : FourWords := rows9 602 702 803 903
+
+def proof_packetRows : Path (Prod Tally9 (Prod Tally9 Tally9))
+  (pair (tally9 ordinary9) (pair (tally9 release9) (tally9 paid9)))
+  (pair (pair (pack 3 unit) (pair (pack 0 unit) (pack 0 unit)))
+   (pair (pair (pack 0 unit) (pair (pack 2 unit) (pack 0 unit)))
+         (pair (pack 0 unit) (pair (pack 2 unit) (pack 2 unit))))) := refl
+def proof_onePosition : Path (Prod (Through 4) (Prod (Through 4) (Through 4)))
+  (pair (first (tally9 (rows9 142 142 241 442)))
+    (pair (first (tally9 (rows9 142 241 343 542)))
+          (first (tally9 (rows9 343 142 241 342)))))
+  (pair (pack 2 unit) (pair (pack 2 unit) (pack 3 unit))) := refl
+def proof_recoveryRows : Path (Prod (Through 3) (Prod (Through 3) (Through 3)))
+  (pair (first (second (tally9 (rows9 602 602 142 342))))
+    (pair (first (second (tally9 (rows9 602 703 803 903))))
+          (first (second (tally9 (rows9 702 602 602 702))))))
+  (pair (pack 1 unit) (pair (pack 1 unit) (pack 2 unit))) := refl
+
+def proof_nodeApproval : (xs : FourWords) -> (p : Holds (quorum42At9 xs)) ->
+  Path (Log Bool) (appendCertified round42 (oldBallot9 xs) (admit42At9 xs p))
+    (extendBy oldCut true) := fun xs p => refl
+def proof_realHandoff : (C : Type 0) -> (xs : FourWords) -> (p : Holds (releaseAt9 xs)) ->
+  Path (Prod Authority (Log Bool))
+    (install C (beforeCut C) (afterCut C) change12 (traceBridge C) (installAt9 C xs p))
+    (pair successor oldCut) := fun C xs p i => pair successor (at (anchorSame9 C) i)
+def proof_sameSigners : (xs : FourWords) -> (a : Mask) ->
+  SafeFaults (voting round42) a -> VoteLocks round42 a ->
+  (yes : Holds (quorum42At9 xs)) -> (b : Ballot) -> (ok : Approved round42 b) ->
+  Path (Log Bool) (appendCertified round42 (oldBallot9 xs) (admit42At9 xs yes))
+    (appendCertified round42 b ok) :=
+  fun xs a safe lock yes b ok => sameExtension round42 a safe lock
+    (oldBallot9 xs) b (admit42At9 xs yes) ok

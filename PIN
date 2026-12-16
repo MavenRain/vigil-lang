@@ -19,3 +19,6 @@ S7 gate date: 2026-12-15
 S7 SQLite: same files as S3
 S8 gate date: 2026-12-16
 S8 SQLite: same files as S3
+S9 gate date: 2026-12-16
+S9 SQLite: same files as S3
+wasmtime --version: wasmtime 48.0.1 (7bac2c277 2026-08-24)

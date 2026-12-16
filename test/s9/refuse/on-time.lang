@@ -1,0 +1,1 @@
+def oldApproval9 : Holds (quorum42At9 (rows9 142 241 343 542)) := unit

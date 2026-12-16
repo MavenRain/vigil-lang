@@ -1,0 +1,8 @@
+-- A trusted local snapshot after a handoff refuses the former
+-- committee. A fresh shortfall cannot restore the former signer.
+def guard : Nat -> Nat -> Nat -> Nat -> Nat :=
+  fun role phase seat lock => boolIf (natEq phase 2) 0 1
+def proof_afterHost9 : Path (Prod Nat (Prod Nat (Prod Nat (Prod Nat Nat))))
+  (pair (guard 1 0 0 0) (pair (guard 2 1 1 1)
+    (pair (guard 1 2 0 0) (pair (guard 2 2 1 1) (guard 3 2 0 0)))))
+  (pair 1 (pair 1 (pair 0 (pair 0 0)))) := refl

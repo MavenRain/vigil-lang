@@ -1,5 +1,68 @@
 # Validation
 
+## S9 on AArch64 Darwin
+
+Use [PIN](../PIN), the pinned SQLite 3.54.1 sources and both
+absolute tool paths. Keep every earlier gate below. For Node and
+Wasmtime the driver uses absolute paths from PATH. Set `NODE` and
+`WASMTIME` explicitly to override them.
+
+```text
+make check-s9 ERRANDC=/path/to/errand-langc INTERP=/path/to/wasm-interp
+make check-s9-sanitize ERRANDC=/path/to/errand-langc INTERP=/path/to/wasm-interp
+```
+
+`make check` includes `check-s9-laws`. Check the [roles](../lib/s9/),
+[suite](../test/s9/), independent reader and coverage proofs. All four
+emit the same 172237 bytes. Compare the [interface](../test/s9/expected.abi)
+including all bounds. The largest body uses 23258 instructions,
+3515 locals and four operand slots. There is one import, five
+exports and no linear memory. See [the host obligations](ROLES.md).
+
+The [Errand driver](../tools/s9.lang) checks 22 guest refusals, eight
+failed edits and eight role profile refusals. The latter sources pass
+ordinary admission. They lack a role, have the wrong word interface,
+fail to justify erasure or fail to close on a veto. Check the code
+and definition for each. Failed builds preserve a sentinel. Failed
+transactions leave the saved revision current. A rename can remove
+and restore an export. Truncation, a trailer and a different module
+fail the audited byte comparison.
+
+| Fresh audit | Definitions | Tests | Contracts | Proofs | Scalar entries | Role exports |
+|---|---:|---:|---:|---:|---:|---:|
+| Roles | 1246 | 0 | 5 | 181 | 51 | 5 |
+| Suite | 1280 | 1 | 5 | 210 | 52 | 5 |
+| Reader | 1282 | 1 | 5 | 212 | 52 | 5 |
+| Coverage and service | 1296 | 1 | 5 | 220 | 52 | 5 |
+
+The equivalent lock edit checks 7 definitions, reuses 3 and replays
+437 obligations. The row edit checks 14, reuses 11 and replays
+1128. The old snapshot becomes stale while the module stays equal.
+Recheck the independent reader, copy its snapshot to a different
+directory and audit it there. Compare the complete program again
+after adding the coverage and recovery proofs. The sanitizer target
+uses the system SQLite and compares instrumented compiler output
+with the TinyCC bytes.
+
+The source evaluator, WABT interpreter, Node and Wasmtime agree on
+[98 calls](../test/s9/cases.txt). Each has an expected result. Check
+the complete interpreter trace, including the guard arguments and
+return. Check ten more guarded calls with the evaluator, Node and
+Wasmtime. Run two seven-call sequences on Node, each in one instance.
+They exercise the transition, retired authority and missing seals.
+Reject traps, unexpected diagnostics, excess output and bad exits.
+Allow the two pinned Wasmtime invocation warnings together.
+Out-of-range decimal arguments and bad arity fail in the evaluator.
+The role path of the existing Node runner also rejects short and
+long calls, negative or oversized integers and nondecimal text.
+This prevents coercion before the module receives the bits.
+
+The local run exercised Node 23.10.0, Wasmtime 48.0.1 and WABT
+1.0.39. The browser target uses the standard i64 BigInt interface.
+The module validated with SIMD, multiple results, bulk memory,
+reference types, mutable global imports, sign extension and saturating
+float conversions disabled. No browser session was exercised.
+
 ## S8 on AArch64 Darwin
 
 Use [PIN](../PIN), the pinned SQLite 3.54.1 sources and both absolute

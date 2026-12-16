@@ -5,13 +5,17 @@
 static int dispatch(K *k, Program *program, int argc, char **argv) {
   const char *cmd = argc > 1 ? argv[1] : "";
   int eval = !strcmp(cmd,"eval") && argc >= 4;
-  int build = !strcmp(cmd,"build") && argc == 5 && !strcmp(argv[3],"-o");
+  int roles = !strcmp(cmd,"roles") || !strcmp(cmd,"role-abi");
+  int build = (!strcmp(cmd,"build") || !strcmp(cmd,"roles")) &&
+              argc == 5 && !strcmp(argv[3],"-o");
   int check = !strcmp(cmd,"check") && argc == 3;
-  int list = (!strcmp(cmd,"ir") || !strcmp(cmd,"abi")) && argc == 3;
+  int list = (!strcmp(cmd,"ir") || !strcmp(cmd,"abi") ||
+              !strcmp(cmd,"role-abi")) && argc == 3;
   if (!eval && !build && !check && !list)
     return diag_fail(&k->diag,"USAGE",NULL,
-      "langc check|abi|ir PROG, eval PROG NAME [ARGS], build PROG -o FILE");
+      "langc check|abi|ir|role-abi PROG, eval PROG NAME [ARGS], build|roles PROG -o FILE");
   if (!compile_file(k,argv[2],program)) return 0;
+  if (roles && !select_roles(k,program)) return 0;
   if (build) return save_wasm(k,program,argv[4]);
   if (eval) return evaluate(k,program,argv[3],argc-4,argv+4);
   if (list) return describe(k,program,!strcmp(cmd,"ir"));

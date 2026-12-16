@@ -1,0 +1,25 @@
+-- These are fixed questions on immutable data. A label in the
+-- stationary dual leaves the observation unchanged.
+def throughFinite9 : (n : Nat) -> Finite (Through n) :=
+  fun n => sized (Through n) n (throughCode n)
+def countsWindow9 : Former :=
+  fixedFormer Tally9 Tally9
+    (productFinite (Through 4) (Prod (Through 3) (Through 2)) (throughFinite9 4)
+      (productFinite (Through 3) (Through 2) (throughFinite9 3) (throughFinite9 2)))
+    (fun x => x) (fun x => x) (fun x => refl)
+def phaseWindow9 : Former := throughWindow 2
+def factsWindow9 : Former :=
+  fixedFormer (Prod Fact Fact) (Prod Table Table)
+    (productFinite Table Table (allBits 4) (allBits 4))
+    (fun x => pair (encode (first x)) (encode (second x)))
+    (fun x => pair (decode (first x)) (decode (second x)))
+    (fun x => refl)
+
+-- For two slots retain readiness, shortfall and Low at each slot.
+-- Completeness and the optional premise are checked separately.
+def Sample9 : Type 0 := Prod Bool (Prod Bool Bool)
+def Samples9 : Type 0 := Prod Sample9 Sample9
+def auditWindow9 : Former :=
+  fixedFormer Samples9 Samples9
+    (productFinite Sample9 Sample9 (allBits 3) (allBits 3))
+    (fun x => x) (fun x => x) (fun x => refl)

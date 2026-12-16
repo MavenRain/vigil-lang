@@ -1,0 +1,7 @@
+def Raw : Type 0 := Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat ->
+  Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat
+def node : Raw := fun x a b c d e f g h j k l m n o p => x
+def nodeDetail9 : Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat ->
+  Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Prod Nat Unit :=
+  fun x a b c d e f g h j k l m n o p => pair p unit
+def contract_node : Path Raw node node := refl

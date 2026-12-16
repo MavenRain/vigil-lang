@@ -1,0 +1,2 @@
+def noticeAsReceipt9 : Path Nat
+  (light 1 17 7 9 1 1 0 8 10 2 602 702 0 0 0 0) 212 := refl

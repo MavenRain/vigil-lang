@@ -75,11 +75,11 @@ int evaluate(K *k, Program *p, const char *name, int nargs, char **args) {
   return puts(text) >= 0 || diag_fail(&k->diag,"IO",name,"cannot write result");
 }
 
-static int describe_entry(Entry *e, int verbose) {
+static int describe_entry(Entry *e, int verbose, unsigned hidden) {
   char bound[80];
   decimal(e->code[e->result].high,bound);
   if (printf("func %s (",e->name) < 0) return 0;
-  for (unsigned i = 0; i < e->arity; ++i)
+  for (unsigned i = 0; i < e->arity-hidden; ++i)
     if (printf("%s%s",i ? ", " : "",kind(e->code[i].kind)) < 0) return 0;
   if (printf(") -> %s words=%u tag=%d max=%s decode=%u ir=%u host=%u wasm=%u stack=%u locals=%u bytes=%u\n",
              kind(e->code[e->result].kind),e->words,e->tagged,bound,21*e->arity,
@@ -98,8 +98,13 @@ static int describe_entry(Entry *e, int verbose) {
 }
 
 int describe(K *k, Program *p, int verbose) {
+  if (p->guarded &&
+      printf("wasm32 bytes=%u memory=0 imports=1 exports=%u\n"
+             "import vigil.guard (i64, i64, i64, i64) -> i64 calls=1\n",
+             p->size,p->count) < 0)
+    return diag_fail(&k->diag,"IO",NULL,"cannot write imports");
   for (unsigned i = 0; i < p->count; ++i)
-    if (!describe_entry(p->entry[i],verbose))
+    if (!describe_entry(p->entry[i],verbose,p->guarded))
       return diag_fail(&k->diag,"IO",p->entry[i]->name,"cannot write certificate");
   return 1;
 }

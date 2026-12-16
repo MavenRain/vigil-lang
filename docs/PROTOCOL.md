@@ -340,5 +340,10 @@ The fault proofs for `safeWord` and `blockedWord` use `sum8EqAdd32` on
 Only the typed protocol can admit a
 certificate. A closed signature check can contribute to a constant
 result such as `test_admit`. No Wasm entry takes a signature or a
-board. The three network roles, execution proofs and EVM verification
-belong to [later slices](PLAN.md#10-slices).
+board. The [three S9 roles](ROLES.md) use that same boundary.
+They select closed signed packets by delivery number, bind the
+entire frame and recompute the position masks and thresholds.
+The guardian quorum and the new authority's votes remain distinct.
+The host must pin the active state and enforce durable locks.
+Execution proofs and EVM verification belong to
+[later slices](PLAN.md#10-slices).

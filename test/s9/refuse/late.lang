@@ -1,0 +1,1 @@
+def lateLast9 : Holds (quorum3At9 (rows9 602 702 803 904)) := unit

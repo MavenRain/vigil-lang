@@ -1,0 +1,1 @@
+def lock9 : Nat -> Bool := fun x => true

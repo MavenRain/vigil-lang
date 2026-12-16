@@ -607,9 +607,122 @@ check-s8-sanitize: check-s8-laws check-s8-driver $(S8_NEGATIVE)
 	cmp build/s8/client.wasm build/s8/client-san.wasm
 	$(S8_RUN)
 
+# The role profile reuses the signed examples and the checked recovery
+# service. S8 still runs the full set of independent mutations.
+S9_BASE = $(addprefix test/s8/,$(addsuffix .lang,quorum vectors batches ballots handoff resumed whole))
+S9_LIB = packets receipts windows forecast audit frame roles erasure
+S9_TEST = packets interfaces observations service witnesses
+S9_LIBRARY = $(addprefix lib/s9/,$(addsuffix .lang,$(S9_LIB)))
+S9_LAWS = $(addprefix test/s9/,$(addsuffix .lang,$(S9_TEST)))
+S9_CLIENT = test/s9/client.lang
+S9_MEANING = lib/s9/meaning.lang test/s9/meaning.lang
+S9_HOST = open closed pinned after
+S9_STUBS = $(addprefix test/s9/host/,$(addsuffix .lang,$(S9_HOST)))
+S9_MISSING = $(filter-out $(S9_LIBRARY) $(S9_LAWS) $(S9_CLIENT) $(S9_STUBS) $(S9_MEANING),$(wildcard lib/s9/*.lang test/s9/*.lang test/s9/host/*.lang))
+S9_BAD = $(sort $(notdir $(wildcard test/s9/refuse/*.lang)))
+S9_OK = same-lock.lang same-rows.lang
+S9_EDITS = $(sort $(filter-out $(S9_OK),$(notdir $(wildcard test/s9/edits/*.lang))))
+S9_PROFILES = $(sort $(notdir $(wildcard test/s9/profile/*.lang)))
+S9_GUARDS = $(sort $(notdir $(wildcard test/s9/guard/*.lang)))
+S9_NEGATIVE = $(addprefix build/s9/refuse/,$(S9_BAD))
+
+build/s9/roles.lang: build/s8/library.lang $(S9_BASE) $(S9_LIBRARY) Makefile
+	mkdir -p build/s9
+	cat build/s8/library.lang $(S9_BASE) $(S9_LIBRARY) > $@
+
+build/s9/suite.lang: build/s9/roles.lang $(S9_LAWS)
+	cat $^ > $@
+
+build/s9/client.lang: build/s9/suite.lang $(S9_CLIENT)
+	cat $^ > $@
+
+build/s9/meaning.lang: $(S9_MEANING)
+	mkdir -p build/s9
+	cat $^ > $@
+
+build/s9/complete.lang: build/s9/client.lang build/s9/meaning.lang
+	cat $^ > $@
+
+build/s9/refuse/%.lang: build/s9/suite.lang test/s9/refuse/%.lang
+	mkdir -p build/s9/refuse
+	cat $^ > $@
+
+build/s9/host/%.wasm: test/s9/host/%.lang build/langc
+	mkdir -p build/s9/host
+	build/langc check $<
+	build/langc build $< -o $@
+	wasm-validate $@
+
+.PHONY: check-s9-laws check-s9-driver check-s9 check-s9-sanitize
+check: check-s9-laws
+check-s9-laws: build/langc build/s9/complete.lang $(addprefix build/s9/host/,$(addsuffix .wasm,$(S9_HOST)))
+	$(if $(S9_MISSING),$(error unlisted S9 sources $(S9_MISSING)))
+	build/langc check build/s9/roles.lang
+	build/langc role-abi build/s9/roles.lang > build/s9/roles.abi
+	cat build/s9/roles.abi
+	cmp test/s9/expected.abi build/s9/roles.abi
+	build/langc roles build/s9/roles.lang -o build/s9/roles.wasm
+	wasm-validate --disable-mutable-globals --disable-saturating-float-to-int --disable-sign-extension --disable-simd --disable-multi-value --disable-bulk-memory --disable-reference-types build/s9/roles.wasm
+	wasm-objdump -x build/s9/roles.wasm
+	build/langc check build/s9/suite.lang
+	build/langc roles build/s9/suite.lang -o build/s9/suite.wasm
+	cmp build/s9/roles.wasm build/s9/suite.wasm
+	build/langc check build/s9/client.lang
+	build/langc roles build/s9/client.lang -o build/s9/client.wasm
+	cmp build/s9/roles.wasm build/s9/client.wasm
+	build/langc check build/s9/complete.lang
+	build/langc roles build/s9/complete.lang -o build/s9/complete.wasm
+	cmp build/s9/roles.wasm build/s9/complete.wasm
+	head -c 64 build/s9/roles.wasm > build/s9/short.wasm
+	cat build/s9/roles.wasm build/s9/short.wasm > build/s9/trailer.wasm
+
+build/s9/driver.lang: build/s8/driver.lang tools/s9.lang
+	mkdir -p build/s9
+	cat $^ > $@
+
+S9_CC = $(CURDIR)/build/langc
+S9_DB = $(CURDIR)/build/store
+S9_PATH = $(filter /%,$(subst :, ,$(PATH)))
+NODE ?= $(firstword $(wildcard $(addsuffix /node,$(S9_PATH))))
+WASMTIME ?= $(firstword $(wildcard $(addsuffix /wasmtime,$(S9_PATH))))
+S9_RUN = env TMPDIR="$(CURDIR)/build/s9" $(ERRANDC) run build/s9/driver.lang s9Main $(S9_CC) $(S9_DB) $(INTERP) $(CURDIR) "$(S9_BAD)" "$(S9_EDITS)" "$(S9_PROFILES)" "$(NODE)" "$(WASMTIME)" "$(S9_GUARDS)"
+
+check-s9-driver: build/s9/driver.lang
+	$(if $(filter /%,$(ERRANDC)),,$(error supply an absolute ERRANDC for S9))
+	$(ERRANDC) check --json $<
+	$(ERRANDC) fmt --check $<
+
+check-s9: check-s9-laws check-s9-driver build/store $(S9_NEGATIVE)
+	$(if $(filter /%,$(INTERP)),,$(error supply an absolute INTERP for S9))
+	$(if $(filter /%,$(NODE)),,$(error supply an absolute NODE for S9))
+	$(if $(filter /%,$(WASMTIME)),,$(error supply an absolute WASMTIME for S9))
+	$(S9_RUN)
+
+check-s9-sanitize: export ASAN_OPTIONS := abort_on_error=1:exitcode=66
+check-s9-sanitize: export UBSAN_OPTIONS := abort_on_error=1:exitcode=66
+check-s9-sanitize: S9_CC = $(CURDIR)/build/s9/langc-san
+check-s9-sanitize: S9_DB = $(CURDIR)/build/s9/store-san
+check-s9-sanitize: check-s9-laws check-s9-driver $(S9_NEGATIVE)
+	$(if $(filter /%,$(INTERP)),,$(error supply an absolute INTERP for S9))
+	$(if $(filter /%,$(NODE)),,$(error supply an absolute NODE for S9))
+	$(if $(filter /%,$(WASMTIME)),,$(error supply an absolute WASMTIME for S9))
+	$(CC) $(CFLAGS) $(SANITIZE) $(VIGIL) -o build/s9/langc-san
+	$(CC) $(CFLAGS) $(SANITIZE) src/store.c $(STORE) -lsqlite3 -o build/s9/store-san
+	$(S9_CC) role-abi build/s9/roles.lang > build/s9/san.abi
+	cmp build/s9/roles.abi build/s9/san.abi
+	$(S9_CC) roles build/s9/roles.lang -o build/s9/roles-san.wasm
+	cmp build/s9/roles.wasm build/s9/roles-san.wasm
+	$(S9_CC) roles build/s9/suite.lang -o build/s9/suite-san.wasm
+	cmp build/s9/roles.wasm build/s9/suite-san.wasm
+	$(S9_CC) roles build/s9/client.lang -o build/s9/client-san.wasm
+	cmp build/s9/roles.wasm build/s9/client-san.wasm
+	$(S9_CC) roles build/s9/complete.lang -o build/s9/complete-san.wasm
+	cmp build/s9/roles.wasm build/s9/complete-san.wasm
+	$(S9_RUN)
+
 clean:
 	rm -f build/s3-sqlite.o build/store build/store-test build/store-corpus build/store-cli
 	rm -rf build/store-san build/corpus-san build/store-san-bin build/store-cli-san build/*.dSYM build/s3.* build/corpus.* build/cli.* build/errand.*
-	rm -rf build/kit build/s2 build/s4 build/s5 build/s6 build/s7 build/s8 build/refusals build/fiber.c
+	rm -rf build/kit build/s2 build/s4 build/s5 build/s6 build/s7 build/s8 build/s9 build/refusals build/fiber.c
 	rm -rf build/langc build/fronttool build/domain.c build/*.wasm build/s1-sqlite.o build/s1-snapshot build/vigil-wal.*
 	if [ -d build ]; then rmdir build 2>/dev/null || true; fi

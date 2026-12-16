@@ -9,6 +9,12 @@ available guarantees a block. For the payment, timely delivery of x is
 also needed. Securing D instead of C is the other minimal repair. The
 forecast never gets the authority to finalize anything.
 
+**S9 local roles.** [One Wasm module](docs/ROLES.md) checks a
+proposal, a validator request and a light client's receipts. It
+also reports which futures allow a payment and where a service
+condition failed. Run `make check-s9-laws` to build it. The signed
+packets are fixed at admission. The host must supply trusted state.
+
 **S8 validator protocol.** The [signed example](docs/PROTOCOL.md)
 checks three distinct SLH-DSA votes out of four. The agreement proof
 works for a bounded validator set under explicit fault and locking
@@ -39,8 +45,8 @@ edits, tests, contracts and proofs in one transaction. It can export
 a single file and check it against the live database.
 TinyCC builds the cubical checker.
 For scalar entries it also checks a resource bound, evaluates the
-program and emits Wasm. Network roles and execution proofs are
-future work.
+program and emits Wasm. Live networking and execution proofs
+remain open.
 The [specification](SPEC.md) starts with a protocol for n validators
 and a quorum of k. Slot 42 is the case n = 4 and k = 3.
 
@@ -60,6 +66,7 @@ lattice assumptions.
 | Ask what can stop the next confirmation | [Forecast example](docs/FORECAST.md) | Check which futures allow a receipt and which commitments suffice in all of them. |
 | Diagnose a missed deadline | [Recovery trace](docs/SERVICE.md) | Check the slot and failed premise. Test what delivery requires after a restart. |
 | Check which keys authorize a block or restart | [Protocol example](docs/PROTOCOL.md) | Verify votes and a separate recovery quorum against their ordered rosters. |
+| Call three roles on one instance | [Wasm roles](docs/ROLES.md) | Check a handoff, the first successor payment and both receipt positions. |
 | Automate files, processes or HTTP today | errand-lang | Run a check and collect diagnostics. |
 
 ## Try the sample
@@ -152,6 +159,7 @@ All three return 1. The middle test checks rejection.
 - [Forecasts](docs/FORECAST.md) covers evidence, questions and repairs.
 - [Service](docs/SERVICE.md) covers deadlines, warnings and restart.
 - [Protocol](docs/PROTOCOL.md) covers signed votes, agreement and recovery.
+- [Wasm roles](docs/ROLES.md) gives the five calls, guard contract and bounds.
 - [The design](design/DESIGN.md) gives the meaning, the interface and
   the three laws. The three Cubical Agda modules stay external, so
   the design's relative links to them do not resolve here.

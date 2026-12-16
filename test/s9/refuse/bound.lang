@@ -1,0 +1,1 @@
+def lostHighBits : Path Nat (bound factsWindow9) 16 := refl

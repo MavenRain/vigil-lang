@@ -1,0 +1,2 @@
+def missingReleaseProof : Authorized Bool (beforeCut Bool) (afterCut Bool)
+  change12 (traceBridge Bool) := pack release12 unit

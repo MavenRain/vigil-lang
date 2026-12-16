@@ -1,0 +1,42 @@
+-- These endpoints name receipts in the specific log, including
+-- the payment that predates the ordinary append.
+def proof_liveWitness9 : (xs : FourWords) -> (p : Holds (quorum42At9 xs)) ->
+  Path (Prod (Final Bool oldPayment (extendBy oldCut true))
+             (Final Bool acceptsX (extendBy oldCut true)))
+    (ordinaryReceipts9 xs p)
+    (pair (pack oldWord9 (pack unit unit)) (pack 1 (pack unit unit))) :=
+  fun xs p => refl
+def proof_cutWitness9 : (C : Type 0) -> (c d : C) -> (xs : FourWords) ->
+  (p : Holds (releaseAt9 xs)) ->
+  Path (Final Bool oldPayment (afterCut C d))
+    (oldReceipt9 C c d xs p) (pack oldWord9 (pack unit unit)) :=
+  fun C c d xs p => refl
+def proof_clientWord9 : (C : Type 0) -> (c d : C) -> (xs : FourWords) ->
+  (p : Holds (releaseAt9 xs)) -> (q : Holds (quorum3At9 xs)) ->
+  Path Nat
+    (receiptCode9 300 (suc (first (first (synchronized9 C c d xs p q))))
+      (suc (first (second (synchronized9 C c d xs p q)))))
+    (receiptCode9 300 (suc oldWord9) (tipPosition9 round3)) :=
+  fun C c d xs p q => refl
+
+-- Compare with any authorized rival for the same root. Keep the
+-- fault bound and durable single-key locks as separate premises.
+def sameRecovery9 : (C : Type 0) -> (xs : FourWords) -> (p : Holds (releaseAt9 xs)) ->
+  (bad : Mask) -> SafeFaults (recoveryRules change12) bad -> SealLocks root9 bad ->
+  (y : Destination) -> ApprovedChange root9 y -> SameDestination root9 (cut9 C) y :=
+  fun C xs p bad safe lock y ok => recoveryAgreement root9 bad safe lock
+    (cut9 C) y (installAt9 C xs p) ok
+def proof_sameRecovery9 : (C : Type 0) -> (xs : FourWords) -> (p : Holds (releaseAt9 xs)) ->
+  (bad : Mask) -> SafeFaults (recoveryRules change12) bad -> SealLocks root9 bad ->
+  (y : Destination) -> ApprovedChange root9 y ->
+  Path Header8 (targetHeader root9 (cut9 C)) (targetHeader root9 y) :=
+  fun C xs p bad safe lock y ok => first (sameRecovery9 C xs p bad safe lock y ok)
+def proof_afterRotation9 : (C : Type 0) -> (xs : FourWords) -> (p : Holds (releaseAt9 xs)) ->
+  (q : Holds (quorum3At9 xs)) -> (bad : Mask) ->
+  SafeFaults (voting (continued9 C xs p)) bad -> VoteLocks (continued9 C xs p) bad ->
+  (b : Ballot) -> (ok : Approved (continued9 C xs p) b) ->
+  Path (Log Bool)
+    (appendCertified (continued9 C xs p) (newBallot9 xs) (admit3At9 C xs p q))
+    (appendCertified (continued9 C xs p) b ok) :=
+  fun C xs p q bad safe lock b ok => sameExtension (continued9 C xs p) bad safe lock
+    (newBallot9 xs) b (admit3At9 C xs p q) ok

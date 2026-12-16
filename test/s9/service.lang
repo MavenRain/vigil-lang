@@ -1,0 +1,31 @@
+-- Service predicates cover both endpoints. Low can coexist with delivery.
+def proof_reports9 : Path (Prod Nat (Prod Nat (Prod Nat Nat)))
+  (pair (audit 0 1 1 0 1 1 1 1 1 5 100 100 100 100 0)
+    (pair (audit 0 1 1 0 1 0 1 1 1 5 100 100 100 100 0)
+      (pair (audit 0 1 1 0 1 1 1 4 1 5 100 100 20 100 0)
+            (audit 2 1 1 1 1 1 0 0 1 5 20 100 20 100 0))))
+  (pair 100 (pair 133 (pair 144 102))) := refl
+def proof_wholeWindow9 : Path (Prod Nat (Prod Nat (Prod Nat Nat)))
+  (pair (audit 0 1 1 0 0 1 1 1 1 5 100 100 100 100 0)
+    (pair (audit 0 1 1 0 1 1 2 1 1 5 100 100 100 100 0)
+      (pair (audit 0 1 1 0 1 1 1 2 1 5 100 100 100 100 0)
+            (audit 0 1 1 0 1 2 1 1 1 5 100 100 20 100 0))))
+  (pair 111 (pair 120 (pair 140 1))) := refl
+def proof_queued9 : Path (Prod Nat (Prod Nat (Prod Nat Nat)))
+  (pair (audit 2 1 1 2 1 1 0 0 0 0 0 0 0 0 0)
+    (pair (audit 2 1 1 0 1 1 0 0 0 0 0 0 0 0 0)
+      (pair (audit 2 1 0 1 1 1 0 0 0 0 0 0 0 0 0)
+            (audit 2 0 1 2 1 1 0 0 0 0 0 0 0 0 0))))
+  (pair 105 (pair 3 (pair 2 2))) := refl
+def proof_clients9 : (C : Type 0) -> (c d : C) -> (xs : FourWords) ->
+  (p : Holds (releaseAt9 xs)) -> (q : Holds (quorum3At9 xs)) ->
+  Path (Prod (Final Bool oldPayment (afterCut C d))
+             (Final Bool acceptsX (serviceLog (work (wholeNet C)) unit 3 d)))
+    (synchronized9 C c d xs p q) (pair (pack 0 (pack unit unit)) (pack 1 (pack unit unit))) :=
+  fun C c d xs p q => refl
+def proof_delivery9 : (C : Type 0) -> (c : C) -> (xs : FourWords) ->
+  (p : Holds (releaseAt9 xs)) ->
+  Path (Prod (Due (work (wholeNet C)) unit unit 2 c)
+             (Due (work (wholeNet C)) unit unit 2 c))
+    (queues9 C c xs p) (pair (pack 1 (pack unit unit)) (pack 1 (pack unit unit))) :=
+  fun C c xs p => refl

@@ -1,0 +1,73 @@
+-- FrameEntry9 is the wire boundary. Its last argument is supplied by
+-- the host adapter. All arguments, including that one, are untrusted
+-- words for the purpose of range checking.
+def FrameEntry9 : Type 0 :=
+  Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat ->
+  Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat
+def Frame9 : Type 0 := Prod FourWords (Prod TwoWords (Prod Nat TwoWords))
+def frame9 : Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Frame9 :=
+  fun net issuer epoch slot h bits choice next sync =>
+    pair (rows9 net issuer epoch slot) (pair (pair h bits) (pair choice (pair next sync)))
+def ordinaryFrame9 : Round -> Frame9 :=
+  fun r => pair (scopeOf (active r) (slotOf r)) (pair (stamp (prefixOf r)) (pair 1 (pair 0 0)))
+def recoveryFrame9 : Frame9 :=
+  pair (scopeOf (outgoing change12) (freezeAt change12))
+    (pair (stamp (anchor Bool Unit (beforeCut Unit) (afterCut Unit) (traceBridge Unit)))
+      (pair (authorityId (incoming change12))
+        (pair (epochOf (incoming change12)) (syncAt change12))))
+def sameTwo9 : TwoWords -> TwoWords -> Bool :=
+  fun x y => boolAnd (natEq (first x) (first y)) (natEq (second x) (second y))
+def sameFrame9 : Frame9 -> Frame9 -> Bool :=
+  fun x y => boolAnd
+    (boolAnd (sameTwo9 (first (first x)) (first (first y)))
+             (sameTwo9 (second (first x)) (second (first y))))
+    (boolAnd (sameTwo9 (first (second x)) (first (second y)))
+      (boolAnd (natEq (first (second (second x))) (first (second (second y))))
+        (sameTwo9 (second (second (second x))) (second (second (second y))))))
+def safeBoard9 : Rules -> Nat -> Bool :=
+  fun q f => safeWord (sizeOf q) (needed q) f
+def forRound9 : Round -> Frame9 -> Nat -> Bool :=
+  fun r x f => boolAnd (sameFrame9 x (ordinaryFrame9 r))
+    (boolAnd (safeBoard9 (voting r) f)
+      (boolAnd (natLt (height Bool (prefixOf r)) 64) (validates r true)))
+def permitted9 : Nat -> Frame9 -> Nat -> Nat -> Bool :=
+  fun phase frame faults veto =>
+    boolAnd (natEq veto 0)
+      (boolIf (natEq phase 0) (forRound9 round42 frame faults)
+        (boolIf (natEq phase 1) (boolAnd (sameFrame9 frame recoveryFrame9)
+          (safeBoard9 (recoveryRules change12) faults))
+          (boolAnd (natEq phase 2) (forRound9 round3 frame faults))))
+
+-- A host pins the phase and the actual fault and lock assumptions.
+-- A fresh lock or an exact retry can proceed. A conflicting lock cannot.
+def lock9 : Nat -> Bool := fun x => natLe x 1
+def sealSeat9 : Nat -> Nat :=
+  fun i => boolIf (natEq i 0) (boolIf (second (rescueBook 0)) 20 0)
+    (boolIf (natEq i 1) (boolIf (second (rescueBook 1)) 21 0)
+      (boolIf (natEq i 2) (boolIf (second (rescueBook 2)) 22 0) 0))
+def oldSeat9 : Nat -> Nat :=
+  fun i => boolIf (natEq i 0) (boolIf (second (voteBook 0)) 10 0)
+    (boolIf (natEq i 1) (boolIf (second (voteBook 1)) 11 0)
+      (boolIf (natEq i 2) (boolIf (second (voteBook 2)) 12 0)
+        (boolIf (natEq i 3) (boolIf (second (voteBook 3)) 13 0) 0)))
+def newSeat9 : Nat -> Nat :=
+  fun i => boolIf (natEq i 0) (boolIf (second (nextBook 0)) 30 0)
+    (boolIf (natEq i 1) (boolIf (second (nextBook 1)) 31 0) 0)
+def seat9 : Nat -> Frame9 -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat :=
+  fun phase frame who lock r s faults veto =>
+    boolIf (boolAnd (permitted9 phase frame faults veto) (lock9 lock))
+      (boolIf (natEq phase 2)
+        (boolIf (boolAnd (boolAnd (rowValid9 r) (rowValid9 s)) (releaseAt9 (rows9 r s 0 0)))
+          (newSeat9 who) 0)
+        (boolIf (boolAnd (natEq r 0) (natEq s 0))
+          (boolIf (natEq phase 0) (oldSeat9 who) (sealSeat9 who)) 0)) 0
+def validator : FrameEntry9 :=
+  fun phase net issuer epoch slot h bits choice next sync who lock r s faults veto =>
+    seat9 phase (frame9 net issuer epoch slot h bits choice next sync) who lock r s faults veto
+def validatorDetail9 : Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat ->
+  Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat ->
+  Prod Nat (Prod Frame9 (Prod TwoWords (Through 3))) :=
+  fun phase net issuer epoch slot h bits choice next sync who lock r s faults veto =>
+    (fun (frame : Frame9) => pair (seat9 phase frame who lock r s faults veto)
+      (pair frame (pair (pair who lock) (endorsements change12 oldCut (seals9 (rows9 r s 0 0))))))
+      (frame9 net issuer epoch slot h bits choice next sync)

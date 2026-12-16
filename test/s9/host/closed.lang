@@ -1,0 +1,4 @@
+-- Reject even when the low bits of the veto are clear.
+def guard : Nat -> Nat -> Nat -> Nat -> Nat := fun role phase seat lock => 4294967296
+def proof_closed9 : Path (Nat -> Nat -> Nat -> Nat -> Nat) guard
+  (fun role phase seat lock => 4294967296) := refl

@@ -1,0 +1,1 @@
+def quorum42At9 : FourWords -> Bool := fun xs => true

@@ -1,0 +1,1 @@
+def node : Nat -> Nat := fun x => x

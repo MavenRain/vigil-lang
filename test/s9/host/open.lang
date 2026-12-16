@@ -1,0 +1,4 @@
+-- Local fixture only. No durable state. Replay the requested context.
+def guard : Nat -> Nat -> Nat -> Nat -> Nat := fun role phase seat lock => 0
+def proof_open9 : Path (Nat -> Nat -> Nat -> Nat -> Nat) guard
+  (fun role phase seat lock => 0) := refl
