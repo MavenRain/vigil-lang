@@ -1,0 +1,9 @@
+-- Reuse the receipt and the observed answer through their types.
+def clientReplay10 : (p : Bool) ->
+  Path Bool (replayStep10 true false true false p) (neg p) :=
+  fun p i => first (second (at (proof_conversions10 false p) i))
+
+def clientService10 : (C : Type 0) -> (c : C) ->
+  Path (Due (traceModel C) restored unit 2 c)
+    (second (second (restart10 C c))) (pack 1 (pack unit unit)) :=
+  fun C c i => second (second (at (proof_service10 C c) i))

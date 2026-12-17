@@ -16,6 +16,15 @@ static const Role roles[ROLE_COUNT] = {
   {"audit", "auditDetail9", "contract_audit", 15}
 };
 
+int role_binding(const char *name) {
+  for (unsigned i = 0; i < ROLE_COUNT; ++i) {
+    const Role *r = &roles[i];
+    if (!strcmp(name,r->name) || !strcmp(name,r->law) || !strcmp(name,r->detail))
+      return 1;
+  }
+  return 0;
+}
+
 static Binding *binding(K *k, const char *name) {
   for (size_t i = 0; i < k->count; ++i)
     if (!strcmp(k->defs[i]->name,name)) return k->defs[i];

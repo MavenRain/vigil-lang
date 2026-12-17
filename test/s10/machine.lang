@@ -1,0 +1,41 @@
+-- An observation fixes one execution channel. A verdict about
+-- execution grants no permission to replace the checked packet.
+def proof_windows10 : Path (Prod Nat Nat)
+  (pair (bound portWindow10) (bound decisionWindow10)) (pair 16 16) := refl
+def proof_port10 : (p : Port10) ->
+  Path (Prod Port10 Port10)
+    (pair (classOf portWindow10 p)
+          (readBits portWindow10 (writeBits portWindow10 p)))
+    (pair p p) := fun p i => pair p (at (bitsRoundtrip portWindow10 p) i)
+def proof_decision10 : (x : Decision10) ->
+  Path Decision10 (readBits decisionWindow10 (writeBits decisionWindow10 x)) x :=
+  bitsRoundtrip decisionWindow10
+
+-- The first position is zero. Every row consumes exactly one slot.
+-- The public program fixes where the zero suffix starts.
+def proof_initial10 : Path (Prod Bool (Prod Bool Bool))
+  (pair (initial10 1 0) (pair (initial10 0 0) (initial10 2 1)))
+  (pair true (pair false false)) := refl
+def proof_active10 : (valid : Bool) ->
+  Path (Prod Bool (Prod Bool Bool))
+    (pair (advance10 2 1 2 true valid false)
+      (pair (advance10 2 1 1 true valid false)
+            (advance10 2 1 2 false valid true)))
+    (pair valid (pair false false)) := fun valid => refl
+def proof_padding10 : (zero : Bool) ->
+  Path (Prod Bool (Prod Bool Bool))
+    (pair (advance10 2 2 3 false false zero)
+      (pair (advance10 2 3 4 false true zero)
+            (advance10 2 2 3 true true zero)))
+    (pair zero (pair zero false)) := fun zero => refl
+def proof_final10 : (expected actual : Nat) ->
+  Path (Prod Bool (Prod Bool (Prod Bool Bool)))
+    (pair (finish10 2 4 4 true expected actual)
+     (pair (finish10 2 4 3 true expected actual)
+      (pair (finish10 5 4 4 true expected actual)
+            (finish10 2 4 4 false expected actual))))
+    (pair (natEq expected actual) (pair false (pair false false))) :=
+  fun expected actual => refl
+def proof_rejection10 : Path (Prod Bool Bool)
+  (pair (finish10 1 4 4 true 0 0) (finish10 1 4 4 true 1 0))
+  (pair true false) := refl

@@ -1,5 +1,56 @@
 # Validation
 
+## S10 on AArch64 Darwin
+
+Keep every gate below. Use [PIN](../PIN), the same SQLite files,
+the local guest compiler and the local store. Pass both absolute
+paths to each driver. The comparison kit has no admission role.
+
+```text
+make check-s10 ERRANDC=/path/to/errand-langc INTERP=/path/to/wasm-interp
+make check-s10-sanitize ERRANDC=/path/to/errand-langc INTERP=/path/to/wasm-interp
+```
+
+`make check` includes `check-s10-laws`. Check the [machine and
+claims](../lib/s10/), the [guest laws and reader](../test/s10/)
+and the wide arithmetic fixture. The complete source has 1334
+definitions, two tests, six contracts and 242 proofs. The role
+profile keeps the five S9 exports, the interface bytes and the
+172237 byte module. Compare the role results with both the guest
+evaluator and the interpreter.
+
+The [driver](../tools/s10.lang) checks 18 guest refusals and four
+failed edits by code and subject. Run each refusal through the
+store too. Prove from source and verify from stored definitions.
+Prove a veto, a joint decision with private deliveries and checker
+replay from storage. Verify each from source. Reject a changed
+result, input, mode or replay subject. Reject malformed witnesses.
+
+Pin a verified forecast. Check the saved transaction and a separate
+portable copy. Audit the copy. Export the proof and compare all its
+bytes. Test bad slots, a mismatched unpin, a protected name and an
+edit that would invalidate the proof. Each failure must roll back.
+Repeat the edit and rename on the portable copy. It must still pass
+verification as one closed file in DELETE journal mode.
+A metadata rename preserves the proof. After explicit removal an
+equivalent edit must check new work, reuse and replay old work and
+keep the module. The old proof must fail on the new program and
+still verify on the saved one.
+
+The [host checks](../test/s10/check.c) cover the fields, hash
+vectors, mask degrees, wide carries and independent proof draws.
+Refuse inconsistent values and padding. Clear witness values before
+verification. Change a public constraint, a copy cycle and a padding
+row while keeping the proof fixed. Change statement bytes, openings,
+lengths and paths. Mutate claim and proof bytes separately in copies
+of the snapshot. Check both the stamp and the audit. Run the host
+checks and the driver again with address and undefined behavior
+sanitizers. Keep the store and S4 through S9 sanitizer gates.
+
+See [the slot 42 experiment](STARK.md#hash-choice-and-first-measurement)
+for costs and the hash choice. The checks do not establish zero
+knowledge, quantum soundness or external coverage.
+
 ## S9 on AArch64 Darwin
 
 Use [PIN](../PIN), the pinned SQLite 3.54.1 sources and both

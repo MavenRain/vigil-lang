@@ -1,7 +1,7 @@
 /* Walk the proposed graph in dependency order under one writer lock.
    The kernel sees only earlier checked definitions. Nothing is installed
    until the entire graph has also passed scalar admission. */
-#include "store/internal.h"
+#include "store/execution.h"
 
 static int witness(Plan *p, Item *s, Typed t) {
   K *k = &p->k;
@@ -131,8 +131,15 @@ static int visit(Plan *p, Item *s, int depth) {
   return 1;
 }
 
-static int compile_plan(Plan *p, Program *program, int roles) {
-  if (admit(&p->k,program) && (!roles || select_roles(&p->k,program))) return 1;
+static int compile_plan(Plan *p, Program *program, int roles, Entry **step) {
+  if (admit(&p->k,program)) {
+    if (step) {
+      *step = NULL;
+      for (unsigned i=0;i<program->count;i++)
+        if (!strcmp(program->entry[i]->name,"replayStep10")) *step = program->entry[i];
+    }
+    if (!roles || select_roles(&p->k,program)) return 1;
+  }
   return diagnostic(p,roles ? by_name(p,p->k.diag.def) : NULL);
 }
 
@@ -155,11 +162,11 @@ static int same_module(Program *p, const char *file, Report *r) {
   return same || fault(r,"ROLE_MISMATCH",NULL,"role module differs from audited definitions");
 }
 
-static int check_output(Plan *p, const char *file) {
+int checked_program(Plan *p, Program *out, int roles, Entry **step) {
   for (int i=1;i<=p->count;i++) if (!visit(p,p->items+i,0)) return 0;
   /* A role audit ends here. Resolve export names only after every
      reference and proof has been checked under its slot symbol. */
-  if (file) {
+  if (roles) {
     for (size_t i=0;i<p->k.count;++i) {
       Binding *b = p->k.defs[i];
       Item *s = by_symbol(p,b->name);
@@ -169,14 +176,19 @@ static int check_output(Plan *p, const char *file) {
     }
   }
   if (p->verify) kernel_begin_unit(&p->k);
-  Program program;
-  if (!compile_plan(p,&program,file!=NULL)) return 0;
+  if (!compile_plan(p,out,roles,step)) return 0;
   if (p->verify && kernel_verifications_ambiguous(&p->k)) {
     kernel_flush_verifications(&p->k);
-    if (!compile_plan(p,&program,file!=NULL)) return 0;
+    if (!compile_plan(p,out,roles,step)) return 0;
   }
-  p->r->entries = program.count;
-  return !file || same_module(&program,file,p->r);
+  p->r->entries = out->count;
+  return 1;
+}
+
+static int check_output(Plan *p, const char *file) {
+  Program program;
+  return checked_program(p,&program,file!=NULL,NULL) &&
+         (!file || same_module(&program,file,p->r));
 }
 
 int check_plan(Plan *p) {
@@ -222,9 +234,9 @@ static int change(sqlite3 *db, const char *src, size_t size, int publish, Report
   p.db = db;
   p.r = r;
   int ok = load_plan(&p) && parse_changes(&p,src,size) && check_plan(&p) && install(&p);
-  ok = end_tx(db,ok,publish,r);
   arena_release(&p.k.arena);
-  return ok;
+  if (ok) ok = proof_audit(db,r);
+  return end_tx(db,ok,publish,r);
 }
 
 int store_put(sqlite3 *db, const char *src, size_t size, Report *r) {
@@ -264,7 +276,14 @@ static int audit_output(sqlite3 *db, const char *file, Report *r) {
   p.db = db;
   p.r = r;
   p.verify = 1;
-  int ok = integrity(db,r) && check_history(db,r) && load_plan(&p) && check_output(&p,file);
+  int pinned = 0;
+  int ok = integrity(db,r) && check_history(db,r) && load_plan(&p) &&
+           has_proofs(db,&pinned,r);
+  if (ok && pinned) {
+    Machine m = {0};
+    ok = checked_program(&p,&m.roles,1,&m.step) &&
+         (!file || same_module(&m.roles,file,r)) && check_proofs(&p,&m);
+  } else if (ok) ok = check_output(&p,file);
   arena_release(&p.k.arena);
   return ok;
 }

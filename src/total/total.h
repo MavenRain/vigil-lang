@@ -33,6 +33,7 @@ typedef struct {
 
 int admit(K *k, Program *program);
 int select_roles(K *k, Program *program);
+int role_binding(const char *name);
 int certify(K *k, Entry *e, V body, int result, V *args, const int *kinds);
 int encode(K *k, Program *program);
 int evaluate(K *k, Program *program, const char *name, int nargs, char **args);

@@ -1,0 +1,1 @@
+def replace10 : Path Bool (finish10 2 4 4 true 484 244) true := refl

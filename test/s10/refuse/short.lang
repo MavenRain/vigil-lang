@@ -1,0 +1,1 @@
+def short10 : Path Bool (finish10 5 4 4 true 484 484) true := refl

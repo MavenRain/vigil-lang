@@ -9,6 +9,13 @@ available guarantees a block. For the payment, timely delivery of x is
 also needed. Securing D instead of C is the other minimal repair. The
 forecast never gets the authority to finalize anything.
 
+**S10 execution proofs.** [Prove the slot 42 answer](docs/STARK.md)
+from checked source or a stored program. The same arithmetic trace
+covers ledger decisions, diagnosis and checker replay. A node and
+light client can share four hidden deliveries. A proof does not
+establish model coverage, host honesty or actual delivery. Security
+claims about privacy and quantum adversaries remain open.
+
 **S9 local roles.** [One Wasm module](docs/ROLES.md) checks a
 proposal, a validator request and a light client's receipts. It
 also reports which futures allow a payment and where a service
@@ -45,8 +52,7 @@ edits, tests, contracts and proofs in one transaction. It can export
 a single file and check it against the live database.
 TinyCC builds the cubical checker.
 For scalar entries it also checks a resource bound, evaluates the
-program and emits Wasm. Live networking and execution proofs
-remain open.
+program and emits Wasm. Live networking remains open.
 The [specification](SPEC.md) starts with a protocol for n validators
 and a quorum of k. Slot 42 is the case n = 4 and k = 3.
 
@@ -160,6 +166,7 @@ All three return 1. The middle test checks rejection.
 - [Service](docs/SERVICE.md) covers deadlines, warnings and restart.
 - [Protocol](docs/PROTOCOL.md) covers signed votes, agreement and recovery.
 - [Wasm roles](docs/ROLES.md) gives the five calls, guard contract and bounds.
+- [Execution proofs](docs/STARK.md) gives the relation, proof format and measurements.
 - [The design](design/DESIGN.md) gives the meaning, the interface and
   the three laws. The three Cubical Agda modules stay external, so
   the design's relative links to them do not resolve here.

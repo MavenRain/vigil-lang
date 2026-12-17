@@ -1,0 +1,1 @@
+def faceOnHead10 : Path Bool (replayStep10 true true false true true) true := refl

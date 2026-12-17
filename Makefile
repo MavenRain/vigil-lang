@@ -17,9 +17,9 @@ SAMPLES = $(addprefix build/s2/,entries.wasm equality.wasm functions.wasm sigma.
 IR_SAMPLES = build/s2/lazy.wasm build/s2/proof-trap.wasm
 MODULES = $(patsubst test/s2/%.lang,build/s2/%.wasm,$(LAWS)) $(SAMPLES) $(IR_SAMPLES)
 REFUSALS = test/refusals.c $(SYNTAX) $(KERNEL)
-STORE_SRC = $(wildcard src/store/*.c)
+STORE_SRC = $(wildcard src/store/*.c src/stark/*.c)
 STORE = $(STORE_SRC) $(SYNTAX) $(KERNEL)
-STORE_HEADERS = $(wildcard src/store/*.h) $(VHEAD)
+STORE_HEADERS = $(wildcard src/store/*.h src/stark/*.h) $(VHEAD)
 STORE_LAWS = $(wildcard test/s3/*.lang)
 STORE_REFUSALS = $(wildcard test/s3/refuse/*.lang)
 
@@ -720,7 +720,91 @@ check-s9-sanitize: check-s9-laws check-s9-driver $(S9_NEGATIVE)
 	cmp build/s9/roles.wasm build/s9/complete-san.wasm
 	$(S9_RUN)
 
+S10_LIBRARY = lib/s10/machine.lang lib/s10/claims.lang
+S10_LAWS = test/s10/machine.lang test/s10/replay.lang test/s10/claims.lang
+S10_CLIENT = test/s10/client.lang
+S10_MISSING = $(filter-out $(S10_LIBRARY) $(S10_LAWS) $(S10_CLIENT),$(wildcard lib/s10/*.lang test/s10/*.lang))
+S10_BAD = $(sort $(notdir $(wildcard test/s10/refuse/*.lang)))
+S10_EDITS = $(sort $(filter-out same.lang,$(notdir $(wildcard test/s10/edits/*.lang))))
+S10_NEGATIVE = $(addprefix build/s10/refuse/,$(S10_BAD))
+
+build/s10/limbs.lang: test/s10/limbs/graph.lang test/s10/limbs/laws.lang
+	mkdir -p build/s10
+	cat $^ > $@
+
+build/s10/library.lang: build/s9/complete.lang $(S10_LIBRARY)
+	mkdir -p build/s10
+	cat $^ > $@
+
+build/s10/suite.lang: build/s10/library.lang $(S10_LAWS)
+	cat $^ > $@
+
+build/s10/complete.lang: build/s10/suite.lang $(S10_CLIENT)
+	cat $^ > $@
+
+build/s10/refuse/%.lang: build/s10/suite.lang test/s10/refuse/%.lang
+	mkdir -p build/s10/refuse
+	cat $^ > $@
+
+build/s10/driver.lang: build/s9/driver.lang tools/s10.lang
+	mkdir -p build/s10
+	cat $^ > $@
+
+.PHONY: check-s10-laws check-s10-driver check-s10 check-s10-sanitize
+check: check-s10-laws
+check-s10-laws: build/langc build/s10/complete.lang build/s10/limbs.lang
+	$(if $(S10_MISSING),$(error unlisted S10 sources $(S10_MISSING)))
+	build/langc check build/s10/limbs.lang
+	build/langc check build/s10/library.lang
+	build/langc check build/s10/suite.lang
+	build/langc check build/s10/complete.lang
+	build/langc role-abi build/s10/complete.lang > build/s10/roles.abi
+	cmp test/s9/expected.abi build/s10/roles.abi
+	build/langc roles build/s9/complete.lang -o build/s10/prior.wasm
+	build/langc roles build/s10/complete.lang -o build/s10/roles.wasm
+	cmp build/s10/prior.wasm build/s10/roles.wasm
+
+build/s10/host-check: test/s10/check.c $(STORE) $(STORE_HEADERS) build/s3-sqlite.o
+	mkdir -p build/s10
+	$(TCC) $(CFLAGS) -Ibuild/sqlite build/s3-sqlite.o test/s10/check.c $(STORE) -o $@
+
+check-s10-driver: build/s10/driver.lang
+	$(if $(filter /%,$(ERRANDC)),,$(error supply an absolute ERRANDC for S10))
+	$(ERRANDC) check --json $<
+	$(ERRANDC) fmt --check $<
+
+S10_CC = $(CURDIR)/build/langc
+S10_DB = $(CURDIR)/build/store
+S10_HOST = $(CURDIR)/build/s10/host-check
+S10_RUN = env TMPDIR="$(CURDIR)/build/s10" $(ERRANDC) run build/s10/driver.lang s10Main $(S10_CC) $(S10_DB) $(INTERP) $(CURDIR) "$(S10_BAD)" "$(S10_EDITS)" $(S10_HOST)
+
+check-s10: check-s10-laws check-s10-driver build/store build/s10/host-check $(S10_NEGATIVE)
+	$(if $(filter /%,$(INTERP)),,$(error supply an absolute INTERP for S10))
+	$(CC) $(CLANG_FLAGS) -pedantic -Wshadow -Wconversion -isystem build/sqlite src/store.c test/s10/check.c $(STORE_SRC)
+	build/s10/host-check build/s10/limbs.lang
+	$(S10_RUN)
+
+check-s10-sanitize: export ASAN_OPTIONS := abort_on_error=1:exitcode=66
+check-s10-sanitize: export UBSAN_OPTIONS := abort_on_error=1:exitcode=66
+check-s10-sanitize: S10_CC = $(CURDIR)/build/s10/langc-san
+check-s10-sanitize: S10_DB = $(CURDIR)/build/s10/store-san
+check-s10-sanitize: S10_HOST = $(CURDIR)/build/s10/host-san
+check-s10-sanitize: check-s10-laws check-s10-driver $(S10_NEGATIVE)
+	$(if $(filter /%,$(INTERP)),,$(error supply an absolute INTERP for S10))
+	$(CC) $(CFLAGS) $(SANITIZE) $(VIGIL) -o build/s10/langc-san
+	$(CC) $(CFLAGS) $(SANITIZE) src/store.c $(STORE) -lsqlite3 -o build/s10/store-san
+	$(CC) $(CFLAGS) $(SANITIZE) test/s10/check.c $(STORE) -lsqlite3 -o build/s10/host-san
+	$(S10_CC) check build/s10/complete.lang
+	$(S10_CC) role-abi build/s10/complete.lang > build/s10/san.abi
+	cmp test/s9/expected.abi build/s10/san.abi
+	$(S10_CC) roles build/s10/complete.lang -o build/s10/roles-san.wasm
+	cmp build/s10/roles.wasm build/s10/roles-san.wasm
+	$(S10_CC) check build/s10/limbs.lang
+	build/s10/host-san build/s10/limbs.lang
+	$(S10_RUN)
+
 clean:
+	rm -rf build/s10
 	rm -f build/s3-sqlite.o build/store build/store-test build/store-corpus build/store-cli
 	rm -rf build/store-san build/corpus-san build/store-san-bin build/store-cli-san build/*.dSYM build/s3.* build/corpus.* build/cli.* build/errand.*
 	rm -rf build/kit build/s2 build/s4 build/s5 build/s6 build/s7 build/s8 build/s9 build/refusals build/fiber.c

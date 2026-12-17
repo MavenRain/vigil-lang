@@ -1,0 +1,2 @@
+def replayStep10 : Bool -> Bool -> Bool -> Bool -> Bool -> Bool :=
+  fun prior hi lo face observed => prior

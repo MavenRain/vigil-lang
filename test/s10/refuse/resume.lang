@@ -1,0 +1,1 @@
+def revive10 : Path Bool (replayStep10 false true true false true) true := refl

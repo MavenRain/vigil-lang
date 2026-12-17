@@ -1,0 +1,16 @@
+-- Full width products and a sum with a carry across 128 bits.
+def proof_limbBoundary10 : Path (Prod (Prod Nat Nat) (Prod Nat Nat))
+  (pair (pair (fourthChoice10 18446744073709551615 18446744073709551614)
+              (fourthChoice10 18446744073709551614 18446744073709551615))
+        (pair (fourthChoice10 18446744073709551615 18446744073709551615)
+              (fourthChoice10 0 0)))
+  (pair (pair 9 7) (pair 7 7)) := refl
+def proof_carryBoundary10 : Path (Prod (Prod Nat Nat) (Prod Nat Nat))
+  (pair (pair (overSquare10 18446744073709551615 18446744073709551615)
+              (overSquare10 18446744073709551615 0))
+        (pair (overSquare10 4096 4095) (overSquare10 0 0)))
+  (pair (pair 5 2) (pair 5 2)) := refl
+def proof_columns10 : (a b : Nat) ->
+  Path Nat (overSquare10 a b)
+    (boolIf (natLt (natMul a a) (natAdd (natMul a a) (natMul b b))) 5 2) :=
+  fun a b => refl

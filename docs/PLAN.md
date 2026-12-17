@@ -12,6 +12,7 @@ repairs. It must refuse a forecast that claims to finalize a block.
 **S6 checks forecasts and repairs. S7 checks service and recovery.**
 **S8 checks signatures, quorum agreement and authority changes.**
 **S9 emits [one Wasm module for three local roles](ROLES.md).**
+**S10 checks [execution proofs with STARK and FRI](STARK.md).**
 [Status](STATUS.md) and [validation](VALIDATION.md) describe them.
 Sections 2 and 12 record decisions. The remaining implementation
 plans are proposals unless marked USER. The S numbers track
@@ -180,6 +181,7 @@ base. Each quotient fixes its window before comparing states.
   The domain, representative and finite bound belong to each
   observation. The full certificates and reasons remain available
   when checking the projection to a word.
+- S10 checks [an execution channel and a replay record](STARK.md#the-machine).
 
 Pass the signature, observer, finite image and its evidence together
 as a first-class value. For each quotient require a bound and an
@@ -256,8 +258,9 @@ dependency edges, tests, contracts and proofs.
   matching signature.
 
 The [S3 store](STORE.md) implements this plan. Its test identities
-keep the three Q10 choices open for measurement. It exports committed
-WAL pages in a single file and checks that file independently (Q11).
+remain local. It exports committed WAL pages in a single file and
+checks that file independently (Q11). S10 includes full execution
+proofs in this check when the user attaches them.
 S5 checks changes to a payment test, its receipt index and the
 transport proof. A change to either end of the handoff must still
 pass its callers, contracts and proofs.
@@ -282,17 +285,23 @@ image.
 
 ## 8. Execution proofs (R6)
 
-Use one machine trace format for ledger transitions, client diagnosis
-and checker replay. Prove it first with a
-hash-based STARK with FRI (S10). Add Ligero over the same trace (S12).
-Require post-quantum soundness without a lattice assumption.
+[S10](STARK.md) uses one arithmetic trace for ledger transitions,
+client diagnosis and checker replay. It checks a hash-based STARK
+with masked columns and a separate FRI mask. The relation binds
+the checked graph, public inputs and return values. A joint decision
+uses the same hidden deliveries for the node and light client.
+Checker replay retests primitive observations before tracing the
+guest step. External coverage and host honesty remain assumptions.
 
-Zero knowledge needs a masked trace and masked FRI queries. State the
-exact property proved. Cite an analysis before any claim of soundness
-against a quantum adversary. The EVM verifier needs a hash that the
-EVM computes at low cost. A hash that is cheap inside the trace is
-newer and less reviewed. Measure proof and verification costs before
-choosing separate functions (Q10).
+The [first slot 42 comparison](STARK.md#hash-choice-and-first-measurement)
+measured all six assignments of the three candidates. Q10 fixes
+SHA3-256 for the checked program, SHA-256 for trace commitments
+and Keccak-256 for the verifier transcript and FRI commitments.
+The parties agree on each shared digest. Keep the requirement for
+zero knowledge and post-quantum soundness without lattice assumptions.
+The [remaining analysis](STARK.md#masking-leakage-and-security-limits)
+is needed before making either claim. EVM work stays in S11.
+Add Ligero over the same trace in S12.
 
 ## 9. Agent adoption, discovery and funding (R9)
 
@@ -323,7 +332,7 @@ choosing separate functions (Q10).
 | S7 | Implemented for [conditional service, the optional loss premise, restart and timed diagnosis](SERVICE.md) (P238-344, P563-632). Checks the recovery model (T) on the ledger. |
 | S8 | Implemented the [bounded n-validator protocol](PROTOCOL.md) with SLH-DSA certificates, conditional agreement and service, and a separate checked recovery quorum (Q4, Q7, Q9). |
 | S9 | Implemented [one local wasm32 module](ROLES.md) for the node, validator and light client, with a checked host boundary, forecast and audit (Q13). |
-| S10 | Execution proofs with a hash-based STARK and FRI. |
+| S10 | Implemented [bounded execution proofs](STARK.md) with a hash-based STARK and FRI. The security analysis remains open. |
 | S11 | EVM verifier bytecode for checkpoints and execution proofs. |
 | S12 | Ligero over the same trace. |
 | S13 | `langc fmt`, `langc check --json`, `SKILL.md`, `langc mcp`, token comparison. |
@@ -353,7 +362,7 @@ choosing separate functions (Q10).
 ## 12. Questions for S1
 
 All 14 questions were answered on 2026-12-14. These are USER rulings.
-The concrete hash functions are deliberately deferred by Q10.
+Q10 deferred the concrete hash functions until the S10 measurement.
 
 | Q | Subject | Decision |
 |---|---|---|

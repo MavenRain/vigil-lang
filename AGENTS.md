@@ -1,4 +1,4 @@
-# Working on vigil-lang at S9
+# Working on vigil-lang at S10
 
 Use the [kernel](docs/KERNEL.md) and [entry rules](docs/SAFETY.md)
 for Vigil. The [S1 probes](probe/CAPABILITY.md) describe the seed.
@@ -7,7 +7,7 @@ Start with
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
 
-## Commands at S9
+## Commands at S10
 
 Work from the repository root. Use this checkout's `build/langc`.
 A bare `langc` may run a different language. See [PIN](PIN) for
@@ -44,6 +44,9 @@ versions and the [kit guide](docs/host/README.md) for background.
 | `make check-s9-laws` | Build the [role module](docs/ROLES.md), check the interface and compare the guest proofs and client. Included in `make check`. |
 | `make check-s9 ERRANDC=... INTERP=...` | Supply both absolute paths. Run the source, store, interpreter, Node and Wasmtime checks. Set `NODE` and `WASMTIME` to absolute paths if absent from PATH. |
 | `make check-s9-sanitize ERRANDC=... INTERP=...` | Repeat with instrumented CLIs and the system SQLite. |
+| `make check-s10-laws` | Check the [execution laws](test/s10/), client, arithmetic and unchanged S9 module. Included in `make check`. |
+| `make check-s10 ERRANDC=... INTERP=...` | Supply both absolute paths. Check the [STARK](docs/STARK.md), refusals, edits, replay and snapshots. |
+| `make check-s10-sanitize ERRANDC=... INTERP=...` | Run the same checks with instrumented guest and store binaries and host tests. |
 
 Keep all kit inputs, including its trap cases. Only `make check-kit`
 uses the old compiler under `build/kit/`. For Vigil, any trap fails.
@@ -73,6 +76,10 @@ For S9, start with `test/s9/`, then `lib/s9/`. Run `s9Main` from the
 combined driver. Keep the checked packets and host fixtures separate.
 Any role interface change needs a new erasure check and a comparison
 of the resource bounds with `test/s9/expected.abi`.
+For S10, start with `test/s10/`, then `lib/s10/`. Run `s10Main` from
+the combined driver. Keep the proof suite fixed on both sides.
+Use the [security limits](docs/STARK.md#masking-leakage-and-security-limits)
+when reporting proof results.
 
 ## Slices
 

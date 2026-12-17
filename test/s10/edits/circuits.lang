@@ -1,0 +1,2 @@
+def decisions10 : FourWords -> Nat -> Nat -> Prod Nat Nat :=
+  fun xs faults veto => pair 322 312

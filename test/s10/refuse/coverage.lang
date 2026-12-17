@@ -1,0 +1,2 @@
+def noCoverage10 : (V : Type 0) -> (actual : V -> Type 0) -> V -> Must V actual :=
+  fun V actual w => transfer10 anyWorld anyWorld refl V actual unit w

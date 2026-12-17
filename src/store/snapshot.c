@@ -18,11 +18,16 @@ int stamp(sqlite3 *db, char out[KEY_SIZE], Report *r) {
     "SELECT * FROM edges ORDER BY owner,target",
     "SELECT * FROM names ORDER BY slot",
     "SELECT * FROM recipes ORDER BY slot",
-    "SELECT * FROM links ORDER BY owner,target"
+    "SELECT * FROM links ORDER BY owner,target",
+    "SELECT slot,claim,proof FROM executions ORDER BY slot"
   };
+  int extended;
+  if (!proof_schema(db,&extended,r)) return 0;
+  size_t count = sizeof tables/sizeof tables[0];
+  if (!extended) count--;
   Digest d;
   digest_init(&d,"vigil.s3.snapshot");
-  for (size_t i=0;i<sizeof tables/sizeof tables[0];i++) {
+  for (size_t i=0;i<count;i++) {
     sqlite3_stmt *q = NULL;
     if (!prepare(db,&q,tables[i],r)) return 0;
     digest_text(&d,tables[i]);

@@ -1,8 +1,9 @@
 /* Local codebase commands. Link to the same checker as build/langc. */
-#include "store/internal.h"
+#include "store/execution.h"
 
 typedef enum {
-  MODE_BAD, MODE_READ, MODE_CREATE, MODE_WRITE, MODE_PREVIEW
+  MODE_BAD, MODE_READ, MODE_CREATE, MODE_WRITE, MODE_PREVIEW,
+  MODE_SOURCE, MODE_PROOF_READ, MODE_PROOF_WRITE
 } OpenMode;
 
 static OpenMode command_mode(int argc, char **argv) {
@@ -25,6 +26,12 @@ static OpenMode command_mode(int argc, char **argv) {
   for (size_t i=0;i<sizeof commands/sizeof commands[0];i++)
     if (argc == commands[i].args && !strcmp(argv[1],commands[i].op))
       return commands[i].mode;
+  const char *op = argv[1];
+  if (!strcmp(op,"bench-source") || !strcmp(op,"prove-source") ||
+      !strcmp(op,"verify-source")) return MODE_SOURCE;
+  if (!strcmp(op,"prove") || !strcmp(op,"verify-proof") ||
+      !strcmp(op,"export-proof")) return MODE_PROOF_READ;
+  if (!strcmp(op,"pin-proof") || !strcmp(op,"unpin-proof")) return MODE_PROOF_WRITE;
   return MODE_BAD;
 }
 
@@ -75,16 +82,26 @@ static int request(sqlite3 *db, int argc, char **argv, Report *r) {
 int main(int argc, char **argv) {
   if (argc < 3) {
     fprintf(stderr,"store init|put|rename|query|detail|snapshot|verify|audit|stamp|match-roles DB [ARGS]\n");
+    fprintf(stderr,"store prove-source|verify-source FILE PROOF CLAIM\n"
+                   "store bench-source FILE CLAIM\n"
+                   "store prove|verify-proof DB PROOF CLAIM\n"
+                   "store pin-proof DB SLOT PROOF CLAIM\n"
+                   "store unpin-proof|export-proof DB SLOT PROOF\n");
     return 2;
   }
   Report r = {0};
   sqlite3 *db = NULL;
+  const char *op = argv[1];
   OpenMode mode = command_mode(argc,argv);
   int ok = 0;
   switch (mode) {
     case MODE_BAD:
       ok = fault(&r,"USAGE",NULL,"invalid store command or argument count");
       break;
+    case MODE_SOURCE:
+      ok = 1;
+      break;
+    case MODE_PROOF_READ:
     case MODE_READ:
       ok = read_only(&db,argv[2],&r);
       break;
@@ -92,15 +109,19 @@ int main(int argc, char **argv) {
       ok = store_open(&db,argv[2],1,&r);
       break;
     case MODE_WRITE:
-      ok = store_open(&db,argv[2],0,&r);
-      break;
+    case MODE_PROOF_WRITE:
     case MODE_PREVIEW:
+      /* A journal mode change would outlive a rejected edit.
+         Keep the WAL on a live store and DELETE on a portable copy. */
       ok = open_store(&db,argv[2],0,0,&r);
       break;
   }
-  if (ok) ok = request(db,argc,argv,&r);
+  int execution_op = mode == MODE_SOURCE || mode == MODE_PROOF_READ || mode == MODE_PROOF_WRITE;
+  if (ok && !strcmp(op,"bench-source")) ok = benchmark(argv[2],argc-3,argv+3,&r);
+  else if (ok && execution_op) ok = proof_request(db,op,argv[2],argc-3,argv+3,&r);
+  else if (ok) ok = request(db,argc,argv,&r);
   if (db && sqlite3_close(db) != SQLITE_OK) ok = db_fault(db,&r);
-  if (ok && strcmp(argv[1],"query") && strcmp(argv[1],"stamp") && strcmp(argv[1],"detail")) {
+  if (ok && !execution_op && strcmp(op,"query") && strcmp(op,"stamp") && strcmp(op,"detail")) {
     if (printf("ok checked=%u reused=%u replayed=%u tests=%u contracts=%u proofs=%u entries=%u\n",
         r.checked,r.reused,r.replayed,r.tests,r.contracts,r.proofs,r.entries)<0)
       ok = fault(&r,"IO",NULL,"output failed");

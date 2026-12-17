@@ -1,0 +1,4 @@
+def advance10 : Nat -> Nat -> Nat -> Bool -> Bool -> Bool -> Bool :=
+  fun used pc next active valid clean =>
+    boolIf (natEq next (suc pc))
+      (boolIf (natLt pc used) (boolIf active valid false) (neg active)) false

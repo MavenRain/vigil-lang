@@ -134,8 +134,9 @@ key, compare the complete immutable record. Recipes, bindings,
 diagnostics and snapshot stamps each have separate domains.
 
 These are local format checks. They do not authenticate a database.
-Q10 leaves the definition, trace and verifier hashes open until proof
-and verification costs have been measured.
+The [S10 measurement](STARK.md#hash-choice-and-first-measurement)
+selects separate functions for execution proofs. The S3 identities
+and existing objects keep their original encoding.
 
 ## One writer, two views
 
@@ -192,16 +193,67 @@ Use `verify` separately to check revision freshness. An equivalent
 edit can preserve the module while invalidating an old snapshot.
 No definition or transaction hash authorizes a role.
 
+## Attach an execution proof
+
+The [execution commands](STARK.md) use this same checker. Source
+commands build a new namespace in memory. Database commands load
+the checked view inside a transaction. Both recheck the whole
+program, including the five guarded roles. They bind resolved
+source and checked images. A stored identity alone cannot prove a
+result. A fresh audit reuses the byte capacity of each consumed
+recipe and image. Each pass writes the full new logical contents.
+The checker retains its 256 MiB arena limit.
+
+Start with new paths after `make build/store check-s10-laws`.
+
+```text
+build/store init build/s10/example.db
+build/store put build/s10/example.db build/s10/complete.lang
+build/store prove build/s10/example.db build/s10/answer.vst forecast 484 0 1 1 1 1 0 0 0 1 0
+build/store pin-proof build/s10/example.db 1 build/s10/answer.vst forecast 484 0 1 1 1 1 0 0 0 1 0
+build/store snapshot build/s10/example.db build/s10/example-copy.db
+build/store verify build/s10/example.db build/s10/example-copy.db
+build/store export-proof build/s10/example-copy.db 1 build/s10/export.vst
+build/store verify-source build/s10/complete.lang build/s10/export.vst forecast 484 0 1 1 1 1 0 0 0 1 0
+```
+
+Existing files stay at version 3 until the first successful pin.
+That writer adds exactly one strict table and sets the user version
+to 4. The table has eight numbered slots, each with a canonical
+216-byte claim and a complete proof of at most 2 MiB. Hidden inputs
+are absent. Require a vacant slot. A failed pin rolls back the schema,
+data and revision. A proof file is never overwritten.
+
+The [snapshot stamp](#a-portable-file) includes the schema and all
+execution bytes in slot order. Audit and export reverify every pin.
+A definition edit must still satisfy every attachment after ordinary
+replay and before commit. Even an equivalent edit can change the
+program digest. To remove a pin, `unpin-proof DB SLOT FILE` needs an
+exact copy of that proof. An empty version 4 database stays at
+version 4. Both pin and unpin advance the revision.
+
+A name change checks the fixed role and replay interfaces and reads
+at most eight claim records. A pinned replay protects its subject
+name. Other display labels can move without traversing callers or
+changing the proof. Every successful rename still changes the
+snapshot stamp. This store provides consistency checks. It cannot
+authenticate an external copy or establish the truth of host inputs.
+
 ## A portable file
 
-The working database uses a write-ahead log (WAL). Keep its sidecars
-with it. A read of the live database may need directory write access
-for SQLite shared memory. Export with `snapshot DB FILE` to a fresh
-path on a filesystem that supports hard links.
+The working database created by `init` uses a write-ahead log (WAL).
+The CLI preserves the existing journal mode on edits, renames and
+pin changes. A refused write to a portable copy must leave it usable
+as a single file. A successful write advances its revision.
+Keep the working database's sidecars with it. A read of the live
+database may need directory write access for SQLite shared memory.
+Export with `snapshot DB FILE` to a fresh path on a filesystem that
+supports hard links.
 
 The first read pins a transaction. Its stamp covers the ordered
-schema, revision, immutable history, names, recipes and both edge
-tables. The SQLite backup API copies this view, including committed
+schema, revision, immutable history, names, recipes, both edge
+tables and any attached claims and proofs. The SQLite backup API
+copies this view, including committed
 WAL pages. The store finishes the backup, switches the private output
 to DELETE journal mode and closes it. It requires one regular file
 without a journal, WAL or shared memory file.

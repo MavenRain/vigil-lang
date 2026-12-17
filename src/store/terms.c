@@ -85,7 +85,9 @@ int encode_terms(Plan *p, Item *s, Typed t) {
   if (p->k.serial > MAX_WORK) return problem(p,s,"CHECK_LIMIT","too many kernel terms");
   w.ids = calloc((size_t)p->k.serial+1,sizeof *w.ids);
   if (!w.ids) return problem(p,s,"CHECK_MEMORY","cannot index derivation");
-  memset(&s->recipe,0,sizeof s->recipe);
+  /* The old recipe has already been checked. Reuse its capacity.
+     The encoder writes every byte of the new logical length. */
+  s->recipe.n = 0;
   int ok = pack(&w,t);
   free(w.ids);
   return ok;
@@ -245,7 +247,9 @@ static int freeze(Canon *c, Cursor cur, uint32_t count) {
   Bytes roots = {0};
   Plan *p = c->p;
   Bytes *image = &c->s->image;
-  memset(image,0,sizeof *image);
+  /* Each previous view was consumed before this pass. Only the
+     digest of the slot view survives the next canonicalization. */
+  image->n = 0;
   if (!word(p,image,0)) return 0;
   /* Two term roots, then kind, optional face and two term operands. */
   unsigned index = 0;
@@ -286,16 +290,19 @@ static int same_shape(K *k, V a, V b) {
 
 /* Check every saved equality in the new graph. Comparisons that controlled
    a branch, head reductions and restrictions are part of the evidence too. */
-static int replay_one(Plan *p, Item *s, uint32_t kind, V face, V a, V b) {
+int replay_observation(Plan *p, Item *s, uint32_t kind, V face, V a, V b, int *result) {
   K *k = &p->k;
-  p->r->replayed++;
   if (kind == EXPOSED) {
     V head = wh(k,a);
-    if (!same_shape(k,head,b)) s->recheck = 1;
-    return !k->diag.set || diagnostic(p,s);
-  }
-  int result = face ? under(k,face,a,b) : equal(k,a,b);
-  if (k->diag.set) return diagnostic(p,s);
+    *result = same_shape(k,head,b);
+  } else *result = face ? under(k,face,a,b) : equal(k,a,b);
+  return !k->diag.set || diagnostic(p,s);
+}
+
+static int replay_one(Plan *p, Item *s, uint32_t kind, V face, V a, V b) {
+  int result;
+  p->r->replayed++;
+  if (!replay_observation(p,s,kind,face,a,b,&result)) return 0;
   if (result != (kind == DISTINCT)) return 1;
   if (kind != CONVERTS) {
     s->recheck = 1;

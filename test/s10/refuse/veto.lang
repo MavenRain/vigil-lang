@@ -1,0 +1,1 @@
+def vetoReceipt10 : Path Nat (second (decisions10 (rows9 602 702 803 903) 1 1)) 312 := refl

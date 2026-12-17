@@ -1,0 +1,31 @@
+def decisions10 : FourWords -> Nat -> Nat -> Prod Nat Nat :=
+  fun xs faults veto =>
+    pair (node 2 17 8 10 3 1 0 1 0 0
+           (first (first xs)) (second (first xs))
+           (first (second xs)) (second (second xs)) faults veto)
+         (light 2 17 8 10 3 1 0 1 0 0
+           (first (first xs)) (second (first xs))
+           (first (second xs)) (second (second xs)) faults veto)
+def carry10 : (C : Type 0) -> (c d : C) -> (xs : FourWords) ->
+  Holds (releaseAt9 xs) -> Holds (quorum3At9 xs) ->
+  Prod (Final Bool oldPayment (afterCut C d))
+       (Final Bool acceptsX (serviceLog (work (wholeNet C)) unit 3 d)) :=
+  synchronized9
+
+-- Show the tables as well as the exported word. The transfer to
+-- actual continuations still consumes coverage and a world.
+def explanation10 : (k f : Fact) -> Report k f -> Prod Reply9 Nat :=
+  fun k f v => pair (observed9 k f v) (encodeReply9 (observed9 k f v))
+def question10 : (k f : Fact) -> (v : Report k f) ->
+  Path (Prod Reply9 Nat) (explanation10 k f v)
+    (pair (reply9 k f) (encodeReply9 (reply9 k f))) :=
+  fun k f v i =>
+    pair (at (inv (reportPreserved9 k f v)) i)
+         (encodeReply9 (at (inv (reportPreserved9 k f v)) i))
+def transfer10 : (k f : Fact) -> Path Answer (first (reply9 k f)) certain ->
+  (V : Type 0) -> (actual : V -> Type 0) ->
+  Coverage (Possible k) V (Goal k f) actual -> V -> Must V actual :=
+  realCoverage9
+def restart10 : (C : Type 0) -> (c : C) ->
+  Prod Nat (Prod AuditSummary (Due (traceModel C) restored unit 2 c)) :=
+  fun C c => pair (resumedAudit9 restored) (pair (auditTrace restored 2) (newReceipt C c))

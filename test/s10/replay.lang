@@ -1,0 +1,25 @@
+-- The two tag bits distinguish conversion, distinction, exposed
+-- head and guard, in that order. A face on a head is invalid.
+def contract_replayStep10 : Path
+  (Bool -> Bool -> Bool -> Bool -> Bool -> Bool) replayStep10
+  (fun prior hi lo face observed =>
+    boolAnd prior (boolIf hi
+      (boolIf lo observed (boolIf face false observed))
+      (boolIf lo (neg observed) observed))) := refl
+def proof_conversions10 : (face observed : Bool) ->
+  Path (Prod Bool (Prod Bool Bool))
+    (pair (replayStep10 true false false face observed)
+      (pair (replayStep10 true false true face observed)
+            (replayStep10 true true true face observed)))
+    (pair observed (pair (neg observed) observed)) :=
+  fun face observed => refl
+def proof_heads10 : (observed : Bool) ->
+  Path (Prod Bool Bool)
+    (pair (replayStep10 true true false false observed)
+          (replayStep10 true true false true observed))
+    (pair observed false) := fun observed => refl
+def proof_latched10 : (hi lo face observed : Bool) ->
+  Path Bool (replayStep10 false hi lo face observed) false :=
+  fun hi lo face observed => refl
+def test_replay10 : Bool :=
+  replayStep10 (replayStep10 true false true true false) true false false true

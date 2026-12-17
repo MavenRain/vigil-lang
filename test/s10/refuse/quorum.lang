@@ -1,0 +1,2 @@
+def missingSeal10 : Path (Prod Nat Nat)
+  (decisions10 (rows9 602 602 803 903) 1 0) (pair 322 312) := refl

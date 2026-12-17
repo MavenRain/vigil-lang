@@ -1,0 +1,45 @@
+-- The same hidden delivery words feed both decisions. Keep the
+-- veto, trusted state, fault input and observed outputs public.
+def proof_hidden10 : (a b c d faults veto : Nat) ->
+  Path (Prod Nat Nat)
+    (decisions10 (rows9 a b c d) faults veto)
+    (pair (node 2 17 8 10 3 1 0 1 0 0 a b c d faults veto)
+          (light 2 17 8 10 3 1 0 1 0 0 a b c d faults veto)) :=
+  fun a b c d faults veto => refl
+def proof_sameClaim10 : Path (Prod (Prod Nat Nat) (Prod Nat Nat))
+  (pair (decisions10 (rows9 602 702 803 903) 1 0)
+        (decisions10 (rows9 900 801 700 601) 1 0))
+  (pair (pair 322 312) (pair 322 312)) := refl
+def proof_reject10 : Path (Prod (Prod Nat Nat) (Prod (Prod Nat Nat) (Prod Nat Nat)))
+  (pair (decisions10 (rows9 602 702 803 903) 1 7)
+    (pair (decisions10 (rows9 602 702 803 903) 2 0)
+          (decisions10 (rows9 803 903 142 342) 1 0)))
+  (pair (pair 0 0) (pair (pair 0 0) (pair 11 0))) := refl
+def proof_bothReceipts10 : (C : Type 0) -> (c d : C) -> (xs : FourWords) ->
+  (seals : Holds (releaseAt9 xs)) -> (votesNow : Holds (quorum3At9 xs)) ->
+  Path (Prod (Final Bool oldPayment (afterCut C d))
+             (Final Bool acceptsX (serviceLog (work (wholeNet C)) unit 3 d)))
+    (carry10 C c d xs seals votesNow)
+    (pair (pack 0 (pack unit unit)) (pack 1 (pack unit unit))) :=
+  fun C c d xs seals votesNow => refl
+
+-- A proof binds the full fixed question. No assumption about a
+-- real continuation is supplied by the machine.
+def proof_question10 : (k f : Fact) -> (v : Report k f) ->
+  Path (Prod Reply9 Nat)
+    (explanation10 k f v) (pair (reply9 k f) (encodeReply9 (reply9 k f))) :=
+  fun k f v => question10 k f v
+def proof_coverage10 : (k f : Fact) -> (p : Path Answer (first (reply9 k f)) certain) ->
+  (V : Type 0) -> (actual : V -> Type 0) ->
+  (cover : Coverage (Possible k) V (Goal k f) actual) -> (world : V) ->
+  Path (Must V actual) (transfer10 k f p V actual cover world)
+    (pair world (fun w => second (cover w) (second (certainIn9 k f p) (first (cover w))))) :=
+  fun k f p V actual cover world => refl
+def proof_service10 : (C : Type 0) -> (c : C) ->
+  Path (Prod Nat (Prod AuditSummary (Due (traceModel C) restored unit 2 c)))
+    (restart10 C c) (pair 102 (pair (alert 2 valueGap) (pack 1 (pack unit unit)))) :=
+  fun C c => refl
+def proof_wide10 : Path Nat
+  (audit 0 1 1 0 1 1 0 0 18446744073709551614 18446744073709551615
+    18446744073709551615 18446744073709551615 18446744073709551614 18446744073709551615 0)
+  104 := refl

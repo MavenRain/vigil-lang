@@ -1,5 +1,8 @@
 # Vigil status
 
+S10 checks [bounded execution proofs](STARK.md) from guest source
+and stored definitions. It uses a hash-based STARK with binary FRI.
+
 S9 emits [one local wasm32 module](ROLES.md) for the node, validator
 and light client. S8 checks [votes, agreement and recovery](PROTOCOL.md).
 It uses the [ledger](LEDGER.md), [forecasts](FORECAST.md) and
@@ -74,13 +77,22 @@ It follows the [14 decisions](PLAN.md#12-questions-for-s1) and the
   sets. The audit reports technical and price conditions separately.
   Every entry checks a host veto and has a path to its full result.
   The store can compare the module with freshly audited definitions.
+- The [execution trace](STARK.md#the-machine) covers all five roles
+  and replay of checked decisions. A joint proof shares its hidden
+  inputs between the node and the light client. The first slot 42
+  forecast used 2126 active rows and a 509376-byte proof. The store
+  checks pinned proofs in edits, audits and portable snapshots.
 - [Validation](VALIDATION.md) gives the results and limits. The frozen
   design links to three external Agda modules. Their relative links
   remain unresolved here by decision.
 
 ## What remains
 
-**S10 covers execution proofs with a hash-based STARK and FRI.**
+The execution verifier still checks the program and primitive
+observations. There is no proof of kernel execution. Trace and FRI
+masking are implemented. A full privacy simulation and an analysis
+of soundness against quantum adversaries remain open.
+
 The S9 module selects from signed examples checked at admission.
 New signature bytes require a new check. The host supplies a
 trusted snapshot, delivery times and durable lock state. There
@@ -103,7 +115,6 @@ loss premise uses only p, q, V and V*. Neither a warning nor a
 forecast establishes a missed deadline. There is no bound on
 obtaining restoration.
 
-Each new observation still needs its own proof. Execution proofs
-and EVM verification remain planned. Choose
-separate hashes after measuring costs. Prices and endpoints wait for
-S14. See [the slices](PLAN.md#10-slices).
+Each new observation still needs its own proof. EVM verification
+is S11. Ligero is S12. Agent tooling is S13. Prices and endpoints
+wait for S14. See [the slices](PLAN.md#10-slices).

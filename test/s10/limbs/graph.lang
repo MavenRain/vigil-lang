@@ -1,0 +1,8 @@
+def fourth10 : Nat -> Nat :=
+  fun x => natMul (natMul x x) (natMul x x)
+def fourthChoice10 : Nat -> Nat -> Nat :=
+  fun a b => boolIf (natLe (fourth10 a) (fourth10 b))
+    (boolIf (natEq (natSub (fourth10 a) (fourth10 b)) 0) 7 1)
+    (boolIf (natLt (fourth10 b) (fourth10 a)) 9 2)
+def overSquare10 : Nat -> Nat -> Nat :=
+  fun a b => boolIf (natLt (natMul a a) (natAdd (natMul a a) (natMul b b))) 5 2

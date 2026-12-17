@@ -19,6 +19,10 @@
 #define DDL_RECIPES \
   "CREATE TABLE recipes(slot INTEGER PRIMARY KEY REFERENCES names(slot)," \
   " source TEXT NOT NULL,graph BLOB NOT NULL,checksum TEXT NOT NULL) STRICT"
+#define DDL_EXECUTIONS \
+  "CREATE TABLE executions(slot INTEGER PRIMARY KEY CHECK(slot BETWEEN 1 AND 8)," \
+  " claim BLOB NOT NULL CHECK(length(claim)=216)," \
+  " proof BLOB NOT NULL CHECK(length(proof) BETWEEN 1 AND 2097152)) STRICT"
 #define DDL_LINKS \
   "CREATE TABLE links(owner INTEGER REFERENCES names(slot)," \
   " target INTEGER REFERENCES names(slot),PRIMARY KEY(owner,target)) STRICT"
@@ -144,7 +148,28 @@ static int col_match(sqlite3 *db, sqlite3_stmt *q, int col, const char *want, Re
   return n >= 0 && (size_t)n == strlen(want) && !memcmp(s,want,(size_t)n);
 }
 
-static int valid_schema(sqlite3 *db, Report *r) {
+int proof_schema(sqlite3 *db, int *enabled, Report *r) {
+  sqlite3_stmt *q = NULL;
+  if (!prepare(db,&q,"PRAGMA user_version",r)) return 0;
+  int rc = sqlite3_step(q);
+  sqlite3_int64 v = rc == SQLITE_ROW ? sqlite3_column_int64(q,0) : 0;
+  int ok = rc == SQLITE_ROW && sqlite3_step(q) == SQLITE_DONE;
+  if (ok && v != STORE_VERSION && v != 4)
+    ok = fault(r,"STORE_FORMAT",NULL,"unexpected database version");
+  *enabled = v == 4;
+  return finish(db,q,ok,r);
+}
+
+int enable_proofs(sqlite3 *db, Report *r) {
+  int active;
+  if (sqlite3_get_autocommit(db))
+    return fault(r,"STORE_FORMAT",NULL,"execution table requires a writer transaction");
+  return proof_schema(db,&active,r) &&
+         (active || (execute(db,DDL_EXECUTIONS,r) &&
+                     execute(db,"PRAGMA user_version=4",r) && valid_store(db,r)));
+}
+
+static int valid_schema(sqlite3 *db, int extended, Report *r) {
   static const struct {
     const char *type, *name, *tbl, *sql;
   } want[] = {
@@ -155,6 +180,7 @@ static int valid_schema(sqlite3 *db, Report *r) {
     {"index","sqlite_autoindex_names_1","names",NULL},
     {"index","sqlite_autoindex_objects_1","objects",NULL},
     {"table","edges","edges",DDL_EDGES},
+    {"table","executions","executions",DDL_EXECUTIONS},
     {"table","links","links",DDL_LINKS},
     {"table","names","names",DDL_NAMES},
     {"table","objects","objects",DDL_OBJECTS},
@@ -171,6 +197,7 @@ static int valid_schema(sqlite3 *db, Report *r) {
   size_t count = sizeof want / sizeof want[0], i = 0;
   int rc, ok = 1;
   while ((rc = sqlite3_step(q)) == SQLITE_ROW) {
+    if (!extended && i < count && !strcmp(want[i].name,"executions")) i++;
     if (i >= count ||
         !col_match(db,q,0,want[i].type,r) ||
         !col_match(db,q,1,want[i].name,r) ||
@@ -197,9 +224,10 @@ int valid_path(const char *path, Report *r) {
 }
 
 int valid_store(sqlite3 *db, Report *r) {
+  int extended;
   return one(db,"PRAGMA application_id","1447642929",r) &&
-         one(db,"PRAGMA user_version","3",r) &&
-         valid_schema(db,r) &&
+         proof_schema(db,&extended,r) &&
+         valid_schema(db,extended,r) &&
          one(db,"SELECT count(*) FROM state","1",r) &&
          one(db,"SELECT count(*) FROM state WHERE singleton=1 "
                 "AND typeof(revision)='integer' AND revision>=0","1",r);
@@ -287,7 +315,7 @@ int store_rename(sqlite3 *db, const char *old, const char *name, Report *r) {
   }
   if (ok && sqlite3_changes(db) != 1)
     ok = fault(r,"REFUSE_NAME",old,"missing source name or occupied destination");
-  if (ok) ok = advance(db,r);
+  if (ok) ok = proof_rename(db,old,name,r) && advance(db,r);
   return end_tx(db,ok,1,r);
 }
 

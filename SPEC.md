@@ -9,6 +9,7 @@ S6 checks [questions, forecasts and the slot 42 model](docs/FORECAST.md).
 S7 checks [conditional service, restart and timed diagnosis](docs/SERVICE.md).
 S8 checks [votes, agreement and authorized handoffs](docs/PROTOCOL.md).
 S9 emits [one local wasm32 module for three roles](docs/ROLES.md).
+S10 checks [bounded execution proofs](docs/STARK.md).
 [Status](docs/STATUS.md) lists what runs. The
 [decision record](docs/PLAN.md#12-questions-for-s1) numbers the rulings
 Q1 to Q14. R1 to R9 are the fixed requirements in the same plan.
@@ -654,7 +655,7 @@ slots can point to the same content. Each reference records its slot
 for future updates and its target identity for the resolved tree.
 The [identity input](docs/STORE.md#identity) includes the checked
 term, all inferred types and the conversion record. The `t3-` prefix
-marks a local test identity. Q10 leaves all three hash choices open.
+marks a local test identity. The S10 proof hashes are separate.
 S8 appends records for vote and recovery checks with four and six
 operands. Keep the operands and signature bytes in the derivation.
 Recheck them on admission and on affected replay. The store digest
@@ -672,6 +673,14 @@ their faces, branch outcomes and exposed heads. A different type or
 inferred head requires a fresh check through the affected graph. Check
 every scalar bound again. A fresh snapshot audit checks current terms
 from source and compares all stored content to the pinned read.
+
+The first successful S10 proof attachment adds the strict version 4
+execution table. Store up to eight canonical claims and their full
+proofs. Verify them against the freshly checked program in the same
+transaction. Reject any edit that invalidates a pinned proof.
+Ordinary names remain metadata. Protect the required interface
+and any pinned replay subject without walking callers. Include
+the exact claim and proof bytes in the snapshot stamp and audit.
 
 ## 8. Host, targets and execution proofs
 
@@ -717,6 +726,34 @@ traps. Validation of a module alone cannot establish R1.
   verification costs. The choices must still agree wherever prover and
   verifier compute the same commitment.
 
+### S10 execution relation
+
+Use the [VST1 relation and encoding](docs/STARK.md) for the five
+certified role graphs, a joint node and light decision, and the
+checked replay step. The program digest binds resolved definitions,
+checked images, interface names, instructions, bounds and module.
+Bind the entry, public words including the veto, visibility and exact
+result. Four private delivery words are optional for node and light.
+A joint proof shares the input wires. For replay, bind the subject
+and reconstruct each observation in the kernel before proving the
+guest decision fold. Keep preprocessing and physical delivery outside
+the claim.
+
+Use a fixed arithmetic circuit with a zero anchor, immediate row
+order, range and copy constraints, public result checks and a zero
+suffix. Reject an invalid claim or proof. A checked rejection word
+can be a valid result. Bound the trace at 65536 rows and the proof
+input at 2 MiB. The verifier derives the exact length and rejects
+trailing bytes. It checks masked trace and quotient commitments and
+80 paired queries through binary FRI.
+
+After the [slot 42 measurement](docs/STARK.md#hash-choice-and-first-measurement)
+use SHA3-256 for checked programs, SHA-256 for the trace trees and
+Keccak-256 for the transcript and FRI trees. Both sides use these
+same functions. R6 remains a security requirement. See the
+[analysis and limits](docs/STARK.md#masking-leakage-and-security-limits)
+before making any privacy or quantum security claim.
+
 ### Agent tooling, discovery and funding (R9)
 
 - **S13 agent tooling.** Provide one canonical form per operation with
@@ -743,10 +780,11 @@ remain open.
 | Item | Evidence still required |
 |---|---|
 | O1. Kernel | S2 checks the rules above and bounds each scalar entry. A formal metatheory and a machine-checked proof of the C implementation remain open. Extend the same checks before admitting each later former or entry shape. |
-| O2. Finite formers | S4 checks the cell and dual interface, four worlds and twisted finite monoids. S5 adds confirmation. S6 adds fixed observations of sums, runs, outlooks and evidence. S7 adds bounded slots, a public comparison and recovery observations. S8 adds four protocol observations. S9 adds four fixed role observations. Each new window still needs its own derivation, bound and laws. |
+| O2. Finite formers | S4 checks the cell and dual interface, four worlds and twisted finite monoids. S5 adds confirmation. S6 adds fixed observations of sums, runs, outlooks and evidence. S7 adds bounded slots, a public comparison and recovery observations. S8 adds four protocol observations. S9 adds four fixed role observations. S10 adds execution channels and replay decisions. Each new window still needs its own derivation, bound and laws. |
 | O3. Protocol | S8 checks the bounded protocol, signed handoffs and conditional safety and service. Discharge trusted enrollment, durable locks, application validity, delivery, synchronization and actual coverage for any deployment. No bound on reaching restoration follows. |
-| O4. Store | S3 checks reuse, atomic updates and snapshot freshness. S4 through S9 replay guest definitions. S6 appends the Evidence term tags. S8 appends the verification forms. S9 compares audited module bytes. Each new rule still needs a checked record. Select concrete hashes only with Q10 measurements. |
+| O4. Store | S3 checks reuse, atomic updates and snapshot freshness. S4 through S10 replay guest definitions. S6 appends the Evidence term tags. S8 appends the verification forms. S9 compares audited module bytes. S10 checks pinned executions and their portable copies. Each new rule still needs a checked record. |
 | O5. Targets | S9 checks the five projections, guard interface and Wasm bounds. Supply the host obligations for deployment. Prove compiler refinement and gas bounds. Demonstrate both proof systems with the same relation. |
+| S10 security | Prove the circuit refinement, privacy simulation and round-by-round soundness of the composed protocol. Justify the concrete commitments, transcript and parameters for quantum adversaries. |
 | O6. Agent adoption | Supply S13 canonical formatting, structured JSON diagnostics with counts and fix hints, `SKILL.md` with graded examples, TinyCC MCP server and Python/Rust token comparison. Deliver S14 discovery, funding files, x402 pricing (provisional per Q14) and traffic measurements. |
 
 ## 10. Milestones

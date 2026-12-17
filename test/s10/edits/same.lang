@@ -1,0 +1,4 @@
+def decisionRule10 : Bool -> Bool -> Bool -> Bool -> Bool :=
+  fun hi lo face observed =>
+    boolIf hi (boolIf lo observed (boolIf face false observed))
+      (boolIf lo (neg observed) (boolIf true observed false))

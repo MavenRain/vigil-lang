@@ -1,0 +1,2 @@
+def predict10 : Not (Due (traceModel Bool) restored unit 2 true) :=
+  second (restart10 Bool true)
