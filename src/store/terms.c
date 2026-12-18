@@ -473,6 +473,7 @@ int identify(Plan *p, Item *s, int old) {
   return 1;
 }
 
+#ifndef VIGIL_SOURCE_ONLY
 static int validate_image(sqlite3 *db, sqlite3_stmt *obj, const char *owner,
                           const unsigned char *data, unsigned n,
                           unsigned inferred_want, unsigned obligations_want,
@@ -647,3 +648,4 @@ int check_history(sqlite3 *db, Report *r) {
   if (rc == SQLITE_ROW) fault(r,"STORE_CONTENT",NULL,"extraneous historical edge");
   return finish(db,q,rc == SQLITE_DONE,r);
 }
+#endif

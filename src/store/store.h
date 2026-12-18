@@ -2,7 +2,12 @@
 #define VIGIL_STORE_H
 
 #include <stdio.h>
+#ifdef VIGIL_SOURCE_ONLY
+typedef struct sqlite3 sqlite3;
+typedef struct sqlite3_stmt sqlite3_stmt;
+#else
 #include <sqlite3.h>
+#endif
 
 /* Every operation returns 1 on success. On failure the first diagnostic
    and its reproducible detail key are in the caller's report. */

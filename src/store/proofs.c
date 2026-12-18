@@ -35,7 +35,7 @@ static int read_proof(const char *file, Proof *proof, Report *r) {
   return 1;
 }
 
-static int stored_machine(Plan *p, Machine *m) {
+int stored_machine(Plan *p, Machine *m) {
   p->verify = 1;
   return integrity(p->db,p->r) && check_history(p->db,p->r) && load_plan(p) &&
          checked_program(p,&m->roles,1,&m->step) && check_proofs(p,m);

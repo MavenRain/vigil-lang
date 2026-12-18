@@ -9,6 +9,10 @@ available guarantees a block. For the payment, timely delivery of x is
 also needed. Securing D instead of C is the other minimal repair. The
 forecast never gets the authority to finalize anything.
 
+**S11 local verification.** [Check a checkpoint or execution proof](docs/EVM.md)
+with the same verifier on Wasm and the EVM. The checks measure gas
+locally. Some arguments exceed the transaction limits.
+
 **S10 execution proofs.** [Prove the slot 42 answer](docs/STARK.md)
 from checked source or a stored program. The same arithmetic trace
 covers ledger decisions, diagnosis and checker replay. A node and
@@ -73,6 +77,7 @@ lattice assumptions.
 | Diagnose a missed deadline | [Recovery trace](docs/SERVICE.md) | Check the slot and failed premise. Test what delivery requires after a restart. |
 | Check which keys authorize a block or restart | [Protocol example](docs/PROTOCOL.md) | Verify votes and a separate recovery quorum against their ordered rosters. |
 | Call three roles on one instance | [Wasm roles](docs/ROLES.md) | Check a handoff, the first successor payment and both receipt positions. |
+| Verify a proof on both targets | [Local verifiers](docs/EVM.md) | Check the slot 42 result and measure the gas for a malformed argument. |
 | Automate files, processes or HTTP today | errand-lang | Run a check and collect diagnostics. |
 
 ## Try the sample

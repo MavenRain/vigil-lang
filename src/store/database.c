@@ -57,21 +57,6 @@ static const char schema[] =
   DDL_TRG_FIXED_EDGE ";"
   DDL_TRG_KEEP_EDGE ";";
 
-int fault(Report *r, const char *code, const char *name, const char *message) {
-  if (!r->code[0]) {
-    Digest d;
-    snprintf(r->code,sizeof r->code,"%s",code);
-    snprintf(r->name,sizeof r->name,"%s",name ? name : "");
-    snprintf(r->message,sizeof r->message,"%s",message);
-    digest_init(&d,"vigil.s3.failure");
-    digest_text(&d,r->code);
-    digest_text(&d,r->name);
-    digest_text(&d,r->message);
-    digest_finish(&d,r->id);
-  }
-  return 0;
-}
-
 int db_fault(sqlite3 *db, Report *r) {
   int rc = sqlite3_errcode(db) & 255;
   return fault(r,rc == SQLITE_BUSY || rc == SQLITE_LOCKED ? "BUSY" : "SQLITE",
@@ -276,20 +261,6 @@ int open_store(sqlite3 **out, const char *file, int create, int wal, Report *r) 
 
 int store_open(sqlite3 **out, const char *file, int create, Report *r) {
   return open_store(out,file,create,1,r);
-}
-
-static int initial(char c) {
-  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
-}
-
-int valid_name(const char *s) {
-  static const char *const keywords[] = {"def","rec","fun","family","axiom","Type","Sigma"};
-  if (!s || !initial(*s) || strlen(s) >= 64 || kernel_reserved(s)) return 0;
-  for (size_t i=0;i<sizeof keywords/sizeof keywords[0];i++)
-    if (!strcmp(s,keywords[i])) return 0;
-  for (size_t i=1;s[i];i++)
-    if (!initial(s[i]) && (s[i]<'0' || s[i]>'9') && s[i]!=39) return 0;
-  return 1;
 }
 
 int advance(sqlite3 *db, Report *r) {

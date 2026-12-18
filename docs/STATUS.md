@@ -1,5 +1,13 @@
 # Vigil status
 
+S11 emits [EVM and Wasm verifiers](EVM.md) for checkpoints and
+VST1 executions. The checks use local Sepolia and Adiri fixtures.
+The 164-byte checkpoint fits both local gas budgets. At full
+calldata price every proof size exceeds the Sepolia cap. The
+largest also exceeds the Adiri batch budget. See the
+[gas bounds](EVM.md#worst-cases-by-trace-size) and
+[measured calls](VALIDATION.md#local-measurements).
+
 S10 checks [bounded execution proofs](STARK.md) from guest source
 and stored definitions. It uses a hash-based STARK with binary FRI.
 
@@ -82,6 +90,11 @@ It follows the [14 decisions](PLAN.md#12-questions-for-s1) and the
   inputs between the node and the light client. The first slot 42
   forecast used 2126 active rows and a 509376-byte proof. The store
   checks pinned proofs in edits, audits and portable snapshots.
+- The checkpoint verifier returns the light client's receipt code
+  for one pinned phase. The execution verifier checks a full proof
+  and public openings for one program and statement. Source and
+  audited storage must produce identical artifacts. Both targets
+  have a bounded rejection path.
 - [Validation](VALIDATION.md) gives the results and limits. The frozen
   design links to three external Agda modules. Their relative links
   remain unresolved here by decision.
@@ -103,7 +116,7 @@ at a time. The store also accepts edits against a checked database.
 Large or unresolved computations may be refused. Only Nat, Bool
 and Unit have a runtime ABI. A formal proof
 of the kernel metatheory and a machine-checked refinement of the
-compiler to Wasm remain open.
+compiler to Wasm and EVM remain open.
 
 The [protocol premises](PROTOCOL.md) include trusted enrollment,
 key security, honest locks, consistent round assignment, application
@@ -115,6 +128,6 @@ loss premise uses only p, q, V and V*. Neither a warning nor a
 forecast establishes a missed deadline. There is no bound on
 obtaining restoration.
 
-Each new observation still needs its own proof. EVM verification
-is S11. Ligero is S12. Agent tooling is S13. Prices and endpoints
+Each new observation still needs its own proof. Ligero is S12.
+Agent tooling is S13. Prices and endpoints
 wait for S14. See [the slices](PLAN.md#10-slices).

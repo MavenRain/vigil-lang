@@ -10,6 +10,7 @@ S7 checks [conditional service, restart and timed diagnosis](docs/SERVICE.md).
 S8 checks [votes, agreement and authorized handoffs](docs/PROTOCOL.md).
 S9 emits [one local wasm32 module for three roles](docs/ROLES.md).
 S10 checks [bounded execution proofs](docs/STARK.md).
+S11 emits [checkpoint and execution verifiers](docs/EVM.md).
 [Status](docs/STATUS.md) lists what runs. The
 [decision record](docs/PLAN.md#12-questions-for-s1) numbers the rulings
 Q1 to Q14. R1 to R9 are the fixed requirements in the same plan.
@@ -708,7 +709,7 @@ traps. Validation of a module alone cannot establish R1.
 - **EVM (Q12).** Emit verifier bytecode for both checkpoints and
   execution proofs. Use the same verifier definition as Wasm. Start
   with Sepolia and Adiri. Bound encoded inputs and all work, derive
-  the worst-case gas bound and measure it in S11. Include rejection
+  the worst-case gas bound and measure it locally. Include rejection
   paths. Return false for invalid evidence. Supplying the required
   gas is a caller obligation.
 - **All executions (Q6).** Use one machine trace format covering
@@ -754,6 +755,35 @@ same functions. R6 remains a security requirement. See the
 [analysis and limits](docs/STARK.md#masking-leakage-and-security-limits)
 before making any privacy or quantum security claim.
 
+### S11 verifier targets
+
+Emit both targets together from the same checked definition and
+statement. Fresh admission from source and from the store must agree
+on the code, interface, commitments and arguments. Keep the S9 module
+and the S10 proof format. A verifier can reject without trapping.
+The caller must check the intended program, statement and result.
+
+For a checkpoint, require the full light interface and a checked
+projection over all 16 inputs. Bind the phase and program. Check
+the [164-byte frame](docs/EVM.md#checkpoints), the active board,
+the distinct timely votes, the fault condition and the veto.
+Require separate evidence for the authorized handoff. Return the
+light receipt word or zero. Keep the host obligations of S9.
+
+For execution, specialize the checked verifier to the S10 circuit
+and public claim. Require the exact VST1 proof followed by the
+[public column openings](docs/EVM.md#execution-arguments). Bind
+the public root in the code. Recompute the queries, authenticated
+values, equations and folds. A valid proof returns one. Reject
+with zero on any failed check. A packed argument has no authority.
+
+Cap the argument at 793664 bytes. Enforce the exact size for each
+instance. Bound every call, loop, stack and memory access. Charge
+calldata separately from execution. Test the full gas bill even
+for exact-length invalid inputs. Check the short rejection cost
+for wrong lengths and chain IDs. Compare with the local Sepolia
+and Adiri limits before reporting whether a transaction can fit.
+
 ### Agent tooling, discovery and funding (R9)
 
 - **S13 agent tooling.** Provide one canonical form per operation with
@@ -780,10 +810,10 @@ remain open.
 | Item | Evidence still required |
 |---|---|
 | O1. Kernel | S2 checks the rules above and bounds each scalar entry. A formal metatheory and a machine-checked proof of the C implementation remain open. Extend the same checks before admitting each later former or entry shape. |
-| O2. Finite formers | S4 checks the cell and dual interface, four worlds and twisted finite monoids. S5 adds confirmation. S6 adds fixed observations of sums, runs, outlooks and evidence. S7 adds bounded slots, a public comparison and recovery observations. S8 adds four protocol observations. S9 adds four fixed role observations. S10 adds execution channels and replay decisions. Each new window still needs its own derivation, bound and laws. |
+| O2. Finite formers | S4 checks the cell and dual interface, four worlds and twisted finite monoids. S5 adds confirmation. S6 adds fixed observations of sums, runs, outlooks and evidence. S7 adds bounded slots, a public comparison and recovery observations. S8 adds four protocol observations. S9 adds four fixed role observations. S10 adds execution channels and replay decisions. S11 adds a paired opening observation. Each new window still needs its own derivation, bound and laws. |
 | O3. Protocol | S8 checks the bounded protocol, signed handoffs and conditional safety and service. Discharge trusted enrollment, durable locks, application validity, delivery, synchronization and actual coverage for any deployment. No bound on reaching restoration follows. |
-| O4. Store | S3 checks reuse, atomic updates and snapshot freshness. S4 through S10 replay guest definitions. S6 appends the Evidence term tags. S8 appends the verification forms. S9 compares audited module bytes. S10 checks pinned executions and their portable copies. Each new rule still needs a checked record. |
-| O5. Targets | S9 checks the five projections, guard interface and Wasm bounds. Supply the host obligations for deployment. Prove compiler refinement and gas bounds. Demonstrate both proof systems with the same relation. |
+| O4. Store | S3 checks reuse, atomic updates and snapshot freshness. S4 through S11 replay guest definitions. S6 appends the Evidence term tags. S8 appends the verification forms. S9 compares audited module bytes. S10 checks pinned executions and their portable copies. S11 compares verifier and input bytes. Each new rule still needs a checked record. |
+| O5. Targets | S9 checks the five projections, guard interface and Wasm bounds. S11 derives and meters gas locally. Prove compiler refinement and the resource accounting formally. Discharge the host obligations for any deployment. Demonstrate both proof systems with the same relation. |
 | S10 security | Prove the circuit refinement, privacy simulation and round-by-round soundness of the composed protocol. Justify the concrete commitments, transcript and parameters for quantum adversaries. |
 | O6. Agent adoption | Supply S13 canonical formatting, structured JSON diagnostics with counts and fix hints, `SKILL.md` with graded examples, TinyCC MCP server and Python/Rust token comparison. Deliver S14 discovery, funding files, x402 pricing (provisional per Q14) and traffic measurements. |
 
@@ -796,8 +826,8 @@ S6 checks conditional forecasts and repairs for slot 42.
 Work on the chain is parameterized by n and k from the outset.
 S7 checks service, recovery and timed diagnosis on the ledger.
 S8 checks the bounded protocol and signed recovery. S9 emits the
-local Wasm roles. S10 through S12 cover STARK with FRI, EVM
-verification and Ligero in that order.
+local Wasm roles. S10 checks STARK with FRI. S11 emits EVM and
+Wasm verifiers. S12 covers Ligero over the same trace.
 
 S13 supplies the canonical printer, structured diagnostics, agent
 examples, MCP tools and a measured comparison. Q14 defers endpoint

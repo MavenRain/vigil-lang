@@ -275,10 +275,11 @@ TinyCC builds `langc`. The selected targets are these.
   It checks the exact role interfaces, a single guard call per
   entry and the paths that justify erasure. Real embedding still
   needs trusted state, durable locks and delivery.
-- **EVM verifier bytecode.** A contract that checks this chain's
-  checkpoints and execution proofs on Ethereum or Telcoin. Sepolia and
-  Adiri are the test networks. `langc` emits it from the same verifier
-  definition that the Wasm module uses. Measure its gas cost in S11.
+- **EVM verifier bytecode.** [S11](EVM.md) emits a checkpoint or
+  execution verifier and its Wasm counterpart from the same checked
+  definition. It measures the runtime bytecode on local Sepolia and
+  Adiri fixtures. The [gas bound](EVM.md#gas-accounting) includes
+  malformed inputs. The caller must check the chain limits too.
 
 Not selected: native C11 in the TinyCC profile, and a RISC-V rv32im
 image.
@@ -300,7 +301,8 @@ and Keccak-256 for the verifier transcript and FRI commitments.
 The parties agree on each shared digest. Keep the requirement for
 zero knowledge and post-quantum soundness without lattice assumptions.
 The [remaining analysis](STARK.md#masking-leakage-and-security-limits)
-is needed before making either claim. EVM work stays in S11.
+is needed before making either claim. S11 keeps the VST1 proof
+intact and authenticates additional public column openings.
 Add Ligero over the same trace in S12.
 
 ## 9. Agent adoption, discovery and funding (R9)
@@ -333,7 +335,7 @@ Add Ligero over the same trace in S12.
 | S8 | Implemented the [bounded n-validator protocol](PROTOCOL.md) with SLH-DSA certificates, conditional agreement and service, and a separate checked recovery quorum (Q4, Q7, Q9). |
 | S9 | Implemented [one local wasm32 module](ROLES.md) for the node, validator and light client, with a checked host boundary, forecast and audit (Q13). |
 | S10 | Implemented [bounded execution proofs](STARK.md) with a hash-based STARK and FRI. The security analysis remains open. |
-| S11 | EVM verifier bytecode for checkpoints and execution proofs. |
+| S11 | Implemented [local EVM and Wasm verifiers](EVM.md) for checkpoints and execution proofs. Measured gas and checked the chain limits. |
 | S12 | Ligero over the same trace. |
 | S13 | `langc fmt`, `langc check --json`, `SKILL.md`, `langc mcp`, token comparison. |
 | S14 | Discovery, pricing and funding files. One paid endpoint. Traffic measurement. |
@@ -354,7 +356,8 @@ Add Ligero over the same trace in S12.
   output may present a forecast as unconditional finality.
 - **Proof cost.** Exhaustive search inside a proved trace can be
   expensive. Measure it on the slot 42 model first.
-- **EVM.** Gas limits bound the verifier. A hash-based proof is large.
+- **EVM.** Compare the [full transaction cost](EVM.md#chain-limits)
+  with the target limits. Even calldata alone can exceed the cap.
 - **Dead links.** The design links to modules that are not here.
 - **Release checks.** No personal path in a tracked file. ASCII outside
   the design. `make check` exits 0.

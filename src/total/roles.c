@@ -94,6 +94,22 @@ static int erasure(K *k, const Role *r) {
          equal(k,right,N1(FST,full));
 }
 
+/* Export the admitted light graph only with its checkpoint interface
+   and a second projection covering the entire input domain. */
+int checkpoint_interface(K *k) {
+  const Role r = {"checkpoint11","lightDetail9","contract_checkpoint11",16};
+  Binding *cp = binding(k,r.name), *light = binding(k,"light");
+  if (!cp || !light || !erasure(k,&r) || !equal(k,cp->item.ty,light->item.ty)) return 0;
+  V a = cp->item.val, b = light->item.val;
+  for (unsigned i = 0; i < r.arity; ++i) {
+    V x = fresh(k,"frame");
+    a = apply(k,wh(k,a),x);
+    b = apply(k,wh(k,b),x);
+    if (k->diag.set) return 0;
+  }
+  return equal(k,a,b) && !k->diag.set;
+}
+
 int select_roles(K *k, Program *p) {
   Entry *exports[ROLE_COUNT];
   for (unsigned i = 0; i < ROLE_COUNT; ++i) {

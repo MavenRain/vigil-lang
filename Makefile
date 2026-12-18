@@ -10,16 +10,19 @@ FRONT_TOOL = test/fronttool.c $(filter-out src/front/front.c src/front/lower.c,$
 HEADERS = $(wildcard src/*.h src/front/*.h)
 SYNTAX = src/front/base.c src/front/lexer.c src/front/parser.c
 KERNEL = $(wildcard src/kernel/*.c src/total/*.c) build/fiber.c
-VIGIL = src/vigil.c $(SYNTAX) $(KERNEL)
-VHEAD = $(wildcard src/kernel/*.h src/total/*.h) $(HEADERS)
+VERIFIER = $(wildcard src/verifier/*.c)
+ADMISSION = $(addprefix src/store/,resolve.c digest.c transaction.c terms.c machine.c claim.c)
+VIGIL_SRC = src/vigil.c $(SYNTAX) $(KERNEL) $(ADMISSION) $(wildcard src/stark/*.c) $(VERIFIER)
+VIGIL = -DVIGIL_SOURCE_ONLY $(VIGIL_SRC)
+VHEAD = $(wildcard src/kernel/*.h src/total/*.h src/store/*.h src/stark/*.h src/verifier/*.h) $(HEADERS) build/s11/guest.h
 LAWS = $(wildcard test/s2/*.lang)
 SAMPLES = $(addprefix build/s2/,entries.wasm equality.wasm functions.wasm sigma.wasm universes.wasm)
 IR_SAMPLES = build/s2/lazy.wasm build/s2/proof-trap.wasm
 MODULES = $(patsubst test/s2/%.lang,build/s2/%.wasm,$(LAWS)) $(SAMPLES) $(IR_SAMPLES)
 REFUSALS = test/refusals.c $(SYNTAX) $(KERNEL)
 STORE_SRC = $(wildcard src/store/*.c src/stark/*.c)
-STORE = $(STORE_SRC) $(SYNTAX) $(KERNEL)
-STORE_HEADERS = $(wildcard src/store/*.h src/stark/*.h) $(VHEAD)
+STORE = $(STORE_SRC) $(SYNTAX) $(KERNEL) $(VERIFIER)
+STORE_HEADERS = $(VHEAD)
 STORE_LAWS = $(wildcard test/s3/*.lang)
 STORE_REFUSALS = $(wildcard test/s3/refuse/*.lang)
 
@@ -36,7 +39,14 @@ build/fiber.c: src/kernel/fiber.lang gen/embed.c
 	mkdir -p build
 	$(TCC) -run gen/embed.c $< $@
 
-build/langc: $(VIGIL) $(VHEAD)
+build/s11/guest.lang: lib/s11/verifier.lang test/s11/relation.lang test/s11/program.lang
+	mkdir -p build/s11
+	cat $^ > $@
+
+build/s11/guest.h: build/s11/guest.lang gen/embed.c
+	$(TCC) -run gen/embed.c $< $@
+
+build/langc: $(VIGIL_SRC) $(VHEAD)
 	mkdir -p build
 	$(TCC) $(CFLAGS) -o $@ $(VIGIL)
 
@@ -62,7 +72,7 @@ build/fronttool: $(FRONT_TOOL) $(HEADERS)
 	mkdir -p build
 	$(TCC) $(CFLAGS) -o build/fronttool $(FRONT_TOOL)
 
-check-clang: build/domain.c build/fiber.c
+check-clang: build/domain.c build/fiber.c build/s11/guest.h
 	$(CC) $(CLANG_FLAGS) $(VIGIL)
 	$(CC) $(CLANG_FLAGS) $(REFUSALS)
 	$(CC) $(CLANG_FLAGS) $(SRC) build/domain.c
@@ -803,7 +813,102 @@ check-s10-sanitize: check-s10-laws check-s10-driver $(S10_NEGATIVE)
 	build/s10/host-san build/s10/limbs.lang
 	$(S10_RUN)
 
+S11_LIBRARY = lib/s11/verifier.lang lib/s11/checkpoint.lang
+S11_LAWS = test/s11/opening.lang test/s11/checkpoint.lang test/s11/relation.lang test/s11/program.lang
+S11_CLIENT = test/s11/client.lang
+S11_DELIVERIES = test/s11/deliveries.lang
+S11_MISSING = $(filter-out $(S11_LIBRARY) $(S11_LAWS) $(S11_CLIENT) $(S11_DELIVERIES),$(wildcard lib/s11/*.lang test/s11/*.lang))
+S11_BAD = $(sort $(notdir $(wildcard test/s11/refuse/*.lang)))
+S11_EDITS = $(sort $(filter-out same.lang,$(notdir $(wildcard test/s11/edits/*.lang))))
+S11_NEGATIVE = $(addprefix build/s11/refuse/,$(S11_BAD))
+
+build/s11/library.lang: build/s10/complete.lang $(S11_LIBRARY)
+	mkdir -p build/s11
+	cat $^ > $@
+
+build/s11/suite.lang: build/s11/library.lang $(S11_LAWS)
+	cat $^ > $@
+
+# Keep each submission inside the existing signature check limit.
+build/s11/deliveries.lang: build/s11/library.lang $(S11_DELIVERIES)
+	cat $^ > $@
+
+build/s11/complete.lang: build/s11/suite.lang $(S11_CLIENT)
+	cat $^ > $@
+
+build/s11/refuse/%.lang: build/s11/suite.lang test/s11/refuse/%.lang
+	mkdir -p build/s11/refuse
+	cat $^ > $@
+
+S11_DRIVER = tools/s11.lang tools/s11-compare.lang tools/s11-run.lang tools/s11-cases.lang tools/s11-store.lang tools/s11-gas.lang tools/s11-verify.lang tools/s11-targets.lang tools/s11-gates.lang tools/s11-suite.lang
+build/s11/driver.lang: build/s10/driver.lang $(S11_DRIVER)
+	mkdir -p build/s11
+	cat $^ > $@
+
+.PHONY: check-s11-laws check-s11-driver check-s11-inputs
+check: check-s11-laws
+check-s11-laws: build/langc build/s11/complete.lang build/s11/deliveries.lang
+	$(if $(S11_MISSING),$(error unlisted S11 sources $(S11_MISSING)))
+	build/langc check lib/s11/verifier.lang
+	build/langc check build/s11/library.lang
+	build/langc check build/s11/suite.lang
+	build/langc check build/s11/complete.lang
+	build/langc check build/s11/deliveries.lang
+	build/langc role-abi build/s11/complete.lang > build/s11/roles.abi
+	cmp test/s9/expected.abi build/s11/roles.abi
+	build/langc roles build/s10/complete.lang -o build/s11/prior.wasm
+	build/langc roles build/s11/complete.lang -o build/s11/roles.wasm
+	cmp build/s11/prior.wasm build/s11/roles.wasm
+
+check-s11-driver: build/s11/driver.lang
+	$(if $(filter /%,$(ERRANDC)),,$(error supply an absolute ERRANDC for S11))
+	$(ERRANDC) check --json $<
+	$(ERRANDC) fmt --check $<
+
+build/s11/host-check: test/s11/check.c $(STORE) $(STORE_HEADERS) build/s3-sqlite.o
+	mkdir -p build/s11
+	$(TCC) $(CFLAGS) -Ibuild/sqlite build/s3-sqlite.o test/s11/check.c $(STORE) -o $@
+
+build/s11/cases: test/s11/cases.c $(VHEAD)
+	mkdir -p build/s11
+	$(TCC) $(CFLAGS) -DVIGIL_SOURCE_ONLY $< -o $@
+
+check-s11-inputs: check-s11-laws check-s11-driver $(S11_NEGATIVE)
+
+EVM ?= evm
+S11_TMP ?= $(CURDIR)/build/s11
+S11_KEEP = $(if $(S11_OUT),"$(S11_OUT)")
+S11_CC = $(CURDIR)/build/langc
+S11_DB = $(CURDIR)/build/store
+S11_CASES = $(CURDIR)/build/s11/cases
+S11_HOST = $(CURDIR)/build/s11/host-check
+S11_RUN = env TMPDIR="$(S11_TMP)" $(ERRANDC) run build/s11/driver.lang s11Main $(S11_CC) $(S11_DB) $(INTERP) $(CURDIR) "$(S11_BAD)" "$(S11_EDITS)" $(EVM) $(S11_CASES) $(S11_HOST)
+
+.PHONY: check-s11 check-s11-frames check-s11-proofs check-s11-sanitize
+check-s11 check-s11-frames check-s11-proofs: check-s11-inputs build/store build/s11/cases build/s11/host-check
+	$(if $(filter /%,$(INTERP)),,$(error supply an absolute INTERP for S11))
+	$(S11_RUN) $(if $(filter check-s11,$@),all,$(patsubst check-s11-%,%,$@)) $(S11_KEEP)
+
+.PHONY: build-s11-sanitize
+build-s11-sanitize: build/fiber.c build/s11/guest.h
+	$(CC) $(CFLAGS) $(SANITIZE) $(VIGIL) -o build/s11/langc-san
+	$(CC) $(CFLAGS) $(SANITIZE) src/store.c $(STORE) -lsqlite3 -o build/s11/store-san
+	$(CC) $(CFLAGS) $(SANITIZE) -DVIGIL_SOURCE_ONLY test/s11/cases.c -o build/s11/cases-san
+	$(CC) $(CFLAGS) $(SANITIZE) test/s11/check.c $(STORE) -lsqlite3 -o build/s11/host-san
+
+check-s11-sanitize: export ASAN_OPTIONS := abort_on_error=1:exitcode=66
+check-s11-sanitize: export UBSAN_OPTIONS := abort_on_error=1:exitcode=66
+check-s11-sanitize: S11_CC = $(CURDIR)/build/s11/langc-san
+check-s11-sanitize: S11_DB = $(CURDIR)/build/s11/store-san
+check-s11-sanitize: S11_CASES = $(CURDIR)/build/s11/cases-san
+check-s11-sanitize: S11_HOST = $(CURDIR)/build/s11/host-san
+check-s11-sanitize: check-s11-inputs build-s11-sanitize
+	$(if $(filter /%,$(INTERP)),,$(error supply an absolute INTERP for S11))
+	$(S11_CC) check build/s11/complete.lang
+	$(S11_RUN) all $(S11_KEEP)
+
 clean:
+	rm -rf build/s11
 	rm -rf build/s10
 	rm -f build/s3-sqlite.o build/store build/store-test build/store-corpus build/store-cli
 	rm -rf build/store-san build/corpus-san build/store-san-bin build/store-cli-san build/*.dSYM build/s3.* build/corpus.* build/cli.* build/errand.*

@@ -1,0 +1,3 @@
+def checkpoint11 : FrameEntry9 :=
+  fun phase net issuer epoch slot h bits choice next sync a b c d faults veto =>
+    light phase net issuer epoch slot h bits choice next sync a b c d faults veto

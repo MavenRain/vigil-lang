@@ -28,7 +28,7 @@ static unsigned leaves(const Protocol *p, unsigned tag) {
 static Hash digest(const Protocol *p, unsigned tag, unsigned index,
                    const unsigned char *a, const unsigned char *b) {
   Hasher h;
-  hash_start(&h,tag <= T_BOTH ? p->suite->trace : p->suite->verifier);
+  hash_start(&h,tag && tag <= T_BOTH ? p->suite->trace : p->suite->verifier);
   hash_bytes(&h,b ? "V10N" : "V10L",4);
   hash_word(&h,tag);
   hash_word(&h,leaves(p,tag));
@@ -36,6 +36,30 @@ static Hash digest(const Protocol *p, unsigned tag, unsigned index,
   hash_bytes(&h,a,b ? 32 : width_of(tag));
   if (b) hash_bytes(&h,b,32);
   return hash_end(&h);
+}
+
+/* Tag zero is outside VST1. This auxiliary tree has no salt and
+   commits only to the eight public polynomials on the two sides.
+   Its root is a program constant. It never advances the transcript. */
+int public_tree(const Protocol *p, const Public *pub, Tree *t) {
+  unsigned n = p->length/2;
+  if (!n || n > RATE*MAX_ROWS/2 || (n & (n-1))) return 0;
+  t->tag = 0;
+  t->leaves = n;
+  t->node = malloc(2*n*sizeof *t->node);
+  t->data = malloc((size_t)n*64);
+  if (!t->node || !t->data) return 0;
+  for (unsigned i = 0; i < n; ++i) {
+    unsigned char *dst = t->data+64*i;
+    for (unsigned j = 0; j < SELECTORS; ++j) {
+      pack32(dst+4*j,pub->q[j][i]);
+      pack32(dst+32+4*j,pub->q[j][i+n]);
+    }
+    t->node[n+i] = digest(p,0,n+i,dst,NULL);
+  }
+  for (unsigned j = n-1; j; --j)
+    t->node[j] = digest(p,0,j,t->node[2*j].b,t->node[2*j+1].b);
+  return 1;
 }
 
 static void encode_value(unsigned char *dst, unsigned tag, unsigned i,

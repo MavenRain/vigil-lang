@@ -37,6 +37,8 @@ static inline Ext scale(Ext x, F k) {
   return z;
 }
 F fp_pow(F x, unsigned e);
+const uint64_t *keccak_rounds(void);
+const unsigned *keccak_rotations(void);
 Ext xmul(Ext x, Ext y);
 int xinv(Ext x, Ext *out);
 int transform(Ext *a, unsigned n, int inverse);

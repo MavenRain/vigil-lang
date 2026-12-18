@@ -1,0 +1,7 @@
+-- Keep the kind of opening and the sign of the evaluation point.
+def proof_openingBound11 : Path Nat (bound openingWindow11) 32 := refl
+def proof_opening11 : (x : Opening11) ->
+  Path (Prod Opening11 Opening11)
+    (pair (classOf openingWindow11 x)
+          (readBits openingWindow11 (writeBits openingWindow11 x)))
+    (pair x x) := fun x i => pair x (at (bitsRoundtrip openingWindow11 x) i)

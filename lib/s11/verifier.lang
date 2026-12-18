@@ -1,0 +1,41 @@
+-- The compiler instantiates the arithmetic on the VST1 extension
+-- field. The three operations are parameters, with no new primitives.
+def Point11 : Type 1 :=
+  (F : Type 0) -> (add sub mul : F -> F -> F) ->
+  (a b c z next q r qm ql qr qo qc s0 s1 s2 x beta gamma alpha vanish l0 shift one gen
+   m0 m1 m2 m3 m4 m5 m6 m7 m8 : F) -> Prod F F
+def point11 : Point11 :=
+  fun F add sub mul a b c z next q r qm ql qr qo qc s0 s1 s2 x beta gamma alpha vanish l0
+      shift one gen m0 m1 m2 m3 m4 m5 m6 m7 m8 =>
+    (fun (gate : F) (triple : F -> F -> F -> F) (weight : F -> F -> F) =>
+      (fun (copy : F) (boundary : F) =>
+        pair (sub (add gate (mul alpha (add copy (mul alpha boundary)))) (mul q vanish))
+             (add (add (add (add (add r (mul m0 q)) (mul (weight m1 m2) a))
+                            (mul (weight m3 m4) b))
+                       (mul (weight m5 m6) c))
+                  (mul (weight m7 m8) z)))
+        (sub (mul next (triple s0 s1 s2)) (mul z (triple x (mul gen x) (mul gen (mul gen x)))))
+        (mul (sub z one) l0))
+      (add (add (add (add qc (mul qm (mul a b))) (mul ql a)) (mul qr b)) (mul qo c))
+      (fun u v w =>
+        mul (mul (add (add a gamma) (mul beta u)) (add (add b gamma) (mul beta v)))
+            (add (add c gamma) (mul beta w)))
+      (fun low high => add low (mul high shift))
+
+def Fold11 : Type 1 :=
+  (F : Type 0) -> (add sub mul : F -> F -> F) -> (pos neg inverse eta half : F) -> F
+def fold11 : Fold11 :=
+  fun F add sub mul pos neg inverse eta half =>
+    (fun (odd : F) => mul (add (add pos neg) (mul odd eta)) half) (mul (sub pos neg) inverse)
+
+-- The transcript bounds the draws and selects 80 distinct queries.
+-- Each opening consumes a path. The last fold checks the constant.
+def verifier11 : (Program Query : Type 0) ->
+  (transcript : Nat -> Nat -> Nat -> Query -> Program) ->
+  (thenDo : Query -> Query -> Query) ->
+  (readTrace readProduct readShift readBoth readPublic : Query) ->
+  (points : Point11 -> Query) -> (layers : Fold11 -> Query) -> Program :=
+  fun Program Query transcript thenDo readTrace readProduct readShift readBoth readPublic points layers =>
+    transcript 16 128 80
+      (thenDo readTrace (thenDo readProduct (thenDo readShift
+        (thenDo readBoth (thenDo readPublic (thenDo (points point11) (layers fold11)))))))

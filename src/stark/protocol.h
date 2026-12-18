@@ -41,6 +41,8 @@ int authenticate(Cursor *c, const Protocol *p, unsigned tag, unsigned index, Pai
 typedef struct { F *q[SELECTORS]; } Public;
 typedef struct { F *h, *prefix, *weight; } Basis;
 int selectors(Public *pub, const Trace *t, unsigned len);
+int public_coset(const Protocol *p, Public *pub);
+int public_tree(const Protocol *p, const Public *pub, Tree *t);
 void release_public(Public *pub);
 int basis(Basis *a, unsigned n);
 void release_basis(Basis *a);

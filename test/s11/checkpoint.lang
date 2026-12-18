@@ -1,0 +1,26 @@
+-- Keep the projection from the full evidence for every frame.
+def proof_checkpoint11 : Path FrameEntry9 checkpoint11
+  (fun phase net issuer epoch slot h bits choice next sync a b c d faults veto =>
+    first (lightDetail9 phase net issuer epoch slot h bits choice next sync a b c d faults veto)) :=
+  contract_checkpoint11
+def proof_phases11 : Path (Prod Nat (Prod Nat Nat))
+  (pair (checkpoint11 0 17 7 9 42 1 0 1 0 0 142 241 342 442 1 0)
+   (pair (checkpoint11 1 17 7 9 1 1 0 8 10 2 602 702 0 0 0 0)
+         (checkpoint11 2 17 8 10 3 1 0 1 0 0 602 702 803 903 1 0)))
+  (pair 112 (pair 210 312)) := refl
+def proof_refuse11 : Path (Prod (Prod Nat Nat) (Prod Nat Nat))
+  (pair (pair (checkpoint11 0 17 7 9 42 1 0 1 0 0 142 142 342 342 1 0)
+              (checkpoint11 1 17 7 9 1 1 0 8 10 2 803 903 0 0 0 0))
+        (pair (checkpoint11 2 17 8 10 3 1 0 1 0 0 602 702 803 903 2 0)
+              (checkpoint11 2 17 8 10 3 1 0 1 0 0 602 702 803 903 1 1)))
+  (pair (pair 0 0) (pair 0 0)) := refl
+
+-- Every synchronized client keeps its receipt. The two premises
+-- concern distinct authorizations on the same deliveries.
+def proof_receipts11 : (C : Type 0) -> (c d : C) -> (xs : FourWords) ->
+  (handoff : Holds (releaseAt9 xs)) -> (votesNow : Holds (quorum3At9 xs)) ->
+  Path (Prod (Final Bool oldPayment (afterCut C d))
+             (Final Bool acceptsX (serviceLog (work (wholeNet C)) unit 3 d)))
+    (receipts11 C c d xs handoff votesNow)
+    (pair (pack 0 (pack unit unit)) (pack 1 (pack unit unit))) :=
+  proof_bothReceipts10

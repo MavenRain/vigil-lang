@@ -27,6 +27,7 @@ typedef struct {
 } Execution;
 
 int source_machine(Plan *p, Machine *m, const char *path);
+int stored_machine(Plan *p, Machine *m);
 int execution(Plan *p, const Machine *m, const Claim *c, Execution *x);
 Hash definitions(const Plan *p, const Machine *m, unsigned alg);
 Hash statement(const Suite *s, Hash program, const Execution *x);

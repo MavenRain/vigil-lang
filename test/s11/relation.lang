@@ -1,0 +1,35 @@
+-- Check both the quotient residual and the initial FRI value.
+-- Quantify over the field operations. No field axioms are assumed.
+def proof_point11 : (F : Type 0) -> (add sub mul : F -> F -> F) ->
+  (a b c z next q r qm ql qr qo qc s0 s1 s2 x beta gamma alpha vanish l0 shift one gen
+   m0 m1 m2 m3 m4 m5 m6 m7 m8 : F) ->
+  Path (Prod F F)
+    (point11 F add sub mul a b c z next q r qm ql qr qo qc s0 s1 s2 x
+      beta gamma alpha vanish l0 shift one gen m0 m1 m2 m3 m4 m5 m6 m7 m8)
+    (pair
+      (sub
+        (add (add (add (add (add qc (mul qm (mul a b))) (mul ql a)) (mul qr b)) (mul qo c))
+          (mul alpha
+            (add
+              (sub
+                (mul next
+                  (mul (mul (add (add a gamma) (mul beta s0)) (add (add b gamma) (mul beta s1)))
+                       (add (add c gamma) (mul beta s2))))
+                (mul z
+                  (mul (mul (add (add a gamma) (mul beta x))
+                            (add (add b gamma) (mul beta (mul gen x))))
+                       (add (add c gamma) (mul beta (mul gen (mul gen x)))))))
+              (mul alpha (mul (sub z one) l0)))))
+        (mul q vanish))
+      (add (add (add (add (add r (mul m0 q)) (mul (add m1 (mul m2 shift)) a))
+                     (mul (add m3 (mul m4 shift)) b))
+                (mul (add m5 (mul m6 shift)) c))
+           (mul (add m7 (mul m8 shift)) z))) :=
+  fun F add sub mul a b c z next q r qm ql qr qo qc s0 s1 s2 x beta gamma alpha vanish l0
+      shift one gen m0 m1 m2 m3 m4 m5 m6 m7 m8 => refl
+
+def proof_fold11 : (F : Type 0) -> (add sub mul : F -> F -> F) ->
+  (pos neg inverse eta half : F) ->
+  Path F (fold11 F add sub mul pos neg inverse eta half)
+    (mul (add (add pos neg) (mul (mul (sub pos neg) inverse) eta)) half) :=
+  fun F add sub mul pos neg inverse eta half => refl

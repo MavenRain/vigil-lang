@@ -1,9 +1,14 @@
 /* Public Vigil driver. All verbs share the same admission checks. */
 #include <string.h>
 #include "total/total.h"
+#include "verifier/verifier.h"
 
-static int dispatch(K *k, Program *program, int argc, char **argv) {
+static int dispatch(K *k, Program *program, Report *r, int argc, char **argv) {
   const char *cmd = argc > 1 ? argv[1] : "";
+  if (argc >= 3 && (!strcmp(cmd,"verifier") || !strcmp(cmd,"calldata"))) {
+    if (v11_request(NULL,argv[2],!strcmp(cmd,"calldata"),argc-3,argv+3,r)) return 1;
+    return diag_fail(&k->diag,r->code,r->name[0] ? r->name : NULL,"%s",r->message);
+  }
   int eval = !strcmp(cmd,"eval") && argc >= 4;
   int roles = !strcmp(cmd,"roles") || !strcmp(cmd,"role-abi");
   int build = (!strcmp(cmd,"build") || !strcmp(cmd,"roles")) &&
@@ -13,7 +18,8 @@ static int dispatch(K *k, Program *program, int argc, char **argv) {
               !strcmp(cmd,"role-abi")) && argc == 3;
   if (!eval && !build && !check && !list)
     return diag_fail(&k->diag,"USAGE",NULL,
-      "langc check|abi|ir|role-abi PROG, eval PROG NAME [ARGS], build|roles PROG -o FILE");
+      "langc check|abi|ir|role-abi PROG, eval PROG NAME [ARGS], build|roles PROG -o FILE, "
+      "verifier PROG STEM CLAIM, calldata PROG OUTPUT PROOF CLAIM");
   if (!compile_file(k,argv[2],program)) return 0;
   if (roles && !select_roles(k,program)) return 0;
   if (build) return save_wasm(k,program,argv[4]);
@@ -27,7 +33,8 @@ int main(int argc, char **argv) {
   Program program;
   kernel_init(&k);
   int status = 0;
-  int ok = dispatch(&k,&program,argc,argv);
+  Report report = {0};
+  int ok = dispatch(&k,&program,&report,argc,argv);
   if (!ok && !k.diag.set) diag_fail(&k.diag,"CORE_CHECK",NULL,"admission failed");
   if (fflush(stdout)) diag_fail(&k.diag,"IO",NULL,"cannot write result");
   if (k.diag.set) {

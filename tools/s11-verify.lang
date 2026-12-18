@@ -1,0 +1,4 @@
+def s11Files : Text -> Text -> Args := fun packed proof => cons (textToBytes packed) [textToBytes proof]
+def s11LocalStart : Args -> Script Int := fun a => (fun (n : Int) => boolIf (boolOr (intEq n 12) (intEq n 14)) (s11Case a (show (arg a 8)) (show (arg a 9)) (show (arg a 10)) (show (arg a 11)) (boolIf (intEq n 14) (s11Files (show (arg a 12)) (show (arg a 13))) [])) (fault "local verifier arguments")) (natToInt (listLen a))
+def s11Finish : Int -> Script ExitCode := fun n => scriptMap Int ExitCode (fun k => boolIf (intEq k 0) (exitCodeOf 0) (exitCodeOf 1)) (report "S11 checks, {intToText n} failures" n)
+def s11Local : Entry := entryOf 33554432 0 (scriptBind Int ExitCode (scriptBind Args Int argv s11LocalStart) s11Finish) stop

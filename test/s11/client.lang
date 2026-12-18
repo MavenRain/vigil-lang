@@ -1,0 +1,8 @@
+def test_opening11 : Bool := natEq (bound openingWindow11) 32
+def proof_client11 : (k f : Fact) -> (v : Report k f) ->
+  Path (Prod Reply9 Nat) (explanation10 k f v)
+    (pair (reply9 k f) (encodeReply9 (reply9 k f))) := question10
+def proof_restore11 : (C : Type 0) -> (c : C) ->
+  Path (Prod Nat (Prod AuditSummary (Due (traceModel C) restored unit 2 c)))
+    (restart10 C c) (pair 102 (pair (alert 2 valueGap) (pack 1 (pack unit unit)))) :=
+  proof_service10

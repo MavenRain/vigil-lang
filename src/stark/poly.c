@@ -108,7 +108,7 @@ Ext fold_pair(Ext pos, Ext neg, F inverse, Ext eta) {
   return scale(xadd(xadd(pos,neg),xmul(odd,eta)),HALF);
 }
 
-int quotient(const Protocol *p, Columns *v, Public *pub, FILE *rng) {
+int public_coset(const Protocol *p, Public *pub) {
   const unsigned n = p->n, len = p->length;
   for (unsigned j = 0; j < SELECTORS; ++j) {
     F *q = pub->q[j];
@@ -120,6 +120,12 @@ int quotient(const Protocol *p, Columns *v, Public *pub, FILE *rng) {
     }
     if (!transform_base(q,len,0)) return 0;
   }
+  return 1;
+}
+
+int quotient(const Protocol *p, Columns *v, Public *pub, FILE *rng) {
+  const unsigned n = p->n, len = p->length;
+  if (!public_coset(p,pub)) return 0;
   v->q = malloc(len*sizeof(Ext));
   v->r = calloc(len,sizeof(Ext));
   if (!v->q || !v->r) return 0;

@@ -460,8 +460,9 @@ trees. Their identifiers are 2, 1 and 3. SHA-256 on the trace gave
 the two lowest combined CPU costs. The selected row took 3.369
 seconds combined, 0.251 seconds above the lowest sample. It keeps
 [KECCAK256](https://ethereum.org/developers/docs/evm/opcodes/) on
-the verifier path. No gas or EVM verification result follows. S11
-owns that work. The two sponge functions share the permutation and
+the verifier path. [S11](EVM.md) measures gas separately. It keeps
+the proof bytes and checks extra public openings on both targets.
+The two sponge functions share the permutation and
 use distinct suffix bytes 06 and 01 in hex. See
 [FIPS 202](https://csrc.nist.gov/pubs/fips/202/final) and the
 [Keccak specification](https://keccak.team/keccak_specs_summary.html).

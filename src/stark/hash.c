@@ -19,7 +19,7 @@ static uint64_t rotate(uint64_t x, unsigned d) {
   return d ? (x << d) | (x >> (64-d)) : x;
 }
 
-static void permute(uint64_t *a) {
+const uint64_t *keccak_rounds(void) {
   static const uint64_t rc[24] = {
     UINT64_C(0x0000000000000001), UINT64_C(0x0000000000008082),
     UINT64_C(0x800000000000808a), UINT64_C(0x8000000080008000),
@@ -34,9 +34,19 @@ static void permute(uint64_t *a) {
     UINT64_C(0x8000000080008081), UINT64_C(0x8000000000008080),
     UINT64_C(0x0000000080000001), UINT64_C(0x8000000080008008)
   };
+  return rc;
+}
+
+const unsigned *keccak_rotations(void) {
   static const unsigned rho[25] = {
     0,1,62,28,27,36,44,6,55,20,3,10,43,25,39,41,45,15,21,8,18,2,61,56,14
   };
+  return rho;
+}
+
+static void permute(uint64_t *a) {
+  const uint64_t *rc = keccak_rounds();
+  const unsigned *rho = keccak_rotations();
   uint64_t col[5], b[25];
   for (unsigned r = 0; r < 24; ++r) {
     for (unsigned i = 0; i < 5; ++i)

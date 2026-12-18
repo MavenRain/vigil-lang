@@ -1,0 +1,2 @@
+def fold11 : Fold11 :=
+  fun F add sub mul pos neg inverse eta half => mul (add pos neg) half

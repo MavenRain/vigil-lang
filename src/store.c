@@ -1,5 +1,6 @@
 /* Local codebase commands. Link to the same checker as build/langc. */
 #include "store/execution.h"
+#include "verifier/verifier.h"
 
 typedef enum {
   MODE_BAD, MODE_READ, MODE_CREATE, MODE_WRITE, MODE_PREVIEW,
@@ -27,6 +28,7 @@ static OpenMode command_mode(int argc, char **argv) {
     if (argc == commands[i].args && !strcmp(argv[1],commands[i].op))
       return commands[i].mode;
   const char *op = argv[1];
+  if (!strcmp(op,"verifier") || !strcmp(op,"calldata")) return MODE_PROOF_READ;
   if (!strcmp(op,"bench-source") || !strcmp(op,"prove-source") ||
       !strcmp(op,"verify-source")) return MODE_SOURCE;
   if (!strcmp(op,"prove") || !strcmp(op,"verify-proof") ||
@@ -86,7 +88,9 @@ int main(int argc, char **argv) {
                    "store bench-source FILE CLAIM\n"
                    "store prove|verify-proof DB PROOF CLAIM\n"
                    "store pin-proof DB SLOT PROOF CLAIM\n"
-                   "store unpin-proof|export-proof DB SLOT PROOF\n");
+                   "store unpin-proof|export-proof DB SLOT PROOF\n"
+                   "store verifier DB OUTPUT CLAIM\n"
+                   "store calldata DB OUTPUT PROOF CLAIM\n");
     return 2;
   }
   Report r = {0};
@@ -118,6 +122,8 @@ int main(int argc, char **argv) {
   }
   int execution_op = mode == MODE_SOURCE || mode == MODE_PROOF_READ || mode == MODE_PROOF_WRITE;
   if (ok && !strcmp(op,"bench-source")) ok = benchmark(argv[2],argc-3,argv+3,&r);
+  else if (ok && (!strcmp(op,"verifier") || !strcmp(op,"calldata")))
+    ok = v11_request(db,argv[2],!strcmp(op,"calldata"),argc-3,argv+3,&r);
   else if (ok && execution_op) ok = proof_request(db,op,argv[2],argc-3,argv+3,&r);
   else if (ok) ok = request(db,argc,argv,&r);
   if (db && sqlite3_close(db) != SQLITE_OK) ok = db_fault(db,&r);

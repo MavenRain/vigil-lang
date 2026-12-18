@@ -3,6 +3,35 @@
 #include "store/internal.h"
 #include "kernel/elab.h"
 
+int fault(Report *r, const char *code, const char *name, const char *message) {
+  if (!r->code[0]) {
+    Digest d;
+    snprintf(r->code,sizeof r->code,"%s",code);
+    snprintf(r->name,sizeof r->name,"%s",name ? name : "");
+    snprintf(r->message,sizeof r->message,"%s",message);
+    digest_init(&d,"vigil.s3.failure");
+    digest_text(&d,r->code);
+    digest_text(&d,r->name);
+    digest_text(&d,r->message);
+    digest_finish(&d,r->id);
+  }
+  return 0;
+}
+
+static int initial(char c) {
+  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
+}
+
+int valid_name(const char *s) {
+  static const char *const keywords[] = {"def","rec","fun","family","axiom","Type","Sigma"};
+  if (!s || !initial(*s) || strlen(s) >= 64 || kernel_reserved(s)) return 0;
+  for (size_t i=0;i<sizeof keywords/sizeof keywords[0];i++)
+    if (!strcmp(s,keywords[i])) return 0;
+  for (size_t i=1;s[i];i++)
+    if (!initial(s[i]) && (s[i]<'0' || s[i]>'9') && s[i]!=39) return 0;
+  return 1;
+}
+
 int problem(Plan *p, Item *s, const char *code, const char *message) {
   return fault(p->r,code,s ? s->name : NULL,message);
 }

@@ -1,0 +1,18 @@
+-- Five kinds of opening, each with a positive and a negative side.
+-- The stationary dual retains the whole immutable question.
+def Opening11 : Type 0 := Prod (Through 4) (Bits 1)
+def openingWindow11 : Former :=
+  fixedFormer Opening11 Opening11
+    (productFinite (Through 4) (Bits 1) (throughFinite9 4) (allBits 1))
+    (fun x => x) (fun x => x) (fun x => refl)
+
+-- Admission checks the full light result before selecting this word.
+def checkpoint11 : FrameEntry9 := light
+def contract_checkpoint11 : Path FrameEntry9 checkpoint11
+  (fun phase net issuer epoch slot h bits choice next sync a b c d faults veto =>
+    first (lightDetail9 phase net issuer epoch slot h bits choice next sync a b c d faults veto)) := refl
+def receipts11 : (C : Type 0) -> (c d : C) -> (xs : FourWords) ->
+  Holds (releaseAt9 xs) -> Holds (quorum3At9 xs) ->
+  Prod (Final Bool oldPayment (afterCut C d))
+       (Final Bool acceptsX (serviceLog (work (wholeNet C)) unit 3 d)) :=
+  carry10

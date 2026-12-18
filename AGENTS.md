@@ -1,4 +1,4 @@
-# Working on vigil-lang at S10
+# Working on vigil-lang at S11
 
 Use the [kernel](docs/KERNEL.md) and [entry rules](docs/SAFETY.md)
 for Vigil. The [S1 probes](probe/CAPABILITY.md) describe the seed.
@@ -7,7 +7,7 @@ Start with
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
 
-## Commands at S10
+## Commands at S11
 
 Work from the repository root. Use this checkout's `build/langc`.
 A bare `langc` may run a different language. See [PIN](PIN) for
@@ -47,6 +47,9 @@ versions and the [kit guide](docs/host/README.md) for background.
 | `make check-s10-laws` | Check the [execution laws](test/s10/), client, arithmetic and unchanged S9 module. Included in `make check`. |
 | `make check-s10 ERRANDC=... INTERP=...` | Supply both absolute paths. Check the [STARK](docs/STARK.md), refusals, edits, replay and snapshots. |
 | `make check-s10-sanitize ERRANDC=... INTERP=...` | Run the same checks with instrumented guest and store binaries and host tests. |
+| `make check-s11-laws` | Check the [verifier laws](test/s11/), the client and the unchanged S9 module. Included in `make check`. |
+| `make check-s11 ERRANDC=... INTERP=... EVM=...` | Supply the two absolute paths and the local Geth evm tool. Compare [checkpoint and execution verifiers](docs/EVM.md) and measure gas. |
+| `make check-s11-sanitize ERRANDC=... INTERP=... EVM=...` | Repeat with instrumented C programs and system SQLite. |
 
 Keep all kit inputs, including its trap cases. Only `make check-kit`
 uses the old compiler under `build/kit/`. For Vigil, any trap fails.
@@ -80,6 +83,12 @@ For S10, start with `test/s10/`, then `lib/s10/`. Run `s10Main` from
 the combined driver. Keep the proof suite fixed on both sides.
 Use the [security limits](docs/STARK.md#masking-leakage-and-security-limits)
 when reporting proof results.
+For S11, start with `test/s11/` and the refusals, then `lib/s11/`.
+Run `s11Main` from the combined driver. Preserve the separate
+delivery submission to stay within the signature check limit.
+Use a new absolute directory for `S11_OUT` to keep generated files.
+Keep the proof bytes intact. Test both local chain profiles and
+include rejected arguments in the gas checks.
 
 ## Slices
 

@@ -143,6 +143,7 @@ static int compile_plan(Plan *p, Program *program, int roles, Entry **step) {
   return diagnostic(p,roles ? by_name(p,p->k.diag.def) : NULL);
 }
 
+#ifndef VIGIL_SOURCE_ONLY
 /* Compare at most the admitted size plus one byte. A digest, a
    matching prefix and a module with a trailer all fail this check. */
 static int same_module(Program *p, const char *file, Report *r) {
@@ -161,6 +162,7 @@ static int same_module(Program *p, const char *file, Report *r) {
   if (fclose(input) || err) return fault(r,"IO",NULL,"cannot read role module");
   return same || fault(r,"ROLE_MISMATCH",NULL,"role module differs from audited definitions");
 }
+#endif
 
 int checked_program(Plan *p, Program *out, int roles, Entry **step) {
   for (int i=1;i<=p->count;i++) if (!visit(p,p->items+i,0)) return 0;
@@ -185,6 +187,7 @@ int checked_program(Plan *p, Program *out, int roles, Entry **step) {
   return 1;
 }
 
+#ifndef VIGIL_SOURCE_ONLY
 static int check_output(Plan *p, const char *file) {
   Program program;
   return checked_program(p,&program,file!=NULL,NULL) &&
@@ -372,3 +375,4 @@ int query_terms(sqlite3 *db, const char *form, const char *arg, FILE *out, Repor
   arena_release(&p.k.arena);
   return ok;
 }
+#endif

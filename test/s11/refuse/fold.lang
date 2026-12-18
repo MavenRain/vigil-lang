@@ -1,0 +1,3 @@
+def ignoreOdd11 : Path Nat
+  (fold11 Nat (fun x y => natAdd x y) (fun x y => natSub x y)
+              (fun x y => natMul x y) 5 2 3 4 1) 7 := refl

@@ -1,0 +1,1 @@
+def shortOpening11 : Path Nat (bound openingWindow11) 16 := refl

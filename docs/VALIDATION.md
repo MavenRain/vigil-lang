@@ -1,5 +1,75 @@
 # Validation
 
+## S11 on AArch64 Darwin
+
+Use the tools in [PIN](../PIN) and the S3 SQLite files. Keep the
+earlier gates below. The EVM tool is the local Geth `evm` executable.
+Supply absolute paths for all three tools. Run each target separately.
+
+```text
+make check-s11-laws
+make check-s11 ERRANDC=/path/to/errand-langc INTERP=/path/to/wasm-interp EVM=/path/to/evm
+make check-s11-sanitize ERRANDC=/path/to/errand-langc INTERP=/path/to/wasm-interp EVM=/path/to/evm
+```
+
+Give each run a different, new absolute `S11_OUT` directory to
+retain the inputs and target files. Its parent must exist.
+`S11_TMP` sets the temporary directory. Use `check-s11-frames`
+or `check-s11-proofs` with the same tools to isolate either group.
+
+- `make check` includes the [guest laws](../test/s11/). Check the
+  point equation, fold and opening order. Check the finite opening
+  window, the light projection, the receipts and the client. Submit
+  the delivery examples separately. Compare the S9 role ABI and
+  Wasm bytes before and after adding the S11 definitions.
+- The combined source has 1356 definitions, three tests, seven
+  contracts and 253 proofs. Check all 19 refusals both from source
+  and in the store. Reject the three invalid edits. Reopen the
+  portable snapshot. Check the stale snapshot after a valid edit.
+- Compare the source and stored ABI, EVM bytes, Wasm module and
+  arguments. Reusing an output name must fail without changing the
+  original files. Check each phase against the light result. Exercise
+  stale fields, repeated votes, the two authorizations, wrong chains,
+  short and long inputs, the largest fault word and the host veto.
+- Reconstruct the public columns in two ways. Compare the guest
+  arithmetic with 128 extension field examples. Move a copy constraint
+  and rebuild its public tree. Reject the original proof even with
+  openings from the changed tree. Change the program, claim and
+  result. Check the old bytes and a replaced header in each case.
+  Check pinning, failed edits, rollback, export and unpinning.
+- For every measured run, require the exact return word and EVM
+  gas count. Check the Wasm return from the same argument. Reject a
+  trap or unexpected output. For the gas controls, also run with
+  one gas less. The prestate and command line must agree on the
+  gas limit. The expected out-of-gas error belongs only to those
+  controls.
+
+### Local measurements
+
+See [gas accounting](EVM.md#gas-accounting) for the distinction
+between execution and a full transaction. The latter includes the
+calldata floor. The proof rows use the preserved S10 proof bytes.
+Fresh masks can change the number of zero bytes and the transaction
+cost. The local checks do not submit transactions.
+
+| Statement | Argument bytes | Execution gas | Transaction gas | Worst transaction gas |
+| --- | ---: | ---: | ---: | ---: |
+| Checkpoint phase 2 | 164 | 18232 | 40512 | 41856 |
+| Slot 42 | 552896 | 13952141 | 22792813 | 22819477 |
+| Replay | 552896 | 13952141 | 22794025 | 22819477 |
+| Private node | 729632 | 16706282 | 29117060 | 29206280 |
+| Private light client | 729632 | 16706282 | 29112920 | 29206280 |
+| Joint proof | 793664 | 18080537 | 31676330 | 31767560 |
+
+The [trace size table](EVM.md#worst-cases-by-trace-size) covers
+all six supported dimensions. A bad length or chain uses 61 gas
+before transaction costs. At the correct length, all bytes set to
+`ff` attain the worst price and the verifier returns zero. The
+checkpoint fits both reference budgets. The execution examples
+exceed the Sepolia cap. The joint proof also exceeds the Adiri
+batch gas limit. The remaining [proof assumptions](STARK.md#masking-leakage-and-security-limits)
+and [host obligations](ROLES.md#host-contract) still apply.
+
 ## S10 on AArch64 Darwin
 
 Keep every gate below. Use [PIN](../PIN), the same SQLite files,

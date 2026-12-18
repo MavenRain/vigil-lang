@@ -11,6 +11,7 @@ typedef struct {
 } Sha256;
 
 void sha256_start(Sha256 *d);
+const uint32_t *sha256_rounds(void);
 void sha256_write(Sha256 *d, const void *data, size_t n);
 void sha256_end(Sha256 *d, unsigned char out[32]);
 

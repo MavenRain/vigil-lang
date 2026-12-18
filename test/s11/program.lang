@@ -1,0 +1,12 @@
+-- Only the transcript supplies the query indices. Read each
+-- authenticated pair before evaluating the two points and folding.
+def proof_verifier11 : (Program Query : Type 0) ->
+  (transcript : Nat -> Nat -> Nat -> Query -> Program) ->
+  (thenDo : Query -> Query -> Query) ->
+  (readTrace readProduct readShift readBoth readPublic : Query) ->
+  (points : Point11 -> Query) -> (layers : Fold11 -> Query) ->
+  Path Program
+    (verifier11 Program Query transcript thenDo readTrace readProduct readShift readBoth readPublic points layers)
+    (transcript 16 128 80 (thenDo readTrace (thenDo readProduct (thenDo readShift
+      (thenDo readBoth (thenDo readPublic (thenDo (points point11) (layers fold11)))))))) :=
+  fun Program Query transcript thenDo readTrace readProduct readShift readBoth readPublic points layers => refl
