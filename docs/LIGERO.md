@@ -7,8 +7,10 @@ different checks and different open security questions.
 
 ## Try the forecast
 
-Start with a new directory and the [pinned SQLite sources](VALIDATION.md).
-Run these commands at the repository root. Each output file must be new.
+Start at the repository root with the [pinned SQLite sources](VALIDATION.md#s3-on-aarch64-darwin).
+Use a fresh example directory. Pin the Ligero proof in slot 2, then
+prove the same forecast with STARK and pin it in slot 1. The audit
+checks both proofs in one portable copy.
 
 ```text
 make build/store check-s12-laws
@@ -18,12 +20,20 @@ build/store init build/s12/example/live.db
 build/store put build/s12/example/live.db build/s10/complete.lang
 build/store verify-ligero build/s12/example/live.db build/s12/example/payment.vlg forecast 484 0 1 1 1 1 0 0 0 1 0
 build/store pin-ligero build/s12/example/live.db 2 build/s12/example/payment.vlg forecast 484 0 1 1 1 1 0 0 0 1 0
+build/store prove build/s12/example/live.db build/s12/example/payment.vst forecast 484 0 1 1 1 1 0 0 0 1 0
+build/store pin-proof build/s12/example/live.db 1 build/s12/example/payment.vst forecast 484 0 1 1 1 1 0 0 0 1 0
 build/store snapshot build/s12/example/live.db build/s12/example/copy.db
 build/store audit build/s12/example/copy.db
 build/store verify build/s12/example/live.db build/s12/example/copy.db
+build/store export-proof build/s12/example/copy.db 1 build/s12/example/export.vst
+build/store verify-source build/s10/complete.lang build/s12/example/export.vst forecast 484 0 1 1 1 1 0 0 0 1 0
 build/store export-ligero build/s12/example/copy.db 2 build/s12/example/export.vlg
 build/store verify-ligero-source build/s10/complete.lang build/s12/example/export.vlg forecast 484 0 1 1 1 1 0 0 0 1 0
 ```
+
+Both source checks should print `verified`. Each export must match
+the corresponding payment file byte for byte. Use new output paths
+for another run.
 
 Use `prove-ligero DB FILE CLAIM` to generate from stored definitions.
 Use `unpin-ligero DB SLOT FILE` with an exact copy to release a slot.

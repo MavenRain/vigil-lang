@@ -676,9 +676,9 @@ inferred head requires a fresh check through the affected graph. Check
 every scalar bound again. A fresh snapshot audit checks current terms
 from source and compares all stored content to the pinned read.
 
-The first successful S10 proof attachment adds the strict version 4
-execution table. Store up to eight canonical claims and their full
-proofs. Verify them against the freshly checked program in the same
+The first successful proof attachment, VST1 or VLG1, adds the strict
+version 4 execution table. Store up to eight canonical claims and their
+full proofs. Verify them against the freshly checked program in the same
 transaction. Reject any edit that invalidates a pinned proof.
 Ordinary names remain metadata. Protect the required interface
 and any pinned replay subject without walking callers. Include

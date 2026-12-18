@@ -228,9 +228,10 @@ The [snapshot stamp](#a-portable-file) includes the schema and all
 execution bytes in slot order. Audit and export reverify every pin.
 A definition edit must still satisfy every attachment after ordinary
 replay and before commit. Even an equivalent edit can change the
-program digest. To remove a pin, `unpin-proof DB SLOT FILE` needs an
-exact copy of that proof. An empty version 4 database stays at
-version 4. Both pin and unpin advance the revision.
+program digest. To remove a pin, supply an exact copy of the proof.
+Use `unpin-proof DB SLOT FILE` for VST1 and `unpin-ligero DB SLOT FILE`
+for VLG1. An empty version 4 database stays at version 4. Both pin
+and unpin advance the revision.
 
 A name change checks the fixed role and replay interfaces and reads
 at most eight claim records. A pinned replay protects its subject
