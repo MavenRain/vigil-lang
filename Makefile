@@ -953,6 +953,41 @@ check-s12-guest: check-s12-laws check-s12-driver build/store $(S12_NEGATIVE)
 	env TMPDIR="$(CURDIR)/build/s12" $(ERRANDC) run build/s12/driver.lang s12Guest \
 	  $(CURDIR)/build/langc $(CURDIR)/build/store $(CURDIR)/build/s12/roles.wasm $(CURDIR) "$(S12_BAD)"
 
+# S12 C fixtures use only the common trace and arithmetic. The
+# comparison binary also links the S10 verifier and the store.
+S12_C = src/ligero/layout.c src/ligero/encode.c src/ligero/protocol.c
+S12_SHARED = src/kernel/wide.c src/kernel/sha256.c src/stark/field.c \
+             src/stark/hash.c src/stark/trace.c
+S12_HEADERS = $(wildcard src/ligero/*.h test/s12/*.h) $(VHEAD)
+
+.PHONY: check-s12-host check-s12-host-sanitize
+build/s12/profile: test/s12/profile.c src/ligero/layout.c $(S12_HEADERS)
+	mkdir -p build/s12
+	$(TCC) $(CFLAGS) $< src/ligero/layout.c -o $@
+
+build/s12/host: test/s12/host.c $(S12_C) $(S12_SHARED) $(S12_HEADERS)
+	mkdir -p build/s12
+	$(TCC) $(CFLAGS) -DS12_LIGERO $< $(S12_C) $(S12_SHARED) -o $@
+
+build/s12/compare: test/s12/compare.c $(S12_C) $(S12_HEADERS) $(STORE) build/s3-sqlite.o
+	mkdir -p build/s12
+	$(TCC) $(CFLAGS) -Ibuild/sqlite build/s3-sqlite.o $< $(S12_C) $(STORE) -o $@
+
+check-s12-host: build/s10/complete.lang build/s12/profile build/s12/host build/s12/compare
+	$(CC) $(CLANG_FLAGS) -pedantic -Wshadow -Wconversion -isystem build/sqlite -DS12_LIGERO $(S12_C) test/s12/profile.c test/s12/host.c test/s12/compare.c
+	build/s12/profile
+	build/s12/host
+	build/s12/compare build/s10/complete.lang forecast 484 0 1 1 1 1 0 0 0 1 0
+
+check-s12-host-sanitize: build/s10/complete.lang $(S12_HEADERS) $(STORE)
+	mkdir -p build/s12
+	$(CC) $(CFLAGS) $(SANITIZE) test/s12/profile.c src/ligero/layout.c -o build/s12/profile-san
+	$(CC) $(CFLAGS) $(SANITIZE) -DS12_LIGERO test/s12/host.c $(S12_C) $(S12_SHARED) -o build/s12/host-san
+	$(CC) $(CFLAGS) $(SANITIZE) test/s12/compare.c $(S12_C) $(STORE) -lsqlite3 -o build/s12/compare-san
+	build/s12/profile-san
+	build/s12/host-san
+	build/s12/compare-san build/s10/complete.lang replay 1 proof_conversions10
+
 clean:
 	rm -rf build/s12
 	rm -rf build/s11
