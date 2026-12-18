@@ -1,0 +1,5 @@
+def trustProduct12 : (F : Type 0) -> (add mul : F -> F -> F) ->
+  (qm ql qr qo qc a b c d : F) ->
+  Path (Prod F F)
+    (second (gate12 F add mul qm ql qr qo qc (column12 F a b c d)))
+    (pair d d) := fun F add mul qm ql qr qo qc a b c d => refl

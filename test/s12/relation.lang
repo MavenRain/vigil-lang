@@ -1,0 +1,33 @@
+-- Keep the S10 equation linear in the committed values. The second
+-- check separately compares the computed product with the fourth lane.
+def proof_gate12 : (F : Type 0) -> (add mul : F -> F -> F) ->
+  (qm ql qr qo qc a b c d : F) ->
+  Path (Prod F (Prod F F))
+    (gate12 F add mul qm ql qr qo qc (column12 F a b c d))
+    (pair (add (add (add (add qc (mul qm d)) (mul ql a)) (mul qr b)) (mul qo c))
+          (pair (mul a b) d)) :=
+  fun F add mul qm ql qr qo qc a b c d => refl
+
+-- Equality at a message point recovers the original S10 gate. This
+-- premise is not available at an arbitrary codeword coordinate.
+def proof_lift12 : (F : Type 0) -> (add mul : F -> F -> F) ->
+  (qm ql qr qo qc a b c d : F) -> (product : Path F d (mul a b)) ->
+  Path F
+    (first (gate12 F add mul qm ql qr qo qc (column12 F a b c d)))
+    (add (add (add (add qc (mul qm (mul a b))) (mul ql a)) (mul qr b)) (mul qo c)) :=
+  fun F add mul qm ql qr qo qc a b c d product i =>
+    first (gate12 F add mul qm ql qr qo qc (column12 F a b c (at product i)))
+
+-- Transpose a random row weight into the four lanes. Account for
+-- the public constant separately in the sum over the message points.
+def proof_weights12 : (F : Type 0) -> (mul : F -> F -> F) ->
+  (r qm ql qr qo qc : F) ->
+  Path (Prod (Lane12 -> F) F)
+    (weights12 F mul r qm ql qr qo qc)
+    (pair (column12 F (mul r ql) (mul r qr) (mul r qo) (mul r qm)) (mul r qc)) :=
+  fun F mul r qm ql qr qo qc => refl
+
+-- A copy edge contributes to both occurrences, with opposite signs.
+def proof_copy12 : (F : Type 0) -> (add sub : F -> F -> F) -> (r left right : F) ->
+  Path (Prod F F) (copy12 F add sub r left right) (pair (add left r) (sub right r)) :=
+  fun F add sub r left right => refl

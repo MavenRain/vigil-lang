@@ -1,0 +1,48 @@
+-- One immutable lane label. The stationary dual observes both bits.
+-- The finite bound counts labels, not field elements or proof bytes.
+def Lane12 : Type 0 := Bits 2
+def aLane12 : Lane12 := pair false false
+def bLane12 : Lane12 := pair false true
+def cLane12 : Lane12 := pair true false
+def productLane12 : Lane12 := pair true true
+def laneWindow12 : Former :=
+  fixedFormer Lane12 Lane12 (allBits 2)
+    (fun x => x) (fun x => x) (fun x => refl)
+
+-- The arithmetic below is parametric. The caller supplies the field
+-- operations and the checked selectors in S10 order.
+def column12 : (F : Type 0) -> F -> F -> F -> F -> Lane12 -> F :=
+  fun F a b c d lane =>
+    boolIf (first lane) (boolIf (second lane) d c) (boolIf (second lane) b a)
+
+def gate12 : (F : Type 0) -> (add mul : F -> F -> F) ->
+  (qm ql qr qo qc : F) -> (Lane12 -> F) -> Prod F (Prod F F) :=
+  fun F add mul qm ql qr qo qc x =>
+    pair (add (add (add (add qc (mul qm (x productLane12))) (mul ql (x aLane12)))
+                   (mul qr (x bLane12))) (mul qo (x cLane12)))
+         (pair (mul (x aLane12) (x bLane12)) (x productLane12))
+
+-- Each weighted gate contributes four coefficients and a constant.
+-- Add each weighted copy difference to the appropriate occurrences.
+def weights12 : (F : Type 0) -> (mul : F -> F -> F) ->
+  (r qm ql qr qo qc : F) -> Prod (Lane12 -> F) F :=
+  fun F mul r qm ql qr qo qc =>
+    pair (column12 F (mul r ql) (mul r qr) (mul r qo) (mul r qm)) (mul r qc)
+def copy12 : (F : Type 0) -> (add sub : F -> F -> F) -> (r left right : F) -> Prod F F :=
+  fun F add sub r left right => pair (add left r) (sub right r)
+
+-- Update the codeword, linear and quadratic checks at the same point.
+-- The linear weights here are evaluations of the coefficient rows.
+def dot12 : (F : Type 0) -> (add mul : F -> F -> F) ->
+  F -> (Lane12 -> F) -> (Lane12 -> F) -> F :=
+  fun F add mul acc w x =>
+    (fun (step : F -> Lane12 -> F) =>
+      step (step (step (step acc aLane12) bLane12) cLane12) productLane12)
+      (fun total lane => add total (mul (w lane) (x lane)))
+def response12 : (F : Type 0) -> (add sub mul : F -> F -> F) ->
+  Prod F (Prod F F) -> (r s x : Lane12 -> F) -> F -> Prod F (Prod F F) :=
+  fun F add sub mul acc r s x t =>
+    pair (dot12 F add mul (first acc) r x)
+      (pair (dot12 F add mul (first (second acc)) s x)
+        (add (second (second acc))
+          (mul t (sub (mul (x aLane12) (x bLane12)) (x productLane12)))))

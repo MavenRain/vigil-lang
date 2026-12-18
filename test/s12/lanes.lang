@@ -1,0 +1,19 @@
+-- A, B, C and the auxiliary product use all four lane codes.
+def proof_lanes12 : Path (Prod Nat (Prod (Prod Lane12 Lane12) (Prod Lane12 Lane12)))
+  (pair (bound laneWindow12)
+    (pair (pair aLane12 bLane12) (pair cLane12 productLane12)))
+  (pair 4 (pair (pair (pair false false) (pair false true))
+                (pair (pair true false) (pair true true)))) := refl
+
+def proof_laneRoundtrip12 : (x : Lane12) ->
+  Path (Prod Lane12 Lane12)
+    (pair (classOf laneWindow12 x)
+          (readBits laneWindow12 (writeBits laneWindow12 x)))
+    (pair x x) := fun x i => pair x (at (bitsRoundtrip laneWindow12 x) i)
+
+-- An opened coordinate has a separate value in each lane.
+def proof_column12 : (F : Type 0) -> (a b c d : F) ->
+  Path (Prod (Prod F F) (Prod F F))
+    (pair (pair (column12 F a b c d aLane12) (column12 F a b c d bLane12))
+          (pair (column12 F a b c d cLane12) (column12 F a b c d productLane12)))
+    (pair (pair a b) (pair c d)) := fun F a b c d => refl

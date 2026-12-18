@@ -1,0 +1,5 @@
+def forgetMask12 : (F : Type 0) -> (add sub mul : F -> F -> F) ->
+  (u v w : F) -> (r s x : Lane12 -> F) -> (t : F) ->
+  Path F (second (second (response12 F add sub mul (pair u (pair v w)) r s x t)))
+    (mul t (sub (mul (x aLane12) (x bLane12)) (x productLane12))) :=
+  fun F add sub mul u v w r s x t => refl

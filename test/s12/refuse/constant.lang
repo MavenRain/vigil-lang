@@ -1,0 +1,2 @@
+def dropWeight12 : (F : Type 0) -> (mul : F -> F -> F) -> (r m l h o c : F) ->
+  Path F (second (weights12 F mul r m l h o c)) c := fun F mul r m l h o c => refl

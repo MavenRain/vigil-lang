@@ -907,7 +907,33 @@ check-s11-sanitize: check-s11-inputs build-s11-sanitize
 	$(S11_CC) check build/s11/complete.lang
 	$(S11_RUN) all $(S11_KEEP)
 
+# The S12 guest checks extend the S10 program without changing the
+# program used to compare proofs.
+S12_LIBRARY = lib/s12/ligero.lang
+S12_LAWS = test/s12/lanes.lang test/s12/relation.lang test/s12/response.lang
+S12_MISSING = $(filter-out $(S12_LIBRARY) $(S12_LAWS),$(wildcard lib/s12/*.lang test/s12/*.lang))
+
+build/s12/library.lang: build/s10/complete.lang $(S12_LIBRARY)
+	mkdir -p build/s12
+	cat $^ > $@
+
+build/s12/suite.lang: build/s12/library.lang $(S12_LAWS)
+	cat $^ > $@
+
+.PHONY: check-s12-laws
+check: check-s12-laws
+check-s12-laws: build/langc build/s12/suite.lang
+	$(if $(S12_MISSING),$(error unlisted S12 sources $(S12_MISSING)))
+	build/langc check build/s12/library.lang
+	build/langc check build/s12/suite.lang
+	build/langc role-abi build/s12/suite.lang > build/s12/roles.abi
+	cmp test/s9/expected.abi build/s12/roles.abi
+	build/langc roles build/s10/complete.lang -o build/s12/prior.wasm
+	build/langc roles build/s12/suite.lang -o build/s12/roles.wasm
+	cmp build/s12/prior.wasm build/s12/roles.wasm
+
 clean:
+	rm -rf build/s12
 	rm -rf build/s11
 	rm -rf build/s10
 	rm -f build/s3-sqlite.o build/store build/store-test build/store-corpus build/store-cli
