@@ -11,6 +11,7 @@ S8 checks [votes, agreement and authorized handoffs](docs/PROTOCOL.md).
 S9 emits [one local wasm32 module for three roles](docs/ROLES.md).
 S10 checks [bounded execution proofs](docs/STARK.md).
 S11 emits [checkpoint and execution verifiers](docs/EVM.md).
+S12 checks [Ligero on the same execution trace](docs/LIGERO.md).
 [Status](docs/STATUS.md) lists what runs. The
 [decision record](docs/PLAN.md#12-questions-for-s1) numbers the rulings
 Q1 to Q14. R1 to R9 are the fixed requirements in the same plan.
@@ -784,6 +785,24 @@ for exact-length invalid inputs. Check the short rejection cost
 for wrong lengths and chain IDs. Compare with the local Sepolia
 and Adiri limits before reporting whether a transaction can fit.
 
+### S12 Ligero
+
+Use the admitted S10 definitions, public claim, kernel observations,
+trace and hash choices for [VLG1](docs/LIGERO.md). Keep the four
+lane labels as a fixed observation of two bits. Check one weighted
+linear system for the selectors, public constant and all copies.
+Enforce the product lane at the message points. Bind the public
+trace and column root before computing weights. Bind the three
+masked responses before selecting 128 distinct columns. Check the
+message conditions and all three evaluations at each authenticated
+opening. Derive the exact size from the trace. Reject extra bytes.
+
+Give each proof format its own commands. Allow both in the same
+eight slots. Reconstruct and verify each saved claim under the
+current program. A format mismatch or an unknown prefix fails.
+Keep the S11 execution argument unchanged. VLG1 uses one repetition
+in the base field. Its security analysis remains open under R6.
+
 ### Agent tooling, discovery and funding (R9)
 
 - **S13 agent tooling.** Provide one canonical form per operation with
@@ -810,11 +829,11 @@ remain open.
 | Item | Evidence still required |
 |---|---|
 | O1. Kernel | S2 checks the rules above and bounds each scalar entry. A formal metatheory and a machine-checked proof of the C implementation remain open. Extend the same checks before admitting each later former or entry shape. |
-| O2. Finite formers | S4 checks the cell and dual interface, four worlds and twisted finite monoids. S5 adds confirmation. S6 adds fixed observations of sums, runs, outlooks and evidence. S7 adds bounded slots, a public comparison and recovery observations. S8 adds four protocol observations. S9 adds four fixed role observations. S10 adds execution channels and replay decisions. S11 adds a paired opening observation. Each new window still needs its own derivation, bound and laws. |
+| O2. Finite formers | S4 checks the cell and dual interface, four worlds and twisted finite monoids. S5 adds confirmation. S6 adds fixed observations of sums, runs, outlooks and evidence. S7 adds bounded slots, a public comparison and recovery observations. S8 adds four protocol observations. S9 adds four fixed role observations. S10 adds execution channels and replay decisions. S11 adds a paired opening observation. S12 adds a four-lane observation. Each new window still needs its own derivation, bound and laws. |
 | O3. Protocol | S8 checks the bounded protocol, signed handoffs and conditional safety and service. Discharge trusted enrollment, durable locks, application validity, delivery, synchronization and actual coverage for any deployment. No bound on reaching restoration follows. |
-| O4. Store | S3 checks reuse, atomic updates and snapshot freshness. S4 through S11 replay guest definitions. S6 appends the Evidence term tags. S8 appends the verification forms. S9 compares audited module bytes. S10 checks pinned executions and their portable copies. S11 compares verifier and input bytes. Each new rule still needs a checked record. |
-| O5. Targets | S9 checks the five projections, guard interface and Wasm bounds. S11 derives and meters gas locally. Prove compiler refinement and the resource accounting formally. Discharge the host obligations for any deployment. Demonstrate both proof systems with the same relation. |
-| S10 security | Prove the circuit refinement, privacy simulation and round-by-round soundness of the composed protocol. Justify the concrete commitments, transcript and parameters for quantum adversaries. |
+| O4. Store | S3 checks reuse, atomic updates and snapshot freshness. S4 through S12 replay guest definitions. S6 appends the Evidence term tags. S8 appends the verification forms. S9 compares audited module bytes. S10 checks pinned executions and their portable copies. S11 compares verifier and input bytes. S12 audits mixed proof formats. Each new rule still needs a checked record. |
+| O5. Targets | S9 checks the five projections, guard interface and Wasm bounds. S11 derives and meters gas locally. S12 compares both proof systems on the same relation. Prove compiler refinement and the resource accounting formally. Discharge the host obligations for any deployment. |
+| S10 and S12 security | Prove the circuit refinement, privacy simulation and round-by-round soundness for each protocol. Justify the concrete commitments, transcripts and parameters for quantum adversaries. |
 | O6. Agent adoption | Supply S13 canonical formatting, structured JSON diagnostics with counts and fix hints, `SKILL.md` with graded examples, TinyCC MCP server and Python/Rust token comparison. Deliver S14 discovery, funding files, x402 pricing (provisional per Q14) and traffic measurements. |
 
 ## 10. Milestones

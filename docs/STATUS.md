@@ -1,5 +1,11 @@
 # Vigil status
 
+S12 checks [Ligero](LIGERO.md) and STARK proofs of the same
+execution. The slot 42 forecast uses 92728 bytes in VLG1 and
+509376 bytes in VST1. The [comparison](LIGERO.md#costs-and-limits)
+also covers checker replay, the node, the light client and their
+joint decision. These are prototype measurements.
+
 S11 emits [EVM and Wasm verifiers](EVM.md) for checkpoints and
 VST1 executions. The checks use local Sepolia and Adiri fixtures.
 The 164-byte checkpoint fits both local gas budgets. At full
@@ -89,7 +95,7 @@ It follows the [14 decisions](PLAN.md#12-questions-for-s1) and the
   and replay of checked decisions. A joint proof shares its hidden
   inputs between the node and the light client. The first slot 42
   forecast used 2126 active rows and a 509376-byte proof. The store
-  checks pinned proofs in edits, audits and portable snapshots.
+  checks both proof formats in edits, audits and portable snapshots.
 - The checkpoint verifier returns the light client's receipt code
   for one pinned phase. The execution verifier checks a full proof
   and public openings for one program and statement. Source and
@@ -102,9 +108,10 @@ It follows the [14 decisions](PLAN.md#12-questions-for-s1) and the
 ## What remains
 
 The execution verifier still checks the program and primitive
-observations. There is no proof of kernel execution. Trace and FRI
-masking are implemented. A full privacy simulation and an analysis
-of soundness against quantum adversaries remain open.
+observations. There is no proof of kernel execution. S10 masks the
+trace and FRI queries. S12 masks the encoded lanes and three
+responses. Privacy simulation and analysis of soundness against
+quantum adversaries remain open for both.
 
 The S9 module selects from signed examples checked at admission.
 New signature bytes require a new check. The host supplies a
@@ -128,6 +135,6 @@ loss premise uses only p, q, V and V*. Neither a warning nor a
 forecast establishes a missed deadline. There is no bound on
 obtaining restoration.
 
-Each new observation still needs its own proof. Ligero is S12.
+Each new observation still needs its own proof.
 Agent tooling is S13. Prices and endpoints
 wait for S14. See [the slices](PLAN.md#10-slices).

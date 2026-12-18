@@ -1,4 +1,4 @@
-# Working on vigil-lang at S11
+# Working on vigil-lang at S12
 
 Use the [kernel](docs/KERNEL.md) and [entry rules](docs/SAFETY.md)
 for Vigil. The [S1 probes](probe/CAPABILITY.md) describe the seed.
@@ -7,7 +7,7 @@ Start with
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
 
-## Commands at S11
+## Commands at S12
 
 Work from the repository root. Use this checkout's `build/langc`.
 A bare `langc` may run a different language. See [PIN](PIN) for
@@ -50,6 +50,9 @@ versions and the [kit guide](docs/host/README.md) for background.
 | `make check-s11-laws` | Check the [verifier laws](test/s11/), the client and the unchanged S9 module. Included in `make check`. |
 | `make check-s11 ERRANDC=... INTERP=... EVM=...` | Supply the two absolute paths and the local Geth evm tool. Compare [checkpoint and execution verifiers](docs/EVM.md) and measure gas. |
 | `make check-s11-sanitize ERRANDC=... INTERP=... EVM=...` | Repeat with instrumented C programs and system SQLite. |
+| `make check-s12-laws` | Check the Ligero guest and the S9 role bytes. Included in `make check`. |
+| `make check-s12 ERRANDC=...` | Supply an absolute errand-lang compiler path. Check [Ligero](docs/LIGERO.md), both proof formats, edits and portable snapshots. |
+| `make check-s12-sanitize ERRANDC=...` | Repeat the guest, host and store checks with instrumented C and system SQLite. |
 
 Keep all kit inputs, including its trap cases. Only `make check-kit`
 uses the old compiler under `build/kit/`. For Vigil, any trap fails.
@@ -89,6 +92,11 @@ delivery submission to stay within the signature check limit.
 Use a new absolute directory for `S11_OUT` to keep generated files.
 Keep the proof bytes intact. Test both local chain profiles and
 include rejected arguments in the gas checks.
+For S12, keep the guest laws and refusals ahead of the changes to
+`lib/s12/`. Test store changes in `test/s12/store.c` and the checked
+driver. Run `check-s12-guest`, `check-s12-host` and `check-s12-store`
+separately for a focused check. Use `build/s10/complete.lang` for
+cross-format comparisons. Keep the S11 execution input VST1 only.
 
 ## Slices
 
@@ -109,7 +117,7 @@ S3 adds checked transactions. Store identities are local test values.
 | S9 | Produce a Wasm module for the node, the validator and the light client. |
 | S10 | Prove executions with a hash-based STARK and FRI. |
 | S11 | Emit EVM verifier bytecode for checkpoints and execution proofs. |
-| S12 | Add Ligero over the same trace. |
+| S12 | Verify Ligero over the same trace and audit mixed proof attachments. |
 | S13 | Add `langc fmt`, `langc check --json`, `SKILL.md`, `langc mcp` and a token comparison with Python and Rust. |
 | S14 | Prepare discovery, pricing and funding files. Offer one paid endpoint and measure usage. |
 

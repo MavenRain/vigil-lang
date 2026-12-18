@@ -20,9 +20,10 @@ SAMPLES = $(addprefix build/s2/,entries.wasm equality.wasm functions.wasm sigma.
 IR_SAMPLES = build/s2/lazy.wasm build/s2/proof-trap.wasm
 MODULES = $(patsubst test/s2/%.lang,build/s2/%.wasm,$(LAWS)) $(SAMPLES) $(IR_SAMPLES)
 REFUSALS = test/refusals.c $(SYNTAX) $(KERNEL)
-STORE_SRC = $(wildcard src/store/*.c src/stark/*.c)
+S12_C = src/ligero/layout.c src/ligero/encode.c src/ligero/protocol.c
+STORE_SRC = $(wildcard src/store/*.c src/stark/*.c) $(S12_C)
 STORE = $(STORE_SRC) $(SYNTAX) $(KERNEL) $(VERIFIER)
-STORE_HEADERS = $(VHEAD)
+STORE_HEADERS = $(VHEAD) $(wildcard src/ligero/*.h)
 STORE_LAWS = $(wildcard test/s3/*.lang)
 STORE_REFUSALS = $(wildcard test/s3/refuse/*.lang)
 
@@ -928,7 +929,7 @@ build/s12/refuse/%.lang: build/s12/suite.lang test/s12/refuse/%.lang
 	mkdir -p build/s12/refuse
 	cat $^ > $@
 
-build/s12/driver.lang: build/s10/driver.lang tools/s12.lang
+build/s12/driver.lang: build/s10/driver.lang tools/s12.lang tools/s12-store.lang
 	mkdir -p build/s12
 	cat $^ > $@
 
@@ -955,10 +956,10 @@ check-s12-guest: check-s12-laws check-s12-driver build/store $(S12_NEGATIVE)
 
 # S12 C fixtures use only the common trace and arithmetic. The
 # comparison binary also links the S10 verifier and the store.
-S12_C = src/ligero/layout.c src/ligero/encode.c src/ligero/protocol.c
+S12_CONTROL = src/kernel/wide.c src/kernel/sha256.c $(wildcard src/stark/*.c)
 S12_SHARED = src/kernel/wide.c src/kernel/sha256.c src/stark/field.c \
              src/stark/hash.c src/stark/trace.c
-S12_HEADERS = $(wildcard src/ligero/*.h test/s12/*.h) $(VHEAD)
+S12_HEADERS = $(wildcard test/s12/*.h) $(STORE_HEADERS)
 
 .PHONY: check-s12-host check-s12-host-sanitize
 build/s12/profile: test/s12/profile.c src/ligero/layout.c $(S12_HEADERS)
@@ -969,24 +970,68 @@ build/s12/host: test/s12/host.c $(S12_C) $(S12_SHARED) $(S12_HEADERS)
 	mkdir -p build/s12
 	$(TCC) $(CFLAGS) -DS12_LIGERO $< $(S12_C) $(S12_SHARED) -o $@
 
-build/s12/compare: test/s12/compare.c $(S12_C) $(S12_HEADERS) $(STORE) build/s3-sqlite.o
+build/s12/control: test/s12/host.c $(S12_CONTROL) $(S12_HEADERS)
 	mkdir -p build/s12
-	$(TCC) $(CFLAGS) -Ibuild/sqlite build/s3-sqlite.o $< $(S12_C) $(STORE) -o $@
+	$(TCC) $(CFLAGS) -DS12_CONTROL $< $(S12_CONTROL) -o $@
 
-check-s12-host: build/s10/complete.lang build/s12/profile build/s12/host build/s12/compare
+build/s12/compare: test/s12/compare.c $(S12_HEADERS) $(STORE) build/s3-sqlite.o
+	mkdir -p build/s12
+	$(TCC) $(CFLAGS) -Ibuild/sqlite build/s3-sqlite.o $< $(STORE) -o $@
+
+check-s12-host: build/s10/complete.lang build/s12/profile build/s12/control build/s12/host build/s12/compare
 	$(CC) $(CLANG_FLAGS) -pedantic -Wshadow -Wconversion -isystem build/sqlite -DS12_LIGERO $(S12_C) test/s12/profile.c test/s12/host.c test/s12/compare.c
 	build/s12/profile
+	build/s12/control
 	build/s12/host
 	build/s12/compare build/s10/complete.lang forecast 484 0 1 1 1 1 0 0 0 1 0
 
+check-s12-host-sanitize check-s12-store-sanitize: export ASAN_OPTIONS := abort_on_error=1:exitcode=66
+check-s12-host-sanitize check-s12-store-sanitize: export UBSAN_OPTIONS := abort_on_error=1:exitcode=66
 check-s12-host-sanitize: build/s10/complete.lang $(S12_HEADERS) $(STORE)
 	mkdir -p build/s12
 	$(CC) $(CFLAGS) $(SANITIZE) test/s12/profile.c src/ligero/layout.c -o build/s12/profile-san
+	$(CC) $(CFLAGS) $(SANITIZE) -DS12_CONTROL test/s12/host.c $(S12_CONTROL) -o build/s12/control-san
 	$(CC) $(CFLAGS) $(SANITIZE) -DS12_LIGERO test/s12/host.c $(S12_C) $(S12_SHARED) -o build/s12/host-san
-	$(CC) $(CFLAGS) $(SANITIZE) test/s12/compare.c $(S12_C) $(STORE) -lsqlite3 -o build/s12/compare-san
+	$(CC) $(CFLAGS) $(SANITIZE) test/s12/compare.c $(STORE) -lsqlite3 -o build/s12/compare-san
 	build/s12/profile-san
+	build/s12/control-san
 	build/s12/host-san
 	build/s12/compare-san build/s10/complete.lang replay 1 proof_conversions10
+
+# Each driver creates fresh directories under S12_OUT. Keep both
+# formats in one portable store over the exact S10 program.
+S12_OUT ?= $(CURDIR)/build/s12
+S12_CC = $(CURDIR)/build/langc
+S12_DB = $(CURDIR)/build/store
+S12_TEST = $(CURDIR)/build/s12/store-check
+S12_RUN = env TMPDIR="$(S12_OUT)" $(ERRANDC) run build/s12/driver.lang s12Store \
+          $(S12_CC) $(S12_DB) $(CURDIR)/build/s12/roles.wasm $(CURDIR) $(S12_TEST)
+
+build/s12/store-check: test/s12/store.c $(STORE) $(STORE_HEADERS) build/s3-sqlite.o
+	mkdir -p build/s12
+	$(TCC) $(CFLAGS) -Ibuild/sqlite build/s3-sqlite.o $< $(STORE) -o $@
+
+.PHONY: check-s12-store check-s12-store-sanitize check-s12 check-s12-sanitize
+check-s12-store: check-s12-laws check-s12-driver build/store build/s12/store-check
+	$(CC) $(CLANG_FLAGS) -pedantic -Wshadow -Wconversion -isystem build/sqlite src/store.c test/s12/store.c $(STORE_SRC)
+	$(S12_RUN)
+
+check-s12-store-sanitize: S12_CC = $(CURDIR)/build/s12/langc-san
+check-s12-store-sanitize: S12_DB = $(CURDIR)/build/s12/store-san
+check-s12-store-sanitize: S12_TEST = $(CURDIR)/build/s12/store-check-san
+check-s12-store-sanitize: check-s12-laws check-s12-driver $(S12_NEGATIVE)
+	$(CC) $(CFLAGS) $(SANITIZE) $(VIGIL) -o $(S12_CC)
+	$(CC) $(CFLAGS) $(SANITIZE) src/store.c $(STORE) -lsqlite3 -o $(S12_DB)
+	$(CC) $(CFLAGS) $(SANITIZE) test/s12/store.c $(STORE) -lsqlite3 -o $(S12_TEST)
+	$(S12_CC) check build/s12/suite.lang
+	$(S12_CC) roles build/s12/suite.lang -o build/s12/roles-san.wasm
+	cmp build/s12/roles.wasm build/s12/roles-san.wasm
+	env TMPDIR="$(S12_OUT)" $(ERRANDC) run build/s12/driver.lang s12Guest \
+	  $(S12_CC) $(S12_DB) $(CURDIR)/build/s12/roles.wasm $(CURDIR) "$(S12_BAD)"
+	$(S12_RUN)
+
+check-s12: check-s12-guest check-s12-host check-s12-store
+check-s12-sanitize: check-s12-host-sanitize check-s12-store-sanitize
 
 clean:
 	rm -rf build/s12

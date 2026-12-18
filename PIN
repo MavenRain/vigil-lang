@@ -27,3 +27,5 @@ wasmtime --version: wasmtime 48.0.1 (7bac2c277 2026-08-24)
 evm --version: evm version 1.14.12-stable
 S11 gate date: 2026-12-17
 S11 SQLite: same files as S3
+S12 gate date: 2026-12-18
+S12 SQLite: same files as S3

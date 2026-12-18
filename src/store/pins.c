@@ -60,8 +60,7 @@ static int check_row(Plan *p, const Machine *m, Hash d, sqlite3_stmt *q) {
     return fault(p->r,"PROOF_INPUT",NULL,"malformed saved claim or proof size");
   Execution x = {0};
   int ok = execution(p,m,&c,&x) &&
-           stark_verify(&x.trace,&production_suite,statement(&production_suite,d,&x),
-                        blob,(size_t)size);
+           verify_attachment(&x.trace,statement(&production_suite,d,&x),blob,(size_t)size);
   free(x.trace.row);
   return ok || fault(p->r,"PROOF_INVALID",NULL,"saved proof does not verify");
 }

@@ -239,6 +239,29 @@ changing the proof. Every successful rename still changes the
 snapshot stamp. This store provides consistency checks. It cannot
 authenticate an external copy or establish the truth of host inputs.
 
+### Mix proof formats
+
+The [Ligero commands](LIGERO.md#try-the-forecast) use the same
+slots, public claim and version 4 table. A VLG1 proof can be the
+first attachment. No schema change is needed for an existing VST1
+store. Choose the command that matches the proof.
+
+| Operation | VST1 | VLG1 |
+|---|---|---|
+| Prove from source | `prove-source` | `prove-ligero-source` |
+| Verify against source | `verify-source` | `verify-ligero-source` |
+| Prove from storage | `prove` | `prove-ligero` |
+| Verify against storage | `verify-proof` | `verify-ligero` |
+| Attach | `pin-proof` | `pin-ligero` |
+| Export | `export-proof` | `export-ligero` |
+| Remove | `unpin-proof` | `unpin-ligero` |
+
+Each stored proof starts with its format. The audit reconstructs
+the public execution, selects one verifier by those four bytes and
+checks the full proof. Unknown prefixes and failed checks reject
+the transaction. An explicit command refuses the other format,
+including on export and removal. S11 still takes VST1 only.
+
 ## A portable file
 
 The working database created by `init` uses a write-ahead log (WAL).

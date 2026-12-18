@@ -41,7 +41,19 @@ int check_proofs(Plan *p, const Machine *m);
 int pin_execution(sqlite3 *db, int slot, const Execution *x, const Proof *proof, Report *r);
 int unpin_execution(sqlite3 *db, int slot, const Proof *proof, Report *r);
 int fetch_execution(sqlite3 *db, int slot, Proof *proof, Report *r);
-int proof_request(sqlite3 *db, const char *op, const char *input,
+typedef enum {
+  PROOF_PROVE, PROOF_VERIFY, PROOF_PIN, PROOF_UNPIN, PROOF_EXPORT
+} ProofAction;
+typedef struct {
+  const char *name;
+  ProofAction action;
+  int source;
+  const struct ProofSystem *system;
+} ProofCommand;
+
+const ProofCommand *proof_command(const char *name);
+int verify_attachment(const Trace *trace, Hash claim, const unsigned char *bytes, size_t n);
+int proof_request(sqlite3 *db, const ProofCommand *cmd, const char *input,
                   int argc, char **args, Report *r);
 
 #endif

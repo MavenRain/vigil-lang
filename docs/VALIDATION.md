@@ -1,5 +1,60 @@
 # Validation
 
+## S12 on AArch64 Darwin
+
+Use the [pinned tools](../PIN), the S3 SQLite sources and an
+absolute path to the errand-lang compiler. Run each target in
+a separate make process. Use `check-s12` for the three ordinary
+checks together. The optional `S12_OUT` names an existing writable
+parent for temporary store directories. They expire at driver exit.
+
+```text
+make check-s12-guest ERRANDC=/path/to/errand-langc
+make check-s12-host
+make check-s12-store ERRANDC=/path/to/errand-langc
+make check-s12-sanitize ERRANDC=/path/to/errand-langc
+```
+
+The [guest gate](../tools/s12.lang) checks 36 refusals against the
+file list and exact diagnostic names in both source and storage.
+The integrated suite has 1395 definitions, two tests, six contracts,
+265 proofs and 59 entries. The five role exports have the same ABI
+and module bytes as S9. The snapshot still audits and verifies
+after the rejected edits.
+
+The [host checks](../test/s12/host.c) run one small trace with STARK
+and then Ligero. They change a result, copy wiring and the padded
+suffix. They poison private values for verification. VLG1 runs cover
+all six padded sizes, copies across groups, noncanonical residues,
+wrong lengths, headers, masks, response coefficients, indices and
+paths. A changed product can agree at opened points and still fail
+the message check. The [comparison](LIGERO.md#costs-and-limits)
+uses the same S10 definitions and statement for both proofs.
+
+The [store gate](../tools/s12-store.lang) proves a forecast from
+source and verifies it from storage. It reverses the direction for
+replay and the joint private claim. It rejects swapped formats, a
+different program, changed public inputs, extra private arguments
+and trailing bytes. The first Ligero pin upgrades a version 3 store.
+Rejected changes leave the earlier snapshot current. An occupied
+slot cannot be replaced. An output file cannot be overwritten.
+
+The mixed snapshot contains VST1 and VLG1 forecasts, a VLG1 replay
+of 87 kernel observations and a joint VLG1 decision in slot 8.
+The [C fixture](../test/s12/store.c) checks the audit independently
+on in-memory copies. It changes a prefix, root, size, result, replay
+proof and last claim, checks each refusal and restores the original
+stamp. A separate portable copy rejects a program edit, a protected
+rename and incorrect removals. Both exports match byte for byte.
+After all pins are removed, the same edit passes, reuses derivations
+and replays obligations. The old proofs fail on the edited program.
+
+The sanitizer gate repeats the host, guest and store tests with
+Clang AddressSanitizer and UndefinedBehaviorSanitizer. The ordinary
+store uses TinyCC and the pinned SQLite. The instrumented binaries
+use system SQLite. The [limits](LIGERO.md#costs-and-limits) apply
+to all results.
+
 ## S11 on AArch64 Darwin
 
 Use the tools in [PIN](../PIN) and the S3 SQLite files. Keep the

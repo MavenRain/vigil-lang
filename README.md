@@ -9,6 +9,10 @@ available guarantees a block. For the payment, timely delivery of x is
 also needed. Securing D instead of C is the other minimal repair. The
 forecast never gets the authority to finalize anything.
 
+**S12 Ligero.** [Compare two proofs of the slot 42 forecast](docs/LIGERO.md).
+The store can keep both formats in one portable snapshot. The
+Ligero prototype has no established security level.
+
 **S11 local verification.** [Check a checkpoint or execution proof](docs/EVM.md)
 with the same verifier on Wasm and the EVM. The checks measure gas
 locally. Some arguments exceed the transaction limits.
@@ -78,6 +82,7 @@ lattice assumptions.
 | Check which keys authorize a block or restart | [Protocol example](docs/PROTOCOL.md) | Verify votes and a separate recovery quorum against their ordered rosters. |
 | Call three roles on one instance | [Wasm roles](docs/ROLES.md) | Check a handoff, the first successor payment and both receipt positions. |
 | Verify a proof on both targets | [Local verifiers](docs/EVM.md) | Check the slot 42 result and measure the gas for a malformed argument. |
+| Compare two execution proofs | [Ligero and STARK](docs/LIGERO.md) | Prove the same forecast and audit both attachments in one store. |
 | Automate files, processes or HTTP today | errand-lang | Run a check and collect diagnostics. |
 
 ## Try the sample
@@ -172,6 +177,7 @@ All three return 1. The middle test checks rejection.
 - [Protocol](docs/PROTOCOL.md) covers signed votes, agreement and recovery.
 - [Wasm roles](docs/ROLES.md) gives the five calls, guard contract and bounds.
 - [Execution proofs](docs/STARK.md) gives the relation, proof format and measurements.
+- [Ligero](docs/LIGERO.md) gives the second format, shared trace and measured costs.
 - [The design](design/DESIGN.md) gives the meaning, the interface and
   the three laws. The three Cubical Agda modules stay external, so
   the design's relative links to them do not resolve here.

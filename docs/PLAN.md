@@ -13,6 +13,8 @@ repairs. It must refuse a forecast that claims to finalize a block.
 **S8 checks signatures, quorum agreement and authority changes.**
 **S9 emits [one Wasm module for three local roles](ROLES.md).**
 **S10 checks [execution proofs with STARK and FRI](STARK.md).**
+**S11 emits [local EVM and Wasm verifiers](EVM.md).**
+**S12 checks [Ligero over the S10 trace](LIGERO.md).**
 [Status](STATUS.md) and [validation](VALIDATION.md) describe them.
 Sections 2 and 12 record decisions. The remaining implementation
 plans are proposals unless marked USER. The S numbers track
@@ -182,6 +184,8 @@ base. Each quotient fixes its window before comparing states.
   observation. The full certificates and reasons remain available
   when checking the projection to a word.
 - S10 checks [an execution channel and a replay record](STARK.md#the-machine).
+- S12 checks [four lane labels](LIGERO.md#guest-and-host-responsibilities)
+  with the stationary dual and a fixed two-bit observation.
 
 Pass the signature, observer, finite image and its evidence together
 as a first-class value. For each quotient require a bound and an
@@ -303,7 +307,11 @@ zero knowledge and post-quantum soundness without lattice assumptions.
 The [remaining analysis](STARK.md#masking-leakage-and-security-limits)
 is needed before making either claim. S11 keeps the VST1 proof
 intact and authenticates additional public column openings.
-Add Ligero over the same trace in S12.
+[S12](LIGERO.md) uses the same checked program, trace and public
+statement. It checks three masked responses over one column tree.
+The store verifies VST1 and VLG1 attachments together. The
+[measurements](LIGERO.md#costs-and-limits) cover the same five
+claims. Neither proof system has an established security level here.
 
 ## 9. Agent adoption, discovery and funding (R9)
 
@@ -336,7 +344,7 @@ Add Ligero over the same trace in S12.
 | S9 | Implemented [one local wasm32 module](ROLES.md) for the node, validator and light client, with a checked host boundary, forecast and audit (Q13). |
 | S10 | Implemented [bounded execution proofs](STARK.md) with a hash-based STARK and FRI. The security analysis remains open. |
 | S11 | Implemented [local EVM and Wasm verifiers](EVM.md) for checkpoints and execution proofs. Measured gas and checked the chain limits. |
-| S12 | Ligero over the same trace. |
+| S12 | Implemented [Ligero](LIGERO.md) on the same trace, compared both proof systems and checked mixed attachments. Security analysis remains open. |
 | S13 | `langc fmt`, `langc check --json`, `SKILL.md`, `langc mcp`, token comparison. |
 | S14 | Discovery, pricing and funding files. One paid endpoint. Traffic measurement. |
 

@@ -7,7 +7,7 @@ typedef enum {
   MODE_SOURCE, MODE_PROOF_READ, MODE_PROOF_WRITE
 } OpenMode;
 
-static OpenMode command_mode(int argc, char **argv) {
+static OpenMode command_mode(int argc, char **argv, const ProofCommand *proof) {
   static const struct {
     const char *op;
     int args;
@@ -29,12 +29,11 @@ static OpenMode command_mode(int argc, char **argv) {
       return commands[i].mode;
   const char *op = argv[1];
   if (!strcmp(op,"verifier") || !strcmp(op,"calldata")) return MODE_PROOF_READ;
-  if (!strcmp(op,"bench-source") || !strcmp(op,"prove-source") ||
-      !strcmp(op,"verify-source")) return MODE_SOURCE;
-  if (!strcmp(op,"prove") || !strcmp(op,"verify-proof") ||
-      !strcmp(op,"export-proof")) return MODE_PROOF_READ;
-  if (!strcmp(op,"pin-proof") || !strcmp(op,"unpin-proof")) return MODE_PROOF_WRITE;
-  return MODE_BAD;
+  if (!strcmp(op,"bench-source")) return MODE_SOURCE;
+  if (!proof) return MODE_BAD;
+  if (proof->source) return MODE_SOURCE;
+  return proof->action == PROOF_PIN || proof->action == PROOF_UNPIN ?
+         MODE_PROOF_WRITE : MODE_PROOF_READ;
 }
 
 static int read_only(sqlite3 **db, const char *path, Report *r) {
@@ -89,6 +88,10 @@ int main(int argc, char **argv) {
                    "store prove|verify-proof DB PROOF CLAIM\n"
                    "store pin-proof DB SLOT PROOF CLAIM\n"
                    "store unpin-proof|export-proof DB SLOT PROOF\n"
+                   "store prove-ligero-source|verify-ligero-source FILE PROOF CLAIM\n"
+                   "store prove-ligero|verify-ligero DB PROOF CLAIM\n"
+                   "store pin-ligero DB SLOT PROOF CLAIM\n"
+                   "store unpin-ligero|export-ligero DB SLOT PROOF\n"
                    "store verifier DB OUTPUT CLAIM\n"
                    "store calldata DB OUTPUT PROOF CLAIM\n");
     return 2;
@@ -96,7 +99,8 @@ int main(int argc, char **argv) {
   Report r = {0};
   sqlite3 *db = NULL;
   const char *op = argv[1];
-  OpenMode mode = command_mode(argc,argv);
+  const ProofCommand *proof = proof_command(op);
+  OpenMode mode = command_mode(argc,argv,proof);
   int ok = 0;
   switch (mode) {
     case MODE_BAD:
@@ -124,7 +128,7 @@ int main(int argc, char **argv) {
   if (ok && !strcmp(op,"bench-source")) ok = benchmark(argv[2],argc-3,argv+3,&r);
   else if (ok && (!strcmp(op,"verifier") || !strcmp(op,"calldata")))
     ok = v11_request(db,argv[2],!strcmp(op,"calldata"),argc-3,argv+3,&r);
-  else if (ok && execution_op) ok = proof_request(db,op,argv[2],argc-3,argv+3,&r);
+  else if (ok && proof) ok = proof_request(db,proof,argv[2],argc-3,argv+3,&r);
   else if (ok) ok = request(db,argc,argv,&r);
   if (db && sqlite3_close(db) != SQLITE_OK) ok = db_fault(db,&r);
   if (ok && !execution_op && strcmp(op,"query") && strcmp(op,"stamp") && strcmp(op,"detail")) {
