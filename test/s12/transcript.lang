@@ -1,0 +1,18 @@
+-- Bind the public statement and the column root before the weights.
+-- Bind each response, in order, before drawing any column indices.
+def proof_transcript12 :
+  (S Root Seed Weights Code Linear Quadratic : Type 0) ->
+  (commit : S -> Root -> Seed) -> (draw : Seed -> Weights) ->
+  (absorb : Seed -> Weights -> Code -> Seed) ->
+  (addLinear : Seed -> Linear -> Seed) ->
+  (addQuadratic : Seed -> Quadratic -> Seed) ->
+  (sample : Seed -> List Nat) ->
+  (s : S) -> (root : Root) -> (v : Code) -> (q : Linear) -> (p : Quadratic) ->
+  Path (Prod Weights (List Nat))
+    (transcript12 S Root Seed Weights Code Linear Quadratic
+      commit draw absorb addLinear addQuadratic sample s root v q p)
+    (pair (draw (commit s root))
+      (sample (addQuadratic
+        (addLinear (absorb (commit s root) (draw (commit s root)) v) q) p))) :=
+  fun S Root Seed Weights Code Linear Quadratic commit draw absorb
+      addLinear addQuadratic sample s root v q p => refl

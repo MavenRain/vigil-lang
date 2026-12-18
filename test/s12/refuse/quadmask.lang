@@ -1,0 +1,3 @@
+def cancelMask12 : Path Bool
+  (masks12 Bool (fun a b => boolIf a (neg b) b) (fun a b => boolIf a b (neg b))
+    false 2 (fun i => pair false (pair false true))) true := refl

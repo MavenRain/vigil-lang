@@ -1,0 +1,3 @@
+def overlapDomain12 : Path Bool
+  (domain12 Nat (fun a b => natEq a b) 2 3
+    (fun i => boolIf (natEq i 4) 1 i)) true := refl

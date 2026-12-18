@@ -1,0 +1,1 @@
+def highQuadratic12 : Path Bool (degrees12 4 8 (pair 8 (pair 11 16))) true := refl

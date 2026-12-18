@@ -1,0 +1,3 @@
+def cancelPoints12 : Path Bool
+  (messages12 Bool (fun a b => boolIf a (neg b) b) (fun a b => boolIf a b (neg b))
+    false 3 false (fun i => false) (fun i => neg (natEq i 0))) true := refl

@@ -909,9 +909,13 @@ check-s11-sanitize: check-s11-inputs build-s11-sanitize
 
 # The S12 guest checks extend the S10 program without changing the
 # program used to compare proofs.
-S12_LIBRARY = lib/s12/ligero.lang
-S12_LAWS = test/s12/lanes.lang test/s12/relation.lang test/s12/response.lang
+S12_LIBRARY = lib/s12/ligero.lang lib/s12/transcript.lang lib/s12/accept.lang
+S12_LAWS = test/s12/lanes.lang test/s12/relation.lang test/s12/response.lang \
+           test/s12/transcript.lang test/s12/limits.lang test/s12/queries.lang \
+           test/s12/messages.lang test/s12/accept.lang test/s12/example.lang
 S12_MISSING = $(filter-out $(S12_LIBRARY) $(S12_LAWS),$(wildcard lib/s12/*.lang test/s12/*.lang))
+S12_BAD = $(sort $(notdir $(wildcard test/s12/refuse/*.lang)))
+S12_NEGATIVE = $(addprefix build/s12/refuse/,$(S12_BAD))
 
 build/s12/library.lang: build/s10/complete.lang $(S12_LIBRARY)
 	mkdir -p build/s12
@@ -920,7 +924,15 @@ build/s12/library.lang: build/s10/complete.lang $(S12_LIBRARY)
 build/s12/suite.lang: build/s12/library.lang $(S12_LAWS)
 	cat $^ > $@
 
-.PHONY: check-s12-laws
+build/s12/refuse/%.lang: build/s12/suite.lang test/s12/refuse/%.lang
+	mkdir -p build/s12/refuse
+	cat $^ > $@
+
+build/s12/driver.lang: build/s10/driver.lang tools/s12.lang
+	mkdir -p build/s12
+	cat $^ > $@
+
+.PHONY: check-s12-laws check-s12-driver check-s12-guest
 check: check-s12-laws
 check-s12-laws: build/langc build/s12/suite.lang
 	$(if $(S12_MISSING),$(error unlisted S12 sources $(S12_MISSING)))
@@ -931,6 +943,15 @@ check-s12-laws: build/langc build/s12/suite.lang
 	build/langc roles build/s10/complete.lang -o build/s12/prior.wasm
 	build/langc roles build/s12/suite.lang -o build/s12/roles.wasm
 	cmp build/s12/prior.wasm build/s12/roles.wasm
+
+check-s12-driver: build/s12/driver.lang
+	$(if $(filter /%,$(ERRANDC)),,$(error supply an absolute ERRANDC for S12))
+	$(ERRANDC) check --json $<
+	$(ERRANDC) fmt --check $<
+
+check-s12-guest: check-s12-laws check-s12-driver build/store $(S12_NEGATIVE)
+	env TMPDIR="$(CURDIR)/build/s12" $(ERRANDC) run build/s12/driver.lang s12Guest \
+	  $(CURDIR)/build/langc $(CURDIR)/build/store $(CURDIR)/build/s12/roles.wasm $(CURDIR) "$(S12_BAD)"
 
 clean:
 	rm -rf build/s12

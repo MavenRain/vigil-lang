@@ -1,0 +1,3 @@
+def omitOffset12 : Path Bool
+  (messages12 Nat (fun a b => natAdd a b) (fun a b => natEq a b)
+    0 2 1 (fun i => 0) (fun i => 0)) true := refl

@@ -1,0 +1,27 @@
+-- Responses use ascending powers. The last coefficient can be zero.
+def proof_poly12 : (F : Type 0) -> (add mul : F -> F -> F) ->
+  (z a b c x : F) ->
+  Path F (poly12 F add mul z (cons F a (cons F b (cons F c (nil F)))) x)
+    (add a (mul x (add b (mul x (add c (mul x z)))))) :=
+  fun F add mul z a b c x => refl
+
+-- Fold all rows from the three masks in the authenticated column.
+def proof_sums12 : (F : Type 0) -> (add sub mul : F -> F -> F) ->
+  (m : Prod F (Prod F F)) -> (x : Nat -> Lane12 -> F) ->
+  (w : Nat -> Prod (Lane12 -> F) (Prod (Lane12 -> F) F)) ->
+  Path (Prod F (Prod F F)) (sums12 F add sub mul 2 m x w)
+    (response12 F add sub mul
+      (response12 F add sub mul m (first (w 0)) (first (second (w 0)))
+        (x 0) (second (second (w 0))))
+      (first (w 1)) (first (second (w 1))) (x 1) (second (second (w 1)))) :=
+  fun F add sub mul m x w => refl
+
+-- The public enumeration covers the message first, then the code.
+def proof_domain12 :
+  Path (Prod Bool (Prod Bool Bool))
+    (pair (domain12 Nat (fun a b => natEq a b) 2 3 (fun i => i))
+      (pair (domain12 Nat (fun a b => natEq a b) 2 3
+               (fun i => boolIf (natEq i 1) 0 i))
+            (domain12 Nat (fun a b => natEq a b) 2 3
+               (fun i => boolIf (natEq i 4) 2 i))))
+    (pair true (pair false false)) := refl

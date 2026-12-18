@@ -1,0 +1,83 @@
+-- A small arithmetic example over residues modulo 11. The functions
+-- below model transcript dependencies and have no security claim.
+def arithmeticExample12 :
+  Prod (Nat -> Nat -> Nat) (Prod (Nat -> Nat -> Nat) (Nat -> Nat -> Nat)) :=
+  (fun (add : Nat -> Nat -> Nat) =>
+    pair add (pair (fun (a b : Nat) => add a (natSub 11 b))
+      (fun (a b : Nat) => natRec (fun i => Nat) 0 (fun i prev => add prev b) a)))
+    (fun a b => boolIf (natLt (natAdd a b) 11) (natAdd a b) (natSub (natAdd a b) 11))
+
+-- Two message points 0 and 1, then nine code points 2 through 10.
+-- A=1+X, B=C=X and D=2X. The product holds at the message points.
+def cellsExample12 : Nat -> Lane12 -> Nat :=
+  fun x => column12 Nat (first arithmeticExample12 1 x) x x (first arithmeticExample12 x x)
+def maskExample12 : Nat -> Prod Nat (Prod Nat Nat) :=
+  fun x =>
+    (fun (add sub mul : Nat -> Nat -> Nat) =>
+      pair 3 (pair (sub (add x x) 1) (mul x (sub x 1))))
+      (first arithmeticExample12) (first (second arithmeticExample12))
+      (second (second arithmeticExample12))
+
+-- V=4+X, Q=3X-1 and P=2X(X-1). Include the high zeroes.
+def codeExample12 : List Nat :=
+  cons Nat 4 (cons Nat 1 (cons Nat 0 (cons Nat 0 (cons Nat 0 (nil Nat)))))
+def linearExample12 : List Nat :=
+  cons Nat 10 (cons Nat 3 (cons Nat 0 (cons Nat 0 (cons Nat 0 (cons Nat 0 (nil Nat))))))
+def quadExample12 : Nat -> Nat -> Nat -> List Nat :=
+  fun a b c => cons Nat a (cons Nat b (cons Nat c (cons Nat 0 (cons Nat 0
+    (cons Nat 0 (cons Nat 0 (cons Nat 0 (cons Nat 0 (nil Nat)))))))))
+def askedExample12 : List Nat := cons Nat 0 (cons Nat 2 (nil Nat))
+def cleanExample12 : Prod Nat (Prod Nat Nat) := pair 0 (pair 0 0)
+
+-- The toy transcript accumulates each response at the first code
+-- point. The two opened columns test different response values.
+def trialFor12 : Nat -> Nat -> List Nat -> List Nat -> List Nat -> Nat -> Nat ->
+  (Nat -> Bool) -> Prod Nat (Prod Nat Nat) -> Bool :=
+  fun program claim v p indices size bias valid delta =>
+    (fun (plus11x minus11x times11x : Nat -> Nat -> Nat) (mix : Nat -> List Nat -> Nat) =>
+      accept12 Nat Nat Nat Nat Nat Nat Nat plus11x minus11x times11x
+        (fun x y => natEq x y) 0 1 2 5 9 2 96 96 size (fun i => i)
+        (fun s rows ell k n t root =>
+          natAdd (natAdd (natMul 3 (first s)) (second s))
+            (natAdd root (natAdd rows (natAdd ell (natAdd k (natAdd n t))))))
+        (fun seed => natSub seed 15) (fun seed w code => mix seed code)
+        mix mix (fun seed => boolIf (natEq seed 40) indices (nil Nat))
+        (fun w => plus11x w bias)
+        (fun w x row => pair (column12 Nat 1 0 0 0) (pair (column12 Nat 0 0 1 0) 1))
+        (fun j => j) (fun j => j) (fun root j => boolAnd (natEq root 1) (valid j))
+        (fun j =>
+          (fun (x : Nat) (m : Prod Nat (Prod Nat Nat)) =>
+            pair (boolIf (natEq j 2)
+                    (pair (plus11x (first m) (first delta))
+                      (pair (plus11x (first (second m)) (first (second delta)))
+                            (plus11x (second (second m)) (second (second delta))))) m)
+              (fun (row : Nat) => cellsExample12 x))
+            (natAdd 2 j) (maskExample12 (natAdd 2 j)))
+        (pair program claim) 1 v linearExample12 p)
+      (first arithmeticExample12) (first (second arithmeticExample12))
+      (second (second arithmeticExample12))
+      (fun seed coeffs => natAdd seed
+        (poly12 Nat (first arithmeticExample12) (second (second arithmeticExample12)) 0 coeffs 2))
+
+def trial12 : List Nat -> List Nat -> List Nat -> Nat -> Nat ->
+  (Nat -> Bool) -> Prod Nat (Prod Nat Nat) -> Bool := trialFor12 1 2
+
+def proof_example12 :
+  Path (Prod Bool (Prod Bool Bool))
+    (pair (products12 Nat (second (second arithmeticExample12)) (fun a b => natEq a b) 1 2
+             (fun row => cellsExample12))
+      (pair (masks12 Nat (first arithmeticExample12) (fun a b => natEq a b) 0 2 maskExample12)
+        (trial12 codeExample12 (quadExample12 0 9 2) askedExample12 96 0
+          (fun j => true) cleanExample12)))
+    (pair true (pair true true)) := refl
+
+-- Hold the root, dimensions, responses and openings fixed. A change
+-- to either the admitted program or its public claim must be visible.
+def proof_public12 :
+  Path (Prod Bool (Prod Bool (Prod Bool Bool)))
+    ((fun (run : Nat -> Nat -> Bool) =>
+       pair (run 1 2) (pair (run 2 2) (pair (run 1 1) (run 2 1))))
+      (fun program claim =>
+        trialFor12 program claim codeExample12 (quadExample12 0 9 2)
+          askedExample12 96 0 (fun j => true) cleanExample12))
+    (pair true (pair false (pair false false))) := refl

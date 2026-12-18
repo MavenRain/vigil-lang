@@ -1,0 +1,4 @@
+def lastProduct12 : Path Bool
+  (products12 Nat (fun a b => natMul a b) (fun a b => natEq a b) 2 2
+    (fun row i => column12 Nat 2 3 0
+      (boolIf (boolAnd (natEq row 1) (natEq i 1)) 7 6))) true := refl

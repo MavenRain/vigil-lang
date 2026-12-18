@@ -1,0 +1,18 @@
+-- The count 36 is a deliberate pin, not a derived value. s12Rows gives
+-- it to s7Covered with the fixture names and the rows of expect.txt.
+-- Change it and s12PlanLaw when a refusal fixture is added.
+def s12Manifest : Args -> Prod Nat Text := fun a => pair 36 (show (arg a 4))
+def s12Path : Args -> Text -> Text -> Bytes := fun a tree file => textToBytes "{root a}/{tree}/s12/{file}"
+
+def s12PlanLaw : Path (Prod (Prod Nat Text) (Prod Bytes Bytes)) (pair (s12Manifest [b"cc", b"db", b"interp", b"root", b"bad"]) (pair (s12Path [b"cc", b"db", b"interp", b"root"] "build" "suite.lang") (s12Path [b"cc", b"db", b"interp", b"root"] "test" "refuse/x.lang"))) (pair (pair 36 "bad") (pair b"root/build/s12/suite.lang" b"root/test/s12/refuse/x.lang")) := refl
+
+def s12Stored : Check := exact "ok checked=1395 reused=0 replayed=0 tests=2 contracts=6 proofs=265 entries=59\n"
+def s12Exports : Check := exact "ok checked=1395 reused=0 replayed=0 tests=2 contracts=6 proofs=265 entries=5\n"
+def s12CountsLaw : Path (Prod Bool Bool) (pair (s12Stored 0 b"ok checked=1395 reused=0 replayed=0 tests=2 contracts=6 proofs=265 entries=59\n" b"") (s12Exports 0 b"ok checked=1395 reused=0 replayed=0 tests=2 contracts=6 proofs=265 entries=5\n" b"")) (pair true true) := refl
+def s12Row : Args -> Text -> Text -> Script Int := fun a db line => (fun (xs : List Text) => (fun (file code who : Text) => boolIf (validLine line) (checks [s10Run "refuse {file}" [arg a 0, b"check", s12Path a "build" "refuse/{file}"] (badGuest code who), s10Store a db "put" [s12Path a "test" "refuse/{file}"] (badStore code who)]) (fault "invalid refusal {line}")) (field xs 0) (field xs 1) (field xs 2)) (textSplit " " line)
+def s12Rows : Args -> Text -> Text -> Script Int := fun a db body => (fun (rows : List Text) (spec : Prod Nat Text) => boolIf (s7Covered (first spec) (second spec) rows) (checks (map (s12Row a db) rows)) (fault "S12 refusal manifest")) (textLines body) (s12Manifest a)
+def s12Table : Args -> Text -> Script Int := fun a db => option (fault "manifest path") (fun (p : FsPath) => scriptBind (Capped FsErr Bytes) Int (fsRead p 8192) (fun r => fold (fun (b : Bytes) => s12Rows a db (show b)) (fault "manifest size") (fun (_ : FsErr) => fault "manifest read") r)) (fsPath (s12Path a "test" "refuse/expect.txt"))
+def s12Checks : Args -> Text -> Script Int := fun a dir => (fun (db : Text) (snapshot : Bytes) => checks [s10Store a db "init" [] initOk, s10Store a db "put" [s12Path a "build" "suite.lang"] s12Stored, s10Store a db "match-roles" [arg a 2] s12Exports, s10Store a db "snapshot" [snapshot] s12Stored, s12Table a db, s10Run "audit portable snapshot" [arg a 1, b"audit", snapshot] s12Stored, s10Store a db "verify" [snapshot] s12Stored]) "{dir}/checked.db" (textToBytes "{dir}/portable.db")
+def s12Start : Args -> Script Int := fun a => boolIf (intEq (natToInt (listLen a)) 5) (scriptBind (Result FsErr FsPath) Int fsTempdir (fun res => resultCase FsErr FsPath (Script Int) (fun _ => fault "temporary directory") (fun path => s12Checks a (show (fsPathBytes path))) res)) (fault "S12 needs compiler, store, roles, root and refusal names")
+def s12Finish : Int -> Script ExitCode := fun n => scriptMap Int ExitCode (fun k => boolIf (intEq k 0) (exitCodeOf 0) (exitCodeOf 1)) (report "S12 guest checks, {intToText n} failures" n)
+def s12Guest : Entry := entryOf 33554432 0 (scriptBind Int ExitCode (scriptBind Args Int argv s12Start) s12Finish) stop

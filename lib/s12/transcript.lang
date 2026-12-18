@@ -1,0 +1,56 @@
+-- The statement includes the checked program and its public claim.
+-- The root commits to all four lanes and the three mask rows.
+-- Keep the states for weights and for sampling separate.
+def transcript12 :
+  (S Root Seed Weights Code Linear Quadratic : Type 0) ->
+  (S -> Root -> Seed) -> (Seed -> Weights) ->
+  (Seed -> Weights -> Code -> Seed) -> (Seed -> Linear -> Seed) ->
+  (Seed -> Quadratic -> Seed) -> (Seed -> List Nat) ->
+  S -> Root -> Code -> Linear -> Quadratic -> Prod Weights (List Nat) :=
+  fun S Root Seed Weights Code Linear Quadratic commit draw absorb
+      addLinear addQuadratic sample s root v q p =>
+    (fun (seed : Seed) =>
+      (fun (w : Weights) =>
+        pair w (sample (addQuadratic (addLinear (absorb seed w v) q) p)))
+        (draw seed))
+      (commit s root)
+
+-- Counts in code, linear and quadratic order. The verifier fixes
+-- ell and k. Check the lengths before reading coefficients.
+def degrees12 : Nat -> Nat -> Prod Nat (Prod Nat Nat) -> Bool :=
+  fun ell k counts =>
+    boolAnd (natEq (first counts) k)
+      (boolAnd (natEq (suc (first (second counts))) (natAdd k ell))
+               (natEq (suc (second (second counts))) (natAdd k k)))
+
+-- The verifier supplies the dimensions, byte cap and exact byte size.
+-- Require room for the message and masks and at least 2k-1 columns.
+def limits12 : Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Bool :=
+  fun ell k n t cap expected actual =>
+    boolAnd (natLt 0 ell) (boolAnd (natLt 0 t)
+      (boolAnd (natLt (natAdd ell t) k)
+        (boolAnd (natLe (natAdd k k) (suc n))
+          (boolAnd (natLt 0 expected)
+            (boolAnd (natLe expected cap) (natEq actual expected))))))
+
+-- Match the evaluations to the three sums from the same column.
+def opening12 : (F : Type 0) -> (F -> F -> Bool) -> Nat -> Nat -> Bool ->
+  Prod F (Prod F F) -> Prod F (Prod F F) -> Bool :=
+  fun F eq asked opened valid evals sums =>
+    boolAnd (natEq asked opened) (boolAnd valid
+      (boolAnd (eq (first evals) (first sums))
+        (boolAnd (eq (first (second evals)) (first (second sums)))
+                 (eq (second (second evals)) (second (second sums))))))
+
+-- Check the transcript's list in order. Extend the set only after
+-- the range and freshness checks. A failed opening rejects the list.
+def queries12 : Nat -> Nat -> List Nat -> (Nat -> Bool) -> Bool :=
+  fun n t indices check =>
+    boolAnd (natLt 0 t) (boolAnd (natLe t n)
+      (boolAnd (natEq (length Nat indices) t)
+        (listInd Nat (fun xs => (Nat -> Bool) -> Bool)
+          (fun seen => true)
+          (fun j rest next seen =>
+            boolAnd (natLt j n) (boolAnd (neg (seen j))
+              (boolAnd (check j) (next (fun x => boolOr (natEq x j) (seen x))))))
+          indices (fun x => false))))

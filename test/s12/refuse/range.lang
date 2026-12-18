@@ -1,0 +1,2 @@
+def pastEnd12 : Path Bool
+  (queries12 16 1 (cons Nat 16 (nil Nat)) (fun j => true)) true := refl

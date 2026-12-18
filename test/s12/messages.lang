@@ -1,0 +1,29 @@
+-- Start with the weighted public constant. Visit every message index.
+-- The quadratic response must vanish separately at each one.
+def proof_messages12 : (F : Type 0) -> (add : F -> F -> F) ->
+  (eq : F -> F -> Bool) -> (zero qc : F) -> (q p : Nat -> F) ->
+  Path Bool (messages12 F add eq zero 3 qc q p)
+    (boolAnd (eq (add (add (add qc (q 0)) (q 1)) (q 2)) zero)
+      (boolAnd (eq (p 2) zero)
+        (boolAnd (eq (p 1) zero) (boolAnd (eq (p 0) zero) true)))) :=
+  fun F add eq zero qc q p => refl
+
+-- The linear mask has no public offset. Its entries may cancel.
+-- The code mask is free. The quadratic mask cannot cancel across points.
+def proof_masks12 : (F : Type 0) -> (add : F -> F -> F) ->
+  (eq : F -> F -> Bool) -> (zero : F) -> (ell : Nat) ->
+  (masks : Nat -> Prod F (Prod F F)) ->
+  Path Bool (masks12 F add eq zero ell masks)
+    (messages12 F add eq zero ell zero (fun i => first (second (masks i)))
+      (fun i => second (second (masks i)))) :=
+  fun F add eq zero ell masks => refl
+
+-- Both coordinates matter, even for the final padded group.
+def proof_products12 : (F : Type 0) -> (mul : F -> F -> F) ->
+  (eq : F -> F -> Bool) -> (cells : Nat -> Nat -> Lane12 -> F) ->
+  Path Bool (products12 F mul eq 2 2 cells)
+    ((fun (ok : (Lane12 -> F) -> Bool) =>
+      boolAnd (boolAnd (ok (cells 1 1)) (boolAnd (ok (cells 1 0)) true))
+        (boolAnd (boolAnd (ok (cells 0 1)) (boolAnd (ok (cells 0 0)) true)) true))
+      (fun x => eq (x productLane12) (mul (x aLane12) (x bLane12)))) :=
+  fun F mul eq cells => refl

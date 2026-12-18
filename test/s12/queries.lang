@@ -1,0 +1,24 @@
+-- Check an authenticated opening against the whole response triple.
+def proof_opening12 : (F : Type 0) -> (eq : F -> F -> Bool) ->
+  (asked opened : Nat) -> (valid : Bool) -> (v q p x y z : F) ->
+  Path Bool
+    (opening12 F eq asked opened valid (pair v (pair q p)) (pair x (pair y z)))
+    (boolAnd (natEq asked opened) (boolAnd valid
+      (boolAnd (eq v x) (boolAnd (eq q y) (eq p z))))) :=
+  fun F eq asked opened valid v q p x y z => refl
+
+-- Queries are in transcript order. Both ends of the range are valid.
+def proof_queries12 : (check : Nat -> Bool) ->
+  Path Bool
+    (queries12 16 3 (cons Nat 15 (cons Nat 0 (cons Nat 6 (nil Nat)))) check)
+    (boolAnd (check 15) (boolAnd (check 0) (boolAnd (check 6) true))) :=
+  fun check => refl
+
+def proof_rejectQueries12 :
+  Path (Prod (Prod Bool Bool) (Prod Bool Bool))
+    (pair
+      (pair (queries12 16 0 (nil Nat) (fun j => true))
+            (queries12 16 2 (cons Nat 1 (nil Nat)) (fun j => true)))
+      (pair (queries12 16 1 (cons Nat 16 (nil Nat)) (fun j => true))
+            (queries12 16 3 (cons Nat 1 (cons Nat 4 (cons Nat 1 (nil Nat)))) (fun j => true))))
+    (pair (pair false false) (pair false false)) := refl

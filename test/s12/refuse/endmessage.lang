@@ -1,0 +1,4 @@
+-- Adding (X-2)(X-4) preserves both openings and changes the message.
+def openedOnly12 : Path Bool
+  (trial12 codeExample12 (quadExample12 8 3 3) askedExample12 96 0
+    (fun j => true) cleanExample12) true := refl

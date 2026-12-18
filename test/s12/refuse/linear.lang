@@ -1,0 +1,1 @@
+def highLinear12 : Path Bool (degrees12 4 8 (pair 8 (pair 12 15))) true := refl

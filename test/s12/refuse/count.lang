@@ -1,0 +1,2 @@
+def shortSet12 : Path Bool
+  (queries12 16 2 (cons Nat 0 (nil Nat)) (fun j => true)) true := refl

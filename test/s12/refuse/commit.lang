@@ -1,0 +1,4 @@
+def earlyWeights12 : (S : Type 0) -> (mix : S -> S -> S) -> (s r v q p : S) ->
+  Path S (first (transcript12 S S S S S S S mix (fun x => x)
+    (fun x w y => mix (mix x w) y) mix mix (fun x => nil Nat) s r v q p)) s :=
+  fun S mix s r v q p => refl

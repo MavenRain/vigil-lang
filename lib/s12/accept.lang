@@ -1,0 +1,90 @@
+-- Indices run from zero through count minus one. The verifier supplies
+-- the injective enumeration. The small guest can check it directly.
+def every12 : Nat -> (Nat -> Bool) -> Bool :=
+  fun count check =>
+    natRec (fun i => Bool) true (fun i prior => boolAnd (check i) prior) count
+def domain12 : (F : Type 0) -> (F -> F -> Bool) -> Nat -> Nat -> (Nat -> F) -> Bool :=
+  fun F eq ell n point =>
+    every12 (natAdd ell n) (fun i =>
+      every12 i (fun j => neg (eq (point i) (point j))))
+
+-- Start the linear sum with the weighted public constant. The
+-- quadratic condition holds at each message point separately.
+def messages12 : (F : Type 0) -> (F -> F -> F) -> (F -> F -> Bool) ->
+  F -> Nat -> F -> (Nat -> F) -> (Nat -> F) -> Bool :=
+  fun F add eq zero ell qc q p =>
+    boolAnd (natLt 0 ell)
+      (boolAnd (eq (natRec (fun i => F) qc (fun i acc => add acc (q i)) ell) zero)
+        (every12 ell (fun i => eq (p i) zero)))
+
+-- These checks are for the prover. The verifier never reads private
+-- message cells or mask coefficients. Independent sampling is a host
+-- obligation. The code mask has no restriction on message values.
+def Triple12 : Type 0 -> Type 0 := fun F => Prod F (Prod F F)
+def masks12 : (F : Type 0) -> (F -> F -> F) -> (F -> F -> Bool) ->
+  F -> Nat -> (Nat -> Triple12 F) -> Bool :=
+  fun F add eq zero ell masks =>
+    messages12 F add eq zero ell zero
+      (fun i => first (second (masks i))) (fun i => second (second (masks i)))
+def products12 : (F : Type 0) -> (F -> F -> F) -> (F -> F -> Bool) ->
+  Nat -> Nat -> (Nat -> Nat -> Lane12 -> F) -> Bool :=
+  fun F mul eq rows ell cells =>
+    boolAnd (natLt 0 rows) (boolAnd (natLt 0 ell)
+      (every12 rows (fun row => every12 ell (fun i =>
+        (fun (x : Lane12 -> F) => eq (x productLane12) (mul (x aLane12) (x bLane12)))
+          (cells row i)))))
+
+-- Evaluate ascending coefficients at the specified field element.
+def poly12 : (F : Type 0) -> (add mul : F -> F -> F) -> F -> List F -> F -> F :=
+  fun F add mul zero coeffs x =>
+    listInd F (fun xs => F) zero (fun a rest acc => add a (mul x acc)) coeffs
+
+-- The three masks and all row groups come from one opening.
+def Column12 : Type 0 -> Type 0 := fun F => Prod (Triple12 F) (Nat -> Lane12 -> F)
+def RowWeights12 : Type 0 -> Type 0 :=
+  fun F => Prod (Lane12 -> F) (Prod (Lane12 -> F) F)
+def sums12 : (F : Type 0) -> (add sub mul : F -> F -> F) -> Nat ->
+  Triple12 F -> (Nat -> Lane12 -> F) -> (Nat -> RowWeights12 F) -> Triple12 F :=
+  fun F add sub mul rows masks cells weights =>
+    natRec (fun i => Triple12 F) masks
+      (fun i acc =>
+        (fun (w : RowWeights12 F) =>
+          response12 F add sub mul acc (first w) (first (second w))
+            (cells i) (second (second w)))
+          (weights i)) rows
+
+-- Bind the checked program, claim, public dimensions and root first.
+-- The verifier supplies the layout, size and field operations. The same
+-- coefficients determine the transcript and every evaluation.
+def accept12 : (F Program Claim Root Seed W Opening : Type 0) ->
+  (add sub mul : F -> F -> F) -> (F -> F -> Bool) -> F ->
+  (rows ell k n t cap expected actual : Nat) -> (Nat -> F) ->
+  (Prod Program Claim -> Nat -> Nat -> Nat -> Nat -> Nat -> Root -> Seed) -> (Seed -> W) ->
+  (Seed -> W -> List F -> Seed) -> (Seed -> List F -> Seed) ->
+  (Seed -> List F -> Seed) -> (Seed -> List Nat) ->
+  (W -> F) -> (W -> F -> Nat -> RowWeights12 F) ->
+  (Nat -> Opening) -> (Opening -> Nat) -> (Root -> Opening -> Bool) ->
+  (Opening -> Column12 F) -> Prod Program Claim -> Root -> (v q p : List F) -> Bool :=
+  fun F Program Claim Root Seed W Opening add sub mul eq zero rows ell k n t cap expected actual
+      point commit draw absorb linear quadratic sample constant weights
+      read index auth unpackColumn statement root v q p =>
+    boolAnd (natLt 0 rows)
+      (boolAnd (limits12 ell k n t cap expected actual)
+        (boolAnd (degrees12 ell k (pair (length F v) (pair (length F q) (length F p))))
+          (boolAnd (domain12 F eq ell n point)
+            ((fun (tr : Prod W (List Nat)) (evalAt : List F -> F -> F) =>
+              boolAnd (messages12 F add eq zero ell (constant (first tr))
+                         (fun i => evalAt q (point i)) (fun i => evalAt p (point i)))
+                (queries12 n t (second tr) (fun j =>
+                  (fun (o : Opening) (x : F) =>
+                    (fun (col : Column12 F) =>
+                      opening12 F eq j (index o) (auth root o)
+                        (pair (evalAt v x) (pair (evalAt q x) (evalAt p x)))
+                        (sums12 F add sub mul rows (first col) (second col)
+                          (weights (first tr) x)))
+                      (unpackColumn o))
+                    (read j) (point (natAdd ell j)))))
+              (transcript12 (Prod Program Claim) Root Seed W (List F) (List F) (List F)
+                (fun s => commit s rows ell k n t) draw absorb linear quadratic sample
+                statement root v q p)
+              (poly12 F add mul zero)))))

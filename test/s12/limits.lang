@@ -1,0 +1,23 @@
+-- The three coefficient counts are exact, including high zeroes.
+def proof_degrees12 : (ell k v q p : Nat) ->
+  Path Bool (degrees12 ell k (pair v (pair q p)))
+    (boolAnd (natEq v k)
+      (boolAnd (natEq (suc q) (natAdd k ell)) (natEq (suc p) (natAdd k k)))) :=
+  fun ell k v q p => refl
+
+-- Four message points, three queries and one extra random point.
+-- The largest response has degree 14. It fits in 15 columns.
+def proof_limits12 :
+  Path (Prod (Prod Bool Bool) (Prod Bool Bool))
+    (pair (pair (limits12 4 8 15 3 96 96 96) (limits12 4 8 14 3 96 96 96))
+          (pair (limits12 4 7 15 3 96 96 96) (limits12 4 8 15 3 96 95 95)))
+    (pair (pair true false) (pair false true)) := refl
+
+def proof_sizes12 : (ell k n t cap expected actual : Nat) ->
+  Path Bool (limits12 ell k n t cap expected actual)
+    (boolAnd (natLt 0 ell) (boolAnd (natLt 0 t)
+      (boolAnd (natLt (natAdd ell t) k)
+        (boolAnd (natLe (natAdd k k) (suc n))
+          (boolAnd (natLt 0 expected)
+            (boolAnd (natLe expected cap) (natEq actual expected))))))) :=
+  fun ell k n t cap expected actual => refl
