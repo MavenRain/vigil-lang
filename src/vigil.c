@@ -2,10 +2,22 @@
 #include <string.h>
 #include "total/total.h"
 #include "verifier/verifier.h"
+#include "agent/tools.h"
 
 static int dispatch(K *k, Program *program, Report *r, int argc, char **argv) {
   const char *cmd = argc > 1 ? argv[1] : "";
-  if (argc >= 3 && (!strcmp(cmd,"verifier") || !strcmp(cmd,"calldata"))) {
+  if (!strcmp(cmd,"mcp") && argc == 2) return serve_tools(&k->diag);
+  if (!strcmp(cmd,"check") && argc >= 3 && !strcmp(argv[2],"--json")) {
+    if (argc == 4) return file_tool(k,TOOL_JSON,argv[3],0);
+    return diag_fail(&k->diag,"USAGE",NULL,"langc check --json PROG");
+  }
+  if (!strcmp(cmd,"fmt")) {
+    int compare = argc >= 3 && !strcmp(argv[2],"--check");
+    if (argc == 3 + compare) return file_tool(k,TOOL_FMT,argv[2+compare],compare);
+    return diag_fail(&k->diag,"USAGE",NULL,"langc fmt [--check] PROG");
+  }
+  int proof_command = !strcmp(cmd,"verifier") || !strcmp(cmd,"calldata");
+  if (argc >= 3 && proof_command) {
     if (v11_request(NULL,argv[2],!strcmp(cmd,"calldata"),argc-3,argv+3,r)) return 1;
     return diag_fail(&k->diag,r->code,r->name[0] ? r->name : NULL,"%s",r->message);
   }
@@ -16,10 +28,14 @@ static int dispatch(K *k, Program *program, Report *r, int argc, char **argv) {
   int check = !strcmp(cmd,"check") && argc == 3;
   int list = (!strcmp(cmd,"ir") || !strcmp(cmd,"abi") ||
               !strcmp(cmd,"role-abi")) && argc == 3;
-  if (!eval && !build && !check && !list)
+  if (!eval && !build && !check && !list) {
+    /* The S11 proof commands have a byte-for-byte usage contract. */
+    const char *verbs = proof_command ? "check|abi|ir|role-abi" :
+      "check [--json] PROG, fmt [--check] PROG, mcp, abi|ir|role-abi";
     return diag_fail(&k->diag,"USAGE",NULL,
-      "langc check|abi|ir|role-abi PROG, eval PROG NAME [ARGS], build|roles PROG -o FILE, "
-      "verifier PROG STEM CLAIM, calldata PROG OUTPUT PROOF CLAIM");
+      "langc %s PROG, eval PROG NAME [ARGS], build|roles PROG -o FILE, "
+      "verifier PROG STEM CLAIM, calldata PROG OUTPUT PROOF CLAIM",verbs);
+  }
   if (!compile_file(k,argv[2],program)) return 0;
   if (roles && !select_roles(k,program)) return 0;
   if (build) return save_wasm(k,program,argv[4]);

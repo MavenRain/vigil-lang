@@ -1,0 +1,5 @@
+def Reading : Bool -> Type 0 := fun ready => boolElim (fun b => Type 0) Unit Nat ready
+
+def observed : (b : Bool) -> Reading b := fun b => boolElim Reading unit 42 b
+
+def reporting : (x y : Bool) -> (p : Path Bool x y) -> PathP (fun i => Reading (at p i)) (observed x) (observed y) := fun x y p i => observed (at p i)

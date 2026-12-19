@@ -1,0 +1,7 @@
+def Holds : Bool -> Type 0 := fun b => boolElim (fun t => Type 0) Empty Unit b
+
+def Validator : Nat -> Type 0 := fun n => Sigma (i : Nat) (Holds (natLt i n))
+
+def locate : (n i : Nat) -> Holds (natLt i n) -> Validator n := fun n i proof => pair i proof
+
+def lastPosition : Path (Validator 4) (locate 4 3 unit) (pair 3 unit) := refl

@@ -315,14 +315,14 @@ claims. Neither proof system has an established security level here.
 
 ## 9. Agent adoption, discovery and funding (R9)
 
-| Item | State at S1 |
+| Item | State at S13 |
 |---|---|
-| One canonical form per operation and `langc fmt` | Planned, S13 |
-| `langc check --json` with fix hints and counts (parsed, typed, laws discharged) | Planned, S13 |
-| `SKILL.md` with `name` and `description` frontmatter and 3 to 5 graded examples | Planned, S13 |
-| `langc mcp`, an MCP server written in TinyCC | Planned, S13 |
+| One canonical form per operation and `langc fmt` | [Canonical source](TOOLS.md#canonical-source) |
+| `langc check --json` with fix hints and counts (parsed, typed, laws discharged) | [Structured checks](TOOLS.md#reading-a-check-result) |
+| `SKILL.md` with `name` and `description` frontmatter and 3 to 5 graded examples | [Four examples](../SKILL.md) |
+| `langc mcp`, an MCP server written in TinyCC | [Three local tools](TOOLS.md#mcp-on-stdio) |
 | `AGENTS.md` and the README table of when to use the language | Present |
-| Token comparison with Python and Rust | Planned, S13 |
+| Token comparison with Python and Rust | [Two measured tasks](TOKENS.md) |
 | MCP registry entry, OpenAPI description, price in the 402 response | Planned, S14 |
 | `llms.txt`, `FUNDING.yml`, `funding.json` and funding files | Planned, S14. The Sponsor button is on. |
 | One paid endpoint (x402), USD 0.01 to 0.20 per use | Planned, S14 (provisional, Q14) |
@@ -345,7 +345,7 @@ claims. Neither proof system has an established security level here.
 | S10 | Implemented [bounded execution proofs](STARK.md) with a hash-based STARK and FRI. The security analysis remains open. |
 | S11 | Implemented [local EVM and Wasm verifiers](EVM.md) for checkpoints and execution proofs. Measured gas and checked the chain limits. |
 | S12 | Implemented [Ligero](LIGERO.md) on the same trace, compared both proof systems and checked mixed attachments. Security analysis remains open. |
-| S13 | `langc fmt`, `langc check --json`, `SKILL.md`, `langc mcp`, token comparison. |
+| S13 | Implemented [formatting, JSON and MCP](TOOLS.md), [graded examples](../SKILL.md) and a [token comparison](TOKENS.md). |
 | S14 | Discovery, pricing and funding files. One paid endpoint. Traffic measurement. |
 
 ## 11. Risks and release checks

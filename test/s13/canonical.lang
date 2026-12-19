@@ -1,0 +1,27 @@
+def tally : Bool -> Nat := fun b => boolIf b 1 0
+
+def cases : Path (Prod Nat Nat) (pair (tally true) (tally false)) (pair 1 0) := refl
+
+def atOne : (x : Nat) -> Path Nat x x := fun x => refl
+
+def same : PathP (fun i => Nat) 1 1 := inv (atOne 1)
+
+def Readout : Type 0 := Sigma (n : Nat) (Path Nat n n)
+
+def one : Readout := pair 1 (atOne 1)
+
+def parts : Path Nat (first one) 1 := second one
+
+def Proof : Type 0 := Path Bool true true
+
+def sealed : Proof := refl
+
+def stored : Prod Proof Proof := pair sealed sealed
+
+def grouped : (A : Type 0) -> (x y : A) -> A := fun A (x y : A) => x
+
+def twice : (Nat -> Nat) -> Nat -> Nat := fun f n => f (f n)
+
+def sameFace : (A : Type 0) -> (x : A) -> Path A (hcom A i0 i0 x end) x := fun A x => refl
+
+def shadow : (A : Type 0) -> (A y : A) -> Unit := fun A (A y : A) => unit

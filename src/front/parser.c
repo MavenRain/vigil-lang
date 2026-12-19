@@ -459,9 +459,11 @@ int parse_source(Arena *arena, const char *source, Origin origin, const TokenLis
     items = grow(&p, items, count, &cap, sizeof *items);
     if (items == NULL || !parse_decl(&p, &items[count])) return 0;
     count++;
+    /* A refusal can report the completed prefix. A partial declaration
+       is never counted or submitted to the kernel. */
+    list->items = items;
+    list->count = count;
+    list->cap = cap;
   }
-  list->items = items;
-  list->count = count;
-  list->cap = cap;
   return 1;
 }

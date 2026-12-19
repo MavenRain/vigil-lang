@@ -8,8 +8,9 @@ Wasm returns the words 0 and 1.
 
 ## Admission
 
-All five commands in [the driver](../src/vigil.c) check the complete
-source, derive the graph bounds and construct the checked module
+The scalar commands and [source tools](TOOLS.md) in
+[the driver](../src/vigil.c) check the complete source,
+derive the graph bounds and construct the checked module
 in memory. Only then can `build` open its output file. A refusal
 fails the whole input. There is no mode that executes the kit.
 

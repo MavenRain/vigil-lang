@@ -1,0 +1,16 @@
+-- Mixed spellings for the same primitive operations.
+def  tally : Flag -> Nat := fun b => flagIf b 0001 0
+def cases : Eq (Prod Nat Nat) (pack (tally flagYes) (tally flagNo)) (pair 1 0) := refl
+def atOne : (x : Nat) -> Path Nat x x := fun x => refl
+def same : PathP (fun i => Nat) 1 1 := symm (atOne 1)
+def Readout : Type 0 := (n : Nat) * Path Nat n n
+def one : Readout := pack 1 (atOne 1)
+def parts : Path Nat (witness one) 1 := payload one
+def Proof : Type 0 := Path Bool true true
+def sealed : Proof := refl
+def stored : Prod Proof Proof := pair sealed sealed
+def grouped : (A : Type 0) -> (x y : A) -> A := fun A (x y : A) => x
+def twice : (Nat -> Nat) -> Nat -> Nat := fun f => fun n => f (f n)
+def sameFace : (A : Type 0) -> (x : A) -> Path A (hcomp A i0 i0 x end) x := fun A x => refl
+-- Splitting this group would change the type of y.
+def shadow : (A : Type 0) -> (A y : A) -> Unit := fun A (A y : A) => unit

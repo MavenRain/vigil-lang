@@ -1,0 +1,3 @@
+def enough : Nat -> Nat -> Bool := fun k votes => boolAnd (natLt 0 k) (natLe k votes)
+
+def cutoff : Path (Prod Bool Bool) (pair (enough 3 2) (enough 3 3)) (pair false true) := refl

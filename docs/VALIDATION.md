@@ -1,5 +1,47 @@
 # Validation
 
+## S13 on AArch64 Darwin
+
+Use the [pinned tools](../PIN) and this checkout's public compiler.
+Run the targets separately. The [tool guide](TOOLS.md) gives the
+JSON schema, canonical spellings and MCP limits.
+
+```text
+make check-s13
+make check-s13-sanitize
+```
+
+The first target is included in `make check`. The [CLI tests](../test/s13/tools.c)
+compare exact canonical text, count laws under binders and aliases,
+and distinguish paths from pairs of proofs. A failed proof leaves
+the checked prefix visible. A scalar bound can fail after all the
+definitions have checked. The [refusals](../test/s13/refuse/) cover
+both cases, an unknown name and an unfinished declaration. The
+[S2 refusal list](../test/s2/refuse/expect.txt) supplies 100 more
+cases. Each must return the expected code and the same diagnostic
+on standard error from the text check, JSON check and formatter.
+Missing arguments to `verifier` or `calldata` must keep the S11
+usage line. The general usage message lists the S13 commands.
+
+The formatter distinguishes numeric endpoints from ordinary naturals.
+It reaches a fixed point on all 25 S2 guest programs and preserves
+their emitted Wasm bytes. The S12 suite has 1395 definitions and 271
+discharged paths, including six contracts. Its canonical view has
+the same check report, the same five role signatures and bounds, and
+the same 172237-byte Wasm module.
+
+The [stdio tests](../test/s13/tools.c) exercise initialization,
+discovery, calls, errors and recovery on the same stream. They cover
+escaped IDs and source, embedded NUL, duplicate decoded keys, invalid
+UTF-8, a bad surrogate, the 1 MiB source boundary and an oversized
+frame followed by a ping. The sanitizer target instruments the test
+client and the compiler with AddressSanitizer and UndefinedBehaviorSanitizer.
+
+The [four graded examples](../SKILL.md) each have one law. The two
+[comparison programs](TOKENS.md) check separate laws. Use the optional
+`make check-s13-tokens` target with the specified tokenizer and
+reference trees to reproduce all eight counts.
+
 ## S12 on AArch64 Darwin
 
 Use the [pinned tools](../PIN), the S3 SQLite sources and an

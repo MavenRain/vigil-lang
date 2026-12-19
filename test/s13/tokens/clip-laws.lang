@@ -1,0 +1,3 @@
+def example : Path ClipResult (sampleClip 3) (pair true (pair 3 (pair (pair 3 10) (pair 3 40)))) := refl
+
+def rejected : Path (Prod ClipResult ClipResult) (pair (makeClip 3 (pair 2 10) (pair 3 40)) (makeClip 3 (pair 3 10) (pair 3 10))) (pair (pair false unit) (pair false unit)) := refl

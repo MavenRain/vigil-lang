@@ -1,0 +1,2 @@
+def known : (x : Nat) -> Path Nat x x := fun x => refl
+def tooWide : Nat -> Nat := fun n => natMul (natMul (natMul n n) (natMul n n)) n

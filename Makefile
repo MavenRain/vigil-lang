@@ -12,7 +12,8 @@ SYNTAX = src/front/base.c src/front/lexer.c src/front/parser.c
 KERNEL = $(wildcard src/kernel/*.c src/total/*.c) build/fiber.c
 VERIFIER = $(wildcard src/verifier/*.c)
 ADMISSION = $(addprefix src/store/,resolve.c digest.c transaction.c terms.c machine.c claim.c)
-VIGIL_SRC = src/vigil.c $(SYNTAX) $(KERNEL) $(ADMISSION) $(wildcard src/stark/*.c) $(VERIFIER)
+AGENT_SRC = src/agent/tools.c src/agent/format.c src/agent/json.c src/agent/mcp.c
+VIGIL_SRC = src/vigil.c $(AGENT_SRC) $(SYNTAX) $(KERNEL) $(ADMISSION) $(wildcard src/stark/*.c) $(VERIFIER)
 VIGIL = -DVIGIL_SOURCE_ONLY $(VIGIL_SRC)
 VHEAD = $(wildcard src/kernel/*.h src/total/*.h src/store/*.h src/stark/*.h src/verifier/*.h) $(HEADERS) build/s11/guest.h
 LAWS = $(wildcard test/s2/*.lang)
@@ -47,7 +48,7 @@ build/s11/guest.lang: lib/s11/verifier.lang test/s11/relation.lang test/s11/prog
 build/s11/guest.h: build/s11/guest.lang gen/embed.c
 	$(TCC) -run gen/embed.c $< $@
 
-build/langc: $(VIGIL_SRC) $(VHEAD)
+build/langc: $(VIGIL_SRC) $(VHEAD) $(wildcard src/agent/*.h)
 	mkdir -p build
 	$(TCC) $(CFLAGS) -o $@ $(VIGIL)
 
@@ -1033,7 +1034,68 @@ check-s12-store-sanitize: check-s12-laws check-s12-driver $(S12_NEGATIVE)
 check-s12: check-s12-guest check-s12-host check-s12-store
 check-s12-sanitize: check-s12-host-sanitize check-s12-store-sanitize
 
+.PHONY: check-s13 check-s13-sanitize check-s13-roundtrip
+check: check-s13
+
+S13_VECTORS = health clip
+S13_CASES = $(addprefix build/s13/,$(addsuffix .checked,$(S13_VECTORS)))
+S13_FORMAT = $(patsubst test/s2/%.lang,build/s13/s2/%.checked,$(LAWS))
+
+.PHONY: $(S13_CASES) $(S13_FORMAT)
+$(S13_CASES): build/s13/%.checked: test/s13/tokens/%.lang test/s13/tokens/%-laws.lang build/langc
+	mkdir -p build/s13
+	build/langc fmt --check $<
+	cat $< test/s13/tokens/$*-laws.lang > build/s13/$*.lang
+	build/langc check --json build/s13/$*.lang
+
+$(S13_FORMAT): build/s13/s2/%.checked: test/s2/%.lang build/s2/%.wasm build/langc
+	mkdir -p build/s13/s2
+	build/langc fmt $< > build/s13/s2/$*.lang
+	build/langc fmt --check build/s13/s2/$*.lang
+	build/langc build build/s13/s2/$*.lang -o build/s13/s2/$*.wasm
+	cmp build/s2/$*.wasm build/s13/s2/$*.wasm
+
+check-s13-roundtrip: build/langc build/s12/suite.lang $(S13_FORMAT)
+	mkdir -p build/s13
+	build/langc fmt build/s12/suite.lang > build/s13/suite.lang
+	build/langc fmt --check build/s13/suite.lang
+	build/langc check --json build/s12/suite.lang > build/s13/source.json
+	build/langc check --json build/s13/suite.lang > build/s13/canonical.json
+	cmp build/s13/source.json build/s13/canonical.json
+	build/langc role-abi build/s13/suite.lang > build/s13/roles.abi
+	cmp test/s9/expected.abi build/s13/roles.abi
+	build/langc roles build/s12/suite.lang -o build/s13/source.wasm
+	build/langc roles build/s13/suite.lang -o build/s13/canonical.wasm
+	cmp build/s13/source.wasm build/s13/canonical.wasm
+
+check-s13: build/langc check-s13-roundtrip $(S13_CASES)
+	$(CC) $(CLANG_FLAGS) test/s13/tools.c
+	$(TCC) $(CFLAGS) -run test/s13/tools.c build/langc
+
+check-s13-sanitize: build/langc build/s12/suite.lang
+	mkdir -p build/s13
+	$(CC) $(CFLAGS) $(SANITIZE) $(VIGIL) -o build/s13/langc-san
+	$(CC) $(CFLAGS) $(SANITIZE) test/s13/tools.c -o build/s13/tools-san
+	build/s13/tools-san build/s13/langc-san
+
+# Optional comparison. The two external pairs are read as data only.
+TTOK ?= ttok
+COVENANT ?= ../covenant-lang
+PAYOFF ?= ../payoff-lang
+.PHONY: check-s13-tokens
+check-s13-tokens: $(S13_CASES)
+	"$(TTOK)" --model gpt-4o -i test/s13/tokens/health.lang > build/s13/tokens.txt
+	"$(TTOK)" --model gpt-4o -i "$(COVENANT)/test/tokens/t1-health.py" >> build/s13/tokens.txt
+	"$(TTOK)" --model gpt-4o -i "$(COVENANT)/test/tokens/t1-health.rs" >> build/s13/tokens.txt
+	"$(TTOK)" --model gpt-4o -i test/s13/tokens/clip.lang >> build/s13/tokens.txt
+	"$(TTOK)" --model gpt-4o -i "$(PAYOFF)/test/tokens/t4-frameorder.py" >> build/s13/tokens.txt
+	"$(TTOK)" --model gpt-4o -i "$(PAYOFF)/test/tokens/t4-frameorder.rs" >> build/s13/tokens.txt
+	"$(TTOK)" --model gpt-4o -i build/s13/health.lang >> build/s13/tokens.txt
+	"$(TTOK)" --model gpt-4o -i build/s13/clip.lang >> build/s13/tokens.txt
+	cmp test/s13/tokens/expected.txt build/s13/tokens.txt
+
 clean:
+	rm -rf build/s13
 	rm -rf build/s12
 	rm -rf build/s11
 	rm -rf build/s10

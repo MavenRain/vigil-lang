@@ -12,6 +12,7 @@ S9 emits [one local wasm32 module for three roles](docs/ROLES.md).
 S10 checks [bounded execution proofs](docs/STARK.md).
 S11 emits [checkpoint and execution verifiers](docs/EVM.md).
 S12 checks [Ligero on the same execution trace](docs/LIGERO.md).
+S13 supplies [source tools](docs/TOOLS.md) and [graded examples](SKILL.md).
 [Status](docs/STATUS.md) lists what runs. The
 [decision record](docs/PLAN.md#12-questions-for-s1) numbers the rulings
 Q1 to Q14. R1 to R9 are the fixed requirements in the same plan.
@@ -834,7 +835,7 @@ remain open.
 | O4. Store | S3 checks reuse, atomic updates and snapshot freshness. S4 through S12 replay guest definitions. S6 appends the Evidence term tags. S8 appends the verification forms. S9 compares audited module bytes. S10 checks pinned executions and their portable copies. S11 compares verifier and input bytes. S12 audits mixed proof formats. Each new rule still needs a checked record. |
 | O5. Targets | S9 checks the five projections, guard interface and Wasm bounds. S11 derives and meters gas locally. S12 compares both proof systems on the same relation. Prove compiler refinement and the resource accounting formally. Discharge the host obligations for any deployment. |
 | S10 and S12 security | Prove the circuit refinement, privacy simulation and round-by-round soundness for each protocol. Justify the concrete commitments, transcripts and parameters for quantum adversaries. |
-| O6. Agent adoption | Supply S13 canonical formatting, structured JSON diagnostics with counts and fix hints, `SKILL.md` with graded examples, TinyCC MCP server and Python/Rust token comparison. Deliver S14 discovery, funding files, x402 pricing (provisional per Q14) and traffic measurements. |
+| O6. Agent adoption | S13 supplies local tools and a [two-task comparison](docs/TOKENS.md). S14 still needs discovery, funding files, x402 pricing (provisional per Q14) and traffic measurements. |
 
 ## 10. Milestones
 

@@ -40,6 +40,8 @@ int encode(K *k, Program *program);
 int evaluate(K *k, Program *program, const char *name, int nargs, char **args);
 int describe(K *k, Program *program, int verbose);
 int save_wasm(K *k, Program *program, const char *path);
+enum { SOURCE_MAX = 1048576 };
+int read_source(K *k, const char *path, const char **src, size_t *length);
 int compile_file(K *k, const char *path, Program *program);
 
 #endif

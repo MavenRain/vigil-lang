@@ -1,0 +1,4 @@
+def n : Nat := 1
+def known : Path Nat n 1 := refl
+def wrong : Path Nat n 2 := refl
+def later : Bool := false

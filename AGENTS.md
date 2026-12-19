@@ -1,4 +1,4 @@
-# Working on vigil-lang at S12
+# Working on vigil-lang at S13
 
 Use the [kernel](docs/KERNEL.md) and [entry rules](docs/SAFETY.md)
 for Vigil. The [S1 probes](probe/CAPABILITY.md) describe the seed.
@@ -7,7 +7,7 @@ Start with
 Keep [the design](design/DESIGN.md) byte for byte. Use plain English
 and ASCII hyphens in the other files.
 
-## Commands at S12
+## Commands at S13
 
 Work from the repository root. Use this checkout's `build/langc`.
 A bare `langc` may run a different language. See [PIN](PIN) for
@@ -16,6 +16,9 @@ versions and the [kit guide](docs/host/README.md) for background.
 | Command | Expected result |
 |---|---|
 | `make build` | TinyCC builds `build/langc` and `build/fronttool`. |
+| `build/langc check --json examples/skill/g1.lang` | Read the counts and first diagnostic. [Four examples](SKILL.md) start here. |
+| `build/langc fmt FILE` | Print canonical source without comments. Use `fmt --check FILE` for a silent comparison. |
+| `build/langc mcp` | Start the [local stdio tools](docs/TOOLS.md) for one source string at a time. |
 | `build/langc check examples/entries.lang` | The checker prints `ok`. |
 | `build/langc eval examples/entries.lang addPrice 19 23` | The evaluator prints `42`. |
 | `build/langc build examples/entries.lang -o build/entries.wasm` | The compiler writes a Wasm module. |
@@ -53,6 +56,9 @@ versions and the [kit guide](docs/host/README.md) for background.
 | `make check-s12-laws` | Check the Ligero guest and the S9 role bytes. Included in `make check`. |
 | `make check-s12 ERRANDC=...` | Supply an absolute errand-lang compiler path. Check [Ligero](docs/LIGERO.md), both proof formats, edits and portable snapshots. |
 | `make check-s12-sanitize ERRANDC=...` | Repeat the guest, host and store checks with instrumented C and system SQLite. |
+| `make check-s13` | Run the tool tests, examples and source round trips. Included in `make check`. |
+| `make check-s13-sanitize` | Run the CLI and MCP tests under both sanitizers. |
+| `make check-s13-tokens` | Optional. Repeat the [token counts](docs/TOKENS.md) with two external reference trees and ttok. |
 
 Keep all kit inputs, including its trap cases. Only `make check-kit`
 uses the old compiler under `build/kit/`. For Vigil, any trap fails.
@@ -97,6 +103,10 @@ For S12, keep the guest laws and refusals ahead of the changes to
 driver. Run `check-s12-guest`, `check-s12-host` and `check-s12-store`
 separately for a focused check. Use `build/s10/complete.lang` for
 cross-format comparisons. Keep the S11 execution input VST1 only.
+For S13, start with a failing [tool test](test/s13/tools.c) or
+guest law. Use the public compiler. Keep the check and format paths
+under full admission. Compare the role ABI and Wasm after formatting.
+Review comments before saving any formatter output.
 
 ## Slices
 

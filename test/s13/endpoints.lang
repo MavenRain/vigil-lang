@@ -1,0 +1,3 @@
+def atOne : (x : Nat) -> Path Nat x x := fun x => refl
+def fixed : (i : I) -> Bool := fun i => true
+def ends : Path (Prod Nat Bool) (pair (at (atOne 1) 0) (fixed 1)) (pair 1 true) := refl

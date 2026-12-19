@@ -1,0 +1,7 @@
+def Outcome : Type 0 := Prod Bool Bool
+
+def outcome : Bool -> Bool -> Bool -> Outcome := fun c d timely => pair (boolOr c d) (boolAnd (boolOr c d) timely)
+
+def paid : Bool -> Bool -> Bool -> Bool := fun c d timely => second (outcome c d timely)
+
+def alternatives : Path (Prod Outcome Outcome) (pair (outcome false true false) (outcome true false true)) (pair (pair true false) (pair true true)) := refl

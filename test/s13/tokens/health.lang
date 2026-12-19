@@ -1,0 +1,1 @@
+def healthy : Nat -> Nat -> Nat -> Nat -> Bool := fun col debt price ratio => (fun (lhs rhs : Nat) => boolAnd (natLe lhs 18446744073709551615) (boolAnd (natLe rhs 18446744073709551615) (natLe rhs lhs))) (natMul (natMul col price) 100) (natMul debt ratio)

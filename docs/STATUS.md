@@ -1,5 +1,11 @@
 # Vigil status
 
+S13 adds [local source tools](TOOLS.md). Try the [four examples](../SKILL.md)
+with `build/langc check --json`. The formatter uses the checked types
+to distinguish interval endpoints from numbers. The TinyCC MCP server
+accepts one source string per call. The [token comparison](TOKENS.md)
+measures a product check and a clip constructor.
+
 S12 checks [Ligero](LIGERO.md) and STARK proofs of the same
 execution. The slot 42 forecast uses 92728 bytes in VLG1 and
 509376 bytes in VST1. The [comparison](LIGERO.md#costs-and-limits)
@@ -136,5 +142,6 @@ forecast establishes a missed deadline. There is no bound on
 obtaining restoration.
 
 Each new observation still needs its own proof.
-Agent tooling is S13. Prices and endpoints
-wait for S14. See [the slices](PLAN.md#10-slices).
+The MCP tools check standalone files. They expose no database or
+network operations. Prices and endpoints wait for S14.
+See [the slices](PLAN.md#10-slices).

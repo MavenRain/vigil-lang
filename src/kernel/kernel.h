@@ -63,6 +63,14 @@ struct Binding {
   Binding *outer;
 };
 typedef struct SlhSlot SlhSlot;
+/* Optional syntax annotation for the overloaded literals 0 and 1.
+   Only the formatter requests it. Stored terms and graph nodes are unchanged. */
+typedef struct {
+  unsigned *start;
+  unsigned char *mark;
+  size_t lines, bytes;
+} EndpointMap;
+unsigned char *endpoint_at(const EndpointMap *map, const Term *t);
 typedef struct {
   Arena arena;
   Diag diag;
@@ -77,6 +85,7 @@ typedef struct {
   Binding *defs[MAX_DEFS];
   size_t count;
   Note **journal;
+  EndpointMap *endpoints;
   SlhSlot *slh_pool;
 } K;
 
@@ -142,6 +151,7 @@ V observed_head(K *k, V v);
 int kernel_reserved(const char *name);
 int parse_declarations(K *k, const char *file, const char *src, size_t size, DeclList *out);
 int check_definition(K *k, const Decl *d);
+int check_syntax(K *k, const char *file, const char *src, size_t size, DeclList *syntax);
 int check_source(K *k, const char *file, const char *src, size_t size);
 
 #endif

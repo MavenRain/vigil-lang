@@ -466,10 +466,23 @@ static Typed application(K *k, const Term *t, V want) {
   return typed(N2(APP,fn.val,x),inst(k,pi,x));
 }
 
+unsigned char *endpoint_at(const EndpointMap *map, const Term *t) {
+  if (!map || t->line < 1 || (size_t)t->line > map->lines || t->col < 1) return NULL;
+  size_t i = (size_t)map->start[t->line-1] + (size_t)t->col-1;
+  return i < map->bytes ? map->mark+i : NULL;
+}
+
 static Typed infer(K *k, const Term *t, V want) {
   switch (t->kind) {
     case TERM_NAT:
-      if (want == A(I) && t->nat < 2) return typed(A(t->nat ? ONE_I : ZERO_I),A(I));
+      if (want == A(I) && t->nat < 2) {
+        /* The sealed fiber proof has its own source positions. */
+        if (k->endpoints && !k->checking_proof) {
+          unsigned char *mark = endpoint_at(k->endpoints,t);
+          if (mark) *mark = 1;
+        }
+        return typed(A(t->nat ? ONE_I : ZERO_I),A(I));
+      }
       return typed(numeral(k,number(t->nat)),A(NAT));
     case TERM_UNIV:
       if (t->nat > 1) return reject(k,"TYPE_LEVEL","only Type 0 and Type 1 exist");
@@ -552,8 +565,14 @@ int parse_declarations(K *k, const char *file, const char *src, size_t size, Dec
 }
 
 int check_source(K *k, const char *file, const char *src, size_t size) {
+  return check_syntax(k,file,src,size,NULL);
+}
+
+int check_syntax(K *k, const char *file, const char *src, size_t size, DeclList *syntax) {
   DeclList list = {0};
-  if (!parse_declarations(k,file,src,size,&list)) return 0;
+  int parsed = parse_declarations(k,file,src,size,&list);
+  if (syntax) *syntax = list;
+  if (!parsed) return 0;
   if (k->count > MAX_DEFS || list.count > MAX_DEFS - k->count)
     return diag_fail(&k->diag,"CHECK_LIMIT",NULL,"more than %d definitions",MAX_DEFS);
   /* From a closed context without a face restriction, each declaration

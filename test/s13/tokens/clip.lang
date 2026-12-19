@@ -1,0 +1,17 @@
+def Frame : Type 0 := Prod Nat Nat
+
+def Clip : Type 0 := Prod Nat (Prod Frame Frame)
+
+def Selection : Bool -> Type 0 := fun ok => boolElim (fun t => Type 0) Unit Clip ok
+
+def ClipResult : Type 0 := Sigma (ok : Bool) (Selection ok)
+
+def emptyClip : ClipResult := pair false unit
+
+def keepClip : Clip -> ClipResult := fun clip => pair true clip
+
+def makeClip : Nat -> Frame -> Frame -> ClipResult := fun video a b => boolIf (boolAnd (natEq video (first a)) (boolAnd (natEq video (first b)) (natLt (second a) (second b)))) (keepClip (pair video (pair a b))) emptyClip
+
+def atTen : ClipResult -> ClipResult := fun r => boolElim (fun ok => Selection ok -> ClipResult) (fun u => emptyClip) (fun c => boolIf (natEq (second (first (second c))) 10) (keepClip c) emptyClip) (first r) (second r)
+
+def sampleClip : Nat -> ClipResult := fun video => atTen (makeClip video (pair video 10) (pair video 40))

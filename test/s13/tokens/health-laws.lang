@@ -1,0 +1,3 @@
+def edges : Path (Prod Bool (Prod Bool Bool)) (pair (healthy 3 2 1 150) (pair (healthy 2 2 1 150) (healthy 18446744073709551615 0 2 150))) (pair true (pair false false)) := refl
+
+def debtOverflow : Path Bool (healthy 100 18446744073709551615 1 150) false := refl

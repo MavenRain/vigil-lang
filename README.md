@@ -9,6 +9,11 @@ available guarantees a block. For the payment, timely delivery of x is
 also needed. Securing D instead of C is the other minimal repair. The
 forecast never gets the authority to finalize anything.
 
+**S13 compiler tools.** Start with the [four examples](SKILL.md).
+Run `build/langc check --json examples/skill/g1.lang` to see a
+checked threshold and its law. The [tool guide](docs/TOOLS.md)
+covers canonical formatting, diagnostics and local MCP calls.
+
 **S12 Ligero.** [Compare two proofs of the slot 42 forecast](docs/LIGERO.md).
 The store can keep both formats in one portable snapshot. The
 Ligero prototype has no established security level.
@@ -76,6 +81,8 @@ lattice assumptions.
 | Task | Use | Example |
 |---|---|---|
 | Check a path or run a bounded program | This checkout | Compare `addPrice` in the evaluator and Wasm. |
+| Locate a failed proof | [Structured checks](docs/TOOLS.md#reading-a-check-result) | See how many declarations checked before the failed endpoint. |
+| Check or format a snippet in an editor | [Local MCP tools](docs/TOOLS.md#mcp-on-stdio) | Pass a source string to `check_json` or `fmt`. |
 | Check that a receipt survives a handoff | [Ledger example](docs/LEDGER.md) | Transfer a receipt from a two-block log through a checkpoint to a four-block log. |
 | Ask what can stop the next confirmation | [Forecast example](docs/FORECAST.md) | Check which futures allow a receipt and which commitments suffice in all of them. |
 | Diagnose a missed deadline | [Recovery trace](docs/SERVICE.md) | Check the slot and failed premise. Test what delivery requires after a restart. |
@@ -166,6 +173,8 @@ All three return 1. The middle test checks rejection.
 ## Files
 
 - [AGENTS.md](AGENTS.md) lists working commands and planned slices.
+- [SKILL.md](SKILL.md) introduces four complete programs, from a cutoff to a dependent path.
+- [Token counts](docs/TOKENS.md) compare two bounded tasks with Python and Rust.
 - [The plan](docs/PLAN.md) records requirements and the 14 S1 decisions.
 - [The kernel](docs/KERNEL.md) explains how to write and check paths.
 - [Entry safety](docs/SAFETY.md) gives bounds, the ABI and refusal rules.
